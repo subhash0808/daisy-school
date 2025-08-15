@@ -1,0 +1,36 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
+
+ERROR - 2023-01-27 01:13:33 --> Could not find the language line "your"
+ERROR - 2023-01-27 01:13:33 --> Could not find the language line "your"
+ERROR - 2023-01-27 01:13:33 --> Could not find the language line "your"
+ERROR - 2023-01-27 01:13:33 --> Could not find the language line "your"
+ERROR - 2023-01-27 14:30:08 --> Severity: Warning --> Undefined variable $bar_chart /home3/jsprsz1x/ebenezerssschool.com/application/views/admin/dashboard.php 865
+ERROR - 2023-01-27 14:30:08 --> Severity: Warning --> Undefined variable $line_chart /home3/jsprsz1x/ebenezerssschool.com/application/views/admin/dashboard.php 866
+ERROR - 2023-01-27 14:30:11 --> Severity: Warning --> Undefined variable $event_for /home3/jsprsz1x/ebenezerssschool.com/application/controllers/admin/Calendar.php 269
+ERROR - 2023-01-27 14:30:11 --> Severity: Warning --> Undefined variable $eventdata /home3/jsprsz1x/ebenezerssschool.com/application/controllers/admin/Calendar.php 284
+ERROR - 2023-01-27 14:40:21 --> Could not find the language line "student_fee"
+ERROR - 2023-01-27 14:40:21 --> Could not find the language line "back"
+ERROR - 2023-01-27 11:35:07 --> Could not find the language line "your"
+ERROR - 2023-01-27 11:35:07 --> Could not find the language line "your"
+ERROR - 2023-01-27 11:35:07 --> Could not find the language line "your"
+ERROR - 2023-01-27 11:35:07 --> Could not find the language line "your"
+ERROR - 2023-01-27 11:35:08 --> Could not find the language line "your"
+ERROR - 2023-01-27 11:35:08 --> Could not find the language line "your"
+ERROR - 2023-01-27 11:35:08 --> Could not find the language line "your"
+ERROR - 2023-01-27 11:35:08 --> Could not find the language line "your"
+ERROR - 2023-01-27 11:35:09 --> Could not find the language line "your"
+ERROR - 2023-01-27 11:35:09 --> Could not find the language line "your"
+ERROR - 2023-01-27 11:35:09 --> Could not find the language line "your"
+ERROR - 2023-01-27 11:35:09 --> Could not find the language line "your"
+ERROR - 2023-01-27 16:18:27 --> Could not find the language line "your"
+ERROR - 2023-01-27 16:18:27 --> Could not find the language line "your"
+ERROR - 2023-01-27 16:18:27 --> Could not find the language line "your"
+ERROR - 2023-01-27 16:18:27 --> Could not find the language line "your"
+ERROR - 2023-01-27 20:18:35 --> Could not find the language line "your"
+ERROR - 2023-01-27 20:18:35 --> Could not find the language line "your"
+ERROR - 2023-01-27 20:18:35 --> Could not find the language line "your"
+ERROR - 2023-01-27 20:18:35 --> Could not find the language line "your"
+ERROR - 2023-01-27 20:18:44 --> Could not find the language line "your"
+ERROR - 2023-01-27 20:18:44 --> Could not find the language line "your"
+ERROR - 2023-01-27 20:18:44 --> Could not find the language line "your"
+ERROR - 2023-01-27 20:18:44 --> Could not find the language line "your"

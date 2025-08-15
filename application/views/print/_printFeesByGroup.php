@@ -1,0 +1,1050 @@
+<?php $currency_symbol = $this->customlib->getSchoolCurrencyFormat();  ?>
+<style type="text/css">
+       .page-break	{ display: block; page-break-before: always; }
+
+
+
+.card_strip {
+
+  background: #2196F3;
+
+}
+
+}
+
+body{
+
+     -webkit-print-color-adjust: exact;
+
+}
+
+.card_main {
+
+    width: 225px;
+
+    height: 335px;
+
+    background: white;
+
+    border: 1px solid #0093dd;
+
+    float: left;
+
+    position: relative;
+
+    margin: 4px;
+
+}
+
+.card_inner {
+
+    width: 190px;
+
+    float: right;
+
+     padding: 4px;
+
+   
+
+}
+
+.promote2020{
+    background-color: #ffc0cd7d;
+}
+
+.card_strip {
+
+    width: 27px;
+
+    height: 100%;
+
+    float: left;
+
+    background: #2196F3;
+
+}
+
+.logo {
+
+    width: 100%;
+
+    height: 60px;
+
+    text-align: center;
+
+}
+
+.footer_strip {
+
+    width: 100%;
+
+    height: 24px;
+
+    background: #2196f3;
+
+    position: absolute;
+
+    bottom: 0;
+
+}
+
+.sch_name {
+
+    height: 30px;
+
+}
+
+.img_size {
+
+    width: 30%;
+
+    margin: 0 auto;
+
+    display: block;
+
+}
+
+.sch_name p {
+
+    text-align: center;
+
+    font-size: 13px;
+
+    width: 85%;
+
+    margin: 0 auto;
+
+    color: #2e319c;
+
+}
+
+img.img_pasport {
+
+    width: 30%;
+
+    display: block;
+
+    margin: 0 auto;
+
+}
+
+.stu_img {
+
+    margin-top: 6px;
+
+    height: 60px;
+
+    overflow: hidden;
+
+   
+
+}
+
+.stu_detail {
+
+    height: 77px;
+
+}
+
+.stu_img_p p {
+
+    text-align: center;
+
+    font-size: 11px;
+
+    margin: 3px 1px;
+
+    color: #ec3232;
+
+    font-weight: bold;
+
+}
+
+.vericaltext{
+
+    width:1px;
+
+    word-wrap: break-word;
+
+    font-family: monospace; /* this is just for good looks */
+
+}
+
+.vericaltext {
+
+    width: 1px;
+
+    word-wrap: break-word;
+
+    font-size: 29px;
+
+    margin: 35px 3px;
+
+    text-transform: uppercase;
+
+    color: white;
+
+    font-weight: bold;
+
+}
+
+p.sig {
+
+    margin: 0;
+
+    text-align: right;
+
+    text-transform: capitalize;
+
+    font-size: 10px;
+
+}
+
+.stu_detail table tr td {
+
+    font-size: 9px;
+
+}
+
+.stu_detail table {
+
+    width: 90%;
+
+    margin: 0 auto;
+
+}
+
+.footer p {
+
+    font-size: 9px;
+
+    width: 90%;
+
+    text-align: center;
+
+    margin: 5px 0px 0 5px;
+
+}
+
+.footer {
+
+    width: 100%;
+
+    border-top: 0.5px solid #a6a8f1;
+
+    height: 36px;
+
+}
+
+::-webkit-scrollbar {
+
+    width: 6px !important;
+
+}
+
+
+
+::-webkit-scrollbar:vertical {
+
+    height: 6px !important;
+
+}
+
+
+
+::-webkit-scrollbar:horizontal {
+
+    height: 6px !important;
+
+}
+
+::-webkit-scrollbar-track {
+
+    background: #d4d4d4 !important;
+
+    border-radius: 4px;
+
+}
+
+::-webkit-scrollbar-thumb {
+
+    background: #757575 !important;
+
+    border-radius: 4px;
+
+}
+
+::-moz-scrollbar {
+
+    width: 6px !important;
+
+}
+
+
+
+::-moz-scrollbar:vertical {
+
+    height: 6px !important;
+
+}
+
+
+
+::-moz-scrollbar:horizontal {
+
+    height: 6px !important;
+
+}
+
+::-moz-scrollbar-track {
+
+    background: #d4d4d4 !important;
+
+    border-radius: 4px;
+
+}
+
+::-moz-scrollbar-thumb {
+
+    background: #757575 !important;
+
+    border-radius: 4px;
+
+}
+
+::-ms-scrollbar {
+
+    width: 6px !important;
+
+}
+
+
+
+::-ms-scrollbar:vertical {
+
+    height: 6px !important;
+
+}
+
+
+
+::-ms-scrollbar:horizontal {
+
+    height: 6px !important;
+
+}
+
+::-ms-scrollbar-track {
+
+    background: #d4d4d4 !important;
+
+    border-radius: 4px;
+
+}
+
+::-ms-scrollbar-thumb {
+
+    background: #757575 !important;
+
+    border-radius: 4px;
+
+}
+
+.md-status-line-pagination {
+
+    display: inline-block;
+
+    vertical-align: middle;
+
+    height: 25px;
+
+    width: 4px;
+
+    border-radius: 3px;
+
+    background : green;
+
+    margin-right: 6px;
+
+}
+
+.active .md-status-line-pagination { background : red !important; }
+
+.scroll_height{
+
+    height: calc(100vh - 84px);
+
+    overflow-x: hidden;
+
+    overflow-y: scroll;
+
+}
+
+/* table css start */
+
+
+
+.rec_header {
+
+    width: 100%;
+
+    float: left;
+
+    padding: 12px;
+
+}
+
+
+
+.reciept_main {
+
+    width: 46%;
+
+    background: white;
+
+    float: left;
+
+    /* border: 1px solid; */
+
+    margin: 5px;
+
+    min-height: 427px;
+
+   
+
+}
+
+.reciept_main2 {
+
+    width: 46%;
+
+    background: white;
+
+    float: right;
+
+    /* border: 1px solid; */
+
+    margin: 5px;
+
+    min-height: 427px;
+
+   
+
+}
+
+.school_name {
+
+    width: 70%;
+
+    float: left;
+
+    
+
+    
+
+}
+
+.school_image img {
+
+    width: 70px;
+
+    height: 70px;
+
+ 
+
+}
+
+.school_name h3 {
+
+    font-size: 14px;
+
+    margin: 0px;
+
+
+
+}
+
+.school_image {
+
+    text-align: center;
+
+    width: 30%;
+
+    float: left;
+
+    
+
+}
+
+p.learning {
+
+   
+
+    font-size: 11px;
+
+   
+
+    
+
+    margin-top: 0px;
+
+}
+
+p.cbse {
+
+    font-size: 10px;
+
+
+
+    
+
+}
+
+
+
+h3.Reciept {
+
+    text-align: center;
+
+    text-transform: uppercase;
+
+    font-size: 12px;
+
+    
+
+}
+
+p.detail {
+
+    font-size: 12px;
+
+}
+
+p.date span {
+
+    float: right;
+
+}
+
+/* p.detail span {
+
+    text-decoration: underline;
+
+} */
+
+.table table {
+
+    width: 100%;
+
+    border-collapse: collapse;
+
+}
+
+.table table {
+
+    width: 100%;
+
+    border-collapse: collapse;
+
+}
+
+.table.rec table td {
+
+    border: 1px solid black;
+
+    padding: 2px;
+
+    font-size: 12px;
+
+}
+
+.table.rec table tr th {
+
+    border: 0.5px solid black;
+
+    padding: 2px;
+
+    font-size: 12px;
+
+}
+
+.table {
+
+    width: 95%;
+
+    margin: 0 auto;
+
+}
+
+p.date {
+
+    font-weight: bold;
+
+    font-size: 12px;
+
+}
+
+.sig {
+
+    text-align: right;
+
+    margin-top: 35px;
+
+    font-size: 12px;
+
+    height: 20px;
+
+}
+
+.downloadInput md-input-container {
+
+    margin: 0;
+
+    margin-top: 13px;
+
+}
+
+.customfeeform md-input-container{
+
+
+
+    margin: 7px 0 !important;
+
+}
+
+.generalDetail {
+
+    width: 95%;
+
+    margin: 0 auto;
+
+}
+
+.overlay {
+
+    background: rgba(253, 251, 251, 0.14);
+
+    width: 100%;
+
+    position: absolute;
+
+    top: 0;
+
+    height: 100%;
+
+}
+
+.login_main {
+
+    background: url(../../../app/assets/login_back.jpg);
+
+    background-repeat: no-repeat;
+
+    background-size: 100%;
+
+    width: 100%;
+
+    height: 100%;
+
+}
+
+.login_inner md-input-container {
+
+    margin: 8px;
+
+}
+
+.login_inner md-card {
+
+    padding: 26px 11px;
+
+}
+
+span.verifyIcon i {
+
+    font-size: 29px;
+
+    color: #4dca45;
+
+    cursor: pointer;
+
+}
+
+.logout{
+
+    text-align: right;
+
+    float: right;
+
+    position: absolute;
+
+    right: 25px;
+
+    cursor: pointer;
+
+    top: 21px;
+
+}
+
+.login_inner md-card {
+
+    background-color: rgba(253, 251, 251, 0.65)
+
+}
+
+
+
+.greActive {
+
+
+
+    -webkit-filter: grayscale(100%); /* Safari 6.0 - 9.0 */
+
+    filter: grayscale(100%);
+
+}
+
+.login_inner {
+
+    position: absolute;
+
+    top: 20%;
+
+    right: 0;
+
+    left: 0;
+
+    margin: 0 auto;
+
+}
+
+.watch {
+
+    position: absolute;
+
+    top: 0;
+
+    right: 0;
+
+    
+
+}
+
+.md-errors-spacer {
+
+    display: none;
+
+}
+
+.export-table td.md-cell.paid {
+
+    color: green;
+
+    font-weight: 500;
+
+}
+
+.export-table td.md-cell.unpaid {
+
+    color: red;
+
+    font-weight: 500;
+
+}
+md-menu-item md-icon {
+    font-size: 18px !important;
+    margin-top: 4px !important;
+    margin-right: 4px !important;
+}
+tr.promote2019 {
+    background: #3f51b51f;
+}
+/* table css end */
+</style>
+
+<html lang="en">
+    <head>
+        <title><?php echo $this->lang->line('fees_receipt'); ?></title>
+        <link rel="stylesheet" href="<?php echo base_url(); ?>backend/bootstrap/css/bootstrap.min.css"> 
+        <link rel="stylesheet" href="<?php echo base_url(); ?>backend/dist/css/AdminLTE.min.css">
+    </head>
+    <body>
+        
+         <style>
+    tbody tr td:last-child {
+        text-align: right;
+    }
+</style>
+
+<div class="reciept_main">
+
+    <div class="rec_header">
+
+     
+
+            <div class="school_name">
+                <h3> <b> Ebenezer Senior Secondary School </b></h3>
+                <p class="learning"> <b>Learning today leading tommorow </b></p>
+                <p class="cbse"> <b>CBSE Affilliation No. 1030431 Upadhyay Nagar Dewas (M.P) 07272-405494, 229984,228884 </b></p>
+                
+
+            </div>
+            <div class="school_image">
+
+                <img src="<?php echo base_url()?>uploads/EbenzerLogo.png" />
+            </div>
+      
+
+    </div>
+    
+    <h3 class="Reciept"><b> Receipt No. : <span> <?php echo $feeList->student_fees_deposite_id . "/" . $fee_deposits_value->inv_no; ?></span></b></h3>
+    
+    <div class="generalDetail">
+        <!-- <p class="date">Reciept No : {{shahrukh[0].receipt_Id}} </p> -->
+        <p class="date">Scholar No : <?php echo $feeList->admission_no; ?> <span>Date :  <?php
+                                        $date = date('d-m-Y');
+
+                                        echo date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat($date));
+                                        ?></span></p>
+        <p class="detail">Student's Name :<span> <?php echo $feeList->firstname . " " . $feeList->lastname ; ?> </span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Father's Name : <span> <?php echo $feeList->father_name; ?> </span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            Class :<span> <?php echo $feeList->class; ?> </span>            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Sction :<span> <?php echo $feeList->section ; ?></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+             </p>
+    </div>
+
+    <div class="table rec">
+        <?php
+                            if (!empty($feeList)) {
+                                ?>
+
+                                <table >
+                                    <thead>
+                                    <th><?php echo $this->lang->line('fees_group'); ?></th>
+                                    <th><?php echo $this->lang->line('fees_code'); ?></th>
+                                    <th><?php echo $this->lang->line('paid'); ?></th>
+                                    <th><?php echo $this->lang->line('fine'); ?></th>
+                                    <th><?php echo $this->lang->line('discount'); ?></th>
+                                    
+                                    </thead>
+                                    <tbody>
+                                        <?php
+                                        $amount = 0;
+                                        $discount = 0;
+                                        $fine = 0;
+                                        $total = 0;
+                                        $grd_total = 0;
+
+                                        if (empty($feeList)) {
+                                            ?>
+                                            <tr>
+                                                <td colspan="11" class="text-danger text-center">
+                                                    <?php echo $this->lang->line('no_transaction_found'); ?>
+                                                </td>
+                                            </tr>
+                                            <?php
+                                        } else {
+                                            $fee_discount = 0;
+                                            $fee_paid = 0;
+
+                                            $fee_fine = 0;
+                                            $alot_fee_discount = 0;
+                                            if($feeList->is_system){
+                                                $feeList->amount=$feeList->student_fees_master_amount;
+                                            }
+                                            if (!empty($feeList->amount_detail)) {
+                                                $fee_deposits = json_decode(($feeList->amount_detail));
+
+                                                foreach ($fee_deposits as $fee_deposits_key => $fee_deposits_value) {
+                                                    $fee_paid = $fee_paid + $fee_deposits_value->amount;
+                                                    $fee_discount = $fee_discount + $fee_deposits_value->amount_discount;
+                                                    $fee_fine = $fee_fine + $fee_deposits_value->amount_fine;
+                                                }
+                                            }
+                                            $feetype_balance = $feeList->amount - ($fee_paid + $fee_discount);
+                                            ?>
+                                                <td><?php
+                                                    echo $feeList->description;
+                                                    ?></td>
+                                                <td><?php echo $feeList->code; ?></td>
+                                                
+                                                <td ><?php
+                                                    echo ($currency_symbol . number_format($fee_paid, 2, '.', ''));
+                                                    ?></td>
+                                                <td><?php
+                                                    echo ($currency_symbol . number_format($fee_fine, 2, '.', ''));
+                                                    ?></td>
+                                                <td><?php
+                                                    echo ($currency_symbol . number_format($fee_discount, 2, '.', ''));
+                                                    ?></td>
+
+                                            <?php
+                                            $fee_deposits = json_decode(($feeList->amount_detail));
+                                            
+                                        }
+                                        ?>
+                                    </tbody>
+                                </table>
+                                <?php
+                            }
+                            ?>
+        <!-- <p class="date"><span>Date : {{recieptfeedate}}</span></p> -->
+
+        <div class="sig">
+            
+        </div>
+
+</br>
+        <p style="font-size:10px;margin-top:-49px"><b>Principal</b><b style="float:right">Sign of cashier</b></p>
+        <ol style="font-size:10px;padding-left: 11px;">
+            <li> <b> The next fee date is :  <?php echo date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat($feeList->due_date)); ?> </b> </li>
+
+            <li> <b> Annual fee includes swimming, music, dance, craft, karate, horse riding, skating and other utility charges. </b> </li>
+
+            <li> <b>  Fees once deposited, will not be refunded in any case. </b> </li>
+
+            <li><b>  Duplicate copy of can be issued on payment of Rs. 10 </b> </li>
+        </ol>
+    </div>
+
+
+
+</div>
+<div class="reciept_main2">
+
+    <div class="rec_header">
+
+     
+
+            <div class="school_name">
+                <h3> <b> Ebenezer Senior Secondary School </b></h3>
+                <p class="learning"> <b>Learning today leading tommorow </b></p>
+                <p class="cbse"> <b>CBSE Affilliation No. 1030431 Upadhyay Nagar Dewas (M.P) 07272-405494, 229984,228884 </b></p>
+                
+
+            </div>
+            <div class="school_image">
+
+                <img src="<?php echo base_url()?>uploads/EbenzerLogo.png" />
+            </div>
+      
+
+    </div>
+    
+    <h3 class="Reciept"><b> Receipt No. : <span> <?php echo $feeList->student_fees_deposite_id . "/" . $fee_deposits_value->inv_no; ?></span></b></h3>
+    
+    <div class="generalDetail">
+        <!-- <p class="date">Reciept No : {{shahrukh[0].receipt_Id}} </p> -->
+        <p class="date">Scholar No : <?php echo $feeList->admission_no; ?> <span>Date :  <?php
+                                        $date = date('d-m-Y');
+
+                                        echo date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat($date));
+                                        ?></span></p>
+        <p class="detail">Student's Name :<span> <?php echo $feeList->firstname . " " . $feeList->lastname ; ?> </span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Father's Name : <span> <?php echo $feeList->father_name; ?> </span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            Class :<span> <?php echo $feeList->class; ?> </span>            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Sction :<span> <?php echo $feeList->section ; ?></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+             </p>
+    </div>
+
+    <div class="table rec">
+        <?php
+                            if (!empty($feeList)) {
+                                ?>
+
+                                <table >
+                                    <thead>
+                                    <th><?php echo $this->lang->line('fees_group'); ?></th>
+                                    <th><?php echo $this->lang->line('fees_code'); ?></th>
+                                    <th><?php echo $this->lang->line('paid'); ?></th>
+                                    <th><?php echo $this->lang->line('fine'); ?></th>
+                                    <th><?php echo $this->lang->line('discount'); ?></th>
+                                    
+                                    </thead>
+                                    <tbody>
+                                        <?php
+                                        $amount = 0;
+                                        $discount = 0;
+                                        $fine = 0;
+                                        $total = 0;
+                                        $grd_total = 0;
+
+                                        if (empty($feeList)) {
+                                            ?>
+                                            <tr>
+                                                <td colspan="11" class="text-danger text-center">
+                                                    <?php echo $this->lang->line('no_transaction_found'); ?>
+                                                </td>
+                                            </tr>
+                                            <?php
+                                        } else {
+                                            $fee_discount = 0;
+                                            $fee_paid = 0;
+
+                                            $fee_fine = 0;
+                                            $alot_fee_discount = 0;
+                                            if($feeList->is_system){
+                                                $feeList->amount=$feeList->student_fees_master_amount;
+                                            }
+                                            if (!empty($feeList->amount_detail)) {
+                                                $fee_deposits = json_decode(($feeList->amount_detail));
+
+                                                foreach ($fee_deposits as $fee_deposits_key => $fee_deposits_value) {
+                                                    $fee_paid = $fee_paid + $fee_deposits_value->amount;
+                                                    $fee_discount = $fee_discount + $fee_deposits_value->amount_discount;
+                                                    $fee_fine = $fee_fine + $fee_deposits_value->amount_fine;
+                                                }
+                                            }
+                                            $feetype_balance = $feeList->amount - ($fee_paid + $fee_discount);
+                                            ?>
+                                                <td><?php
+                                                    echo $feeList->description;
+                                                    ?></td>
+                                                <td><?php echo $feeList->code; ?></td>
+                                                
+                                                <td ><?php
+                                                    echo ($currency_symbol . number_format($fee_paid, 2, '.', ''));
+                                                    ?></td>
+                                                <td><?php
+                                                    echo ($currency_symbol . number_format($fee_fine, 2, '.', ''));
+                                                    ?></td>
+                                                <td><?php
+                                                    echo ($currency_symbol . number_format($fee_discount, 2, '.', ''));
+                                                    ?></td>
+
+                                            <?php
+                                            $fee_deposits = json_decode(($feeList->amount_detail));
+                                            
+                                        }
+                                        ?>
+                                    </tbody>
+                                </table>
+                                <?php
+                            }
+                            ?>
+        <!-- <p class="date"><span>Date : {{recieptfeedate}}</span></p> -->
+
+        <div class="sig">
+            
+        </div>
+
+</br>
+        <p style="font-size:10px;margin-top:-49px"><b>Principal</b><b style="float:right">Sign of cashier</b></p>
+        <ol style="font-size:10px;padding-left: 11px;">
+            <li> <b> The next fee date is :  <?php echo date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat($feeList->due_date)); ?> </b> </li>
+
+            <li> <b> Annual fee includes swimming, music, dance, craft, karate, horse riding, skating and other utility charges. </b> </li>
+
+            <li> <b>  Fees once deposited, will not be refunded in any case. </b> </li>
+
+            <li><b>  Duplicate copy of can be issued on payment of Rs. 10 </b> </li>
+        </ol>
+    </div>
+
+
+
+</div>
+
+
+        <div class="clearfix"></div>
+        
+        <footer>           
+        </footer>
+    </body>
+</html>

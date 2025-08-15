@@ -1,0 +1,161 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
+
+ERROR - 2023-04-28 09:44:16 --> Severity: Warning --> Undefined variable $bar_chart /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/dashboard.php 865
+ERROR - 2023-04-28 09:44:16 --> Severity: Warning --> Undefined variable $line_chart /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/dashboard.php 866
+ERROR - 2023-04-28 09:44:18 --> Severity: Warning --> Undefined variable $event_for /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/controllers/admin/Calendar.php 269
+ERROR - 2023-04-28 09:45:24 --> Could not find the language line "export"
+ERROR - 2023-04-28 09:45:24 --> Could not find the language line "sample"
+ERROR - 2023-04-28 09:46:09 --> Could not find the language line "export"
+ERROR - 2023-04-28 09:46:09 --> Could not find the language line "sample"
+ERROR - 2023-04-28 09:46:33 --> Could not find the language line "export"
+ERROR - 2023-04-28 09:46:33 --> Could not find the language line "sample"
+ERROR - 2023-04-28 09:53:08 --> Could not find the language line "export"
+ERROR - 2023-04-28 09:53:08 --> Could not find the language line "sample"
+ERROR - 2023-04-28 09:58:11 --> Could not find the language line "export"
+ERROR - 2023-04-28 09:58:11 --> Could not find the language line "sample"
+ERROR - 2023-04-28 10:03:24 --> Could not find the language line "export"
+ERROR - 2023-04-28 10:03:24 --> Could not find the language line "sample"
+ERROR - 2023-04-28 10:06:30 --> Could not find the language line "export"
+ERROR - 2023-04-28 10:06:30 --> Could not find the language line "sample"
+ERROR - 2023-04-28 10:23:36 --> Could not find the language line "export"
+ERROR - 2023-04-28 10:23:36 --> Could not find the language line "sample"
+ERROR - 2023-04-28 10:27:01 --> Could not find the language line "export"
+ERROR - 2023-04-28 10:27:01 --> Could not find the language line "sample"
+ERROR - 2023-04-28 10:29:53 --> Could not find the language line "export"
+ERROR - 2023-04-28 10:29:53 --> Could not find the language line "sample"
+ERROR - 2023-04-28 10:36:06 --> Could not find the language line "export"
+ERROR - 2023-04-28 10:36:06 --> Could not find the language line "sample"
+ERROR - 2023-04-28 10:39:40 --> Could not find the language line "export"
+ERROR - 2023-04-28 10:39:40 --> Could not find the language line "sample"
+ERROR - 2023-04-28 10:42:52 --> Could not find the language line "export"
+ERROR - 2023-04-28 10:42:52 --> Could not find the language line "sample"
+ERROR - 2023-04-28 10:50:20 --> Could not find the language line "export"
+ERROR - 2023-04-28 10:50:20 --> Could not find the language line "sample"
+ERROR - 2023-04-28 11:04:24 --> Severity: Warning --> Undefined variable $bar_chart /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/dashboard.php 865
+ERROR - 2023-04-28 11:04:24 --> Severity: Warning --> Undefined variable $line_chart /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/dashboard.php 866
+ERROR - 2023-04-28 11:04:27 --> Severity: Warning --> Undefined variable $bar_chart /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/dashboard.php 865
+ERROR - 2023-04-28 11:04:27 --> Severity: Warning --> Undefined variable $line_chart /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/dashboard.php 866
+ERROR - 2023-04-28 11:04:30 --> Severity: Warning --> Undefined variable $event_for /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/controllers/admin/Calendar.php 269
+ERROR - 2023-04-28 11:05:22 --> Could not find the language line "export"
+ERROR - 2023-04-28 11:05:22 --> Could not find the language line "sample"
+ERROR - 2023-04-28 11:05:45 --> Could not find the language line "export"
+ERROR - 2023-04-28 11:05:45 --> Could not find the language line "sample"
+ERROR - 2023-04-28 11:06:09 --> Could not find the language line "export"
+ERROR - 2023-04-28 11:06:09 --> Could not find the language line "sample"
+ERROR - 2023-04-28 11:21:42 --> Could not find the language line "export"
+ERROR - 2023-04-28 11:21:42 --> Could not find the language line "sample"
+ERROR - 2023-04-28 11:26:53 --> Could not find the language line "export"
+ERROR - 2023-04-28 11:26:53 --> Could not find the language line "sample"
+ERROR - 2023-04-28 11:32:54 --> Could not find the language line "export"
+ERROR - 2023-04-28 11:32:54 --> Could not find the language line "sample"
+ERROR - 2023-04-28 11:36:02 --> Could not find the language line "export"
+ERROR - 2023-04-28 11:36:02 --> Could not find the language line "sample"
+ERROR - 2023-04-28 11:17:35 --> Could not find the language line "your"
+ERROR - 2023-04-28 11:17:35 --> Could not find the language line "your"
+ERROR - 2023-04-28 11:17:35 --> Could not find the language line "your"
+ERROR - 2023-04-28 11:17:35 --> Could not find the language line "your"
+ERROR - 2023-04-28 21:14:19 --> Could not find the language line "student_fee1"
+ERROR - 2023-04-28 21:17:53 --> Could not find the language line "student_fee1"
+ERROR - 2023-04-28 21:19:24 --> Severity: Warning --> Undefined variable $exam_group_id /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/controllers/admin/Examresult.php 217
+ERROR - 2023-04-28 21:19:24 --> Severity: Warning --> Undefined variable $number /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/helpers/custom_helper.php 263
+ERROR - 2023-04-28 21:19:24 --> Severity: Warning --> Undefined array key "HALFYEARLY EXAM" /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 209
+ERROR - 2023-04-28 21:19:24 --> Severity: Warning --> Undefined array key "HALFYEARLY EXAM" /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 213
+ERROR - 2023-04-28 21:19:24 --> Severity: Warning --> Undefined array key "YEARLY EXAM" /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 209
+ERROR - 2023-04-28 21:19:24 --> Severity: Warning --> Undefined array key "YEARLY EXAM" /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 213
+ERROR - 2023-04-28 21:19:24 --> Severity: Warning --> Undefined array key "PROJECT" /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 209
+ERROR - 2023-04-28 21:19:24 --> Severity: Warning --> Undefined array key "PROJECT" /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 213
+ERROR - 2023-04-28 21:19:24 --> Severity: error --> Exception: Division by zero /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 243
+ERROR - 2023-04-28 23:25:37 --> Severity: Warning --> Undefined variable $bar_chart /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/dashboard.php 865
+ERROR - 2023-04-28 23:25:37 --> Severity: Warning --> Undefined variable $line_chart /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/dashboard.php 866
+ERROR - 2023-04-28 23:25:57 --> Severity: Warning --> Undefined variable $event_for /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/controllers/admin/Calendar.php 269
+ERROR - 2023-04-28 23:49:13 --> Could not find the language line "student_fee1"
+ERROR - 2023-04-28 23:50:28 --> Could not find the language line "student_fee1"
+ERROR - 2023-04-28 23:52:39 --> Severity: Warning --> Undefined variable $exam_group_id /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/controllers/admin/Examresult.php 217
+ERROR - 2023-04-28 23:52:39 --> Severity: Warning --> Undefined variable $number /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/helpers/custom_helper.php 263
+ERROR - 2023-04-28 23:52:39 --> Severity: Warning --> Undefined array key "HALFYEARLY EXAM" /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 209
+ERROR - 2023-04-28 23:52:39 --> Severity: Warning --> Undefined array key "HALFYEARLY EXAM" /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 213
+ERROR - 2023-04-28 23:52:39 --> Severity: Warning --> Undefined array key "YEARLY EXAM" /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 209
+ERROR - 2023-04-28 23:52:39 --> Severity: Warning --> Undefined array key "YEARLY EXAM" /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 213
+ERROR - 2023-04-28 23:52:39 --> Severity: Warning --> Undefined array key "PROJECT" /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 209
+ERROR - 2023-04-28 23:52:39 --> Severity: Warning --> Undefined array key "PROJECT" /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 213
+ERROR - 2023-04-28 23:52:39 --> Severity: error --> Exception: Division by zero /home3/jsprsz1x/scl.abhinavgarimaschool.com/application/views/admin/examresult/_printmarksheet.php 243
+ERROR - 2023-04-28 19:40:18 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:18 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:18 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:18 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:20 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:20 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:20 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:20 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:20 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:20 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:20 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:20 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:22 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:23 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:23 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:23 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:23 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:23 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:23 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:23 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:23 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:23 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:23 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:23 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:23 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:24 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:24 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:24 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:24 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:24 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:24 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:24 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:24 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:27 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:27 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:27 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:27 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:32 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:32 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:32 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:40:32 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:41:50 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:41:50 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:41:50 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:41:50 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:41:52 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:41:52 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:41:52 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:41:52 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:41:53 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:41:53 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:41:53 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:41:53 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:42:05 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:42:05 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:42:05 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:42:05 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:50:42 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:50:42 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:50:42 --> Could not find the language line "your"
+ERROR - 2023-04-28 19:50:42 --> Could not find the language line "your"
+ERROR - 2023-04-28 22:26:24 --> Could not find the language line "your"
+ERROR - 2023-04-28 22:26:24 --> Could not find the language line "your"
+ERROR - 2023-04-28 22:26:24 --> Could not find the language line "your"
+ERROR - 2023-04-28 22:26:24 --> Could not find the language line "your"

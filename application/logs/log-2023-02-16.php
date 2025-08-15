@@ -1,0 +1,110 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
+
+ERROR - 2023-02-16 01:57:36 --> Could not find the language line "your"
+ERROR - 2023-02-16 01:57:36 --> Could not find the language line "your"
+ERROR - 2023-02-16 01:57:36 --> Could not find the language line "your"
+ERROR - 2023-02-16 01:57:36 --> Could not find the language line "your"
+ERROR - 2023-02-16 09:46:33 --> Severity: Warning --> Undefined variable $bar_chart /home3/jsprsz1x/ebenezerssschool.com/application/views/admin/dashboard.php 865
+ERROR - 2023-02-16 09:46:33 --> Severity: Warning --> Undefined variable $line_chart /home3/jsprsz1x/ebenezerssschool.com/application/views/admin/dashboard.php 866
+ERROR - 2023-02-16 09:46:34 --> Severity: Warning --> Undefined variable $event_for /home3/jsprsz1x/ebenezerssschool.com/application/controllers/admin/Calendar.php 269
+ERROR - 2023-02-16 09:46:34 --> Severity: Warning --> Undefined variable $eventdata /home3/jsprsz1x/ebenezerssschool.com/application/controllers/admin/Calendar.php 284
+ERROR - 2023-02-16 09:46:55 --> Could not find the language line "student_fee"
+ERROR - 2023-02-16 09:46:55 --> Could not find the language line "back"
+ERROR - 2023-02-16 04:17:02 --> Could not find the language line "your"
+ERROR - 2023-02-16 04:17:02 --> Could not find the language line "your"
+ERROR - 2023-02-16 04:17:02 --> Could not find the language line "your"
+ERROR - 2023-02-16 04:17:02 --> Could not find the language line "your"
+ERROR - 2023-02-16 10:03:23 --> Could not find the language line "student_fee"
+ERROR - 2023-02-16 10:03:23 --> Could not find the language line "back"
+ERROR - 2023-02-16 04:33:26 --> Could not find the language line "your"
+ERROR - 2023-02-16 04:33:26 --> Could not find the language line "your"
+ERROR - 2023-02-16 04:33:26 --> Could not find the language line "your"
+ERROR - 2023-02-16 04:33:26 --> Could not find the language line "your"
+ERROR - 2023-02-16 10:10:42 --> Could not find the language line "student_fee"
+ERROR - 2023-02-16 10:10:42 --> Could not find the language line "back"
+ERROR - 2023-02-16 10:44:46 --> Severity: Warning --> Undefined variable $bar_chart /home3/jsprsz1x/ebenezerssschool.com/application/views/admin/dashboard.php 865
+ERROR - 2023-02-16 10:44:46 --> Severity: Warning --> Undefined variable $line_chart /home3/jsprsz1x/ebenezerssschool.com/application/views/admin/dashboard.php 866
+ERROR - 2023-02-16 10:44:55 --> Severity: Warning --> Undefined variable $event_for /home3/jsprsz1x/ebenezerssschool.com/application/controllers/admin/Calendar.php 269
+ERROR - 2023-02-16 10:44:55 --> Severity: Warning --> Undefined variable $eventdata /home3/jsprsz1x/ebenezerssschool.com/application/controllers/admin/Calendar.php 284
+ERROR - 2023-02-16 10:47:11 --> Could not find the language line "student_fee"
+ERROR - 2023-02-16 10:47:11 --> Could not find the language line "back"
+ERROR - 2023-02-16 10:57:10 --> Could not find the language line "student_fee"
+ERROR - 2023-02-16 10:57:10 --> Could not find the language line "back"
+ERROR - 2023-02-16 10:57:10 --> Could not find the language line "student_fee"
+ERROR - 2023-02-16 10:57:10 --> Could not find the language line "back"
+ERROR - 2023-02-16 11:19:30 --> Could not find the language line "student_fee"
+ERROR - 2023-02-16 11:19:30 --> Could not find the language line "back"
+ERROR - 2023-02-16 05:49:30 --> Could not find the language line "your"
+ERROR - 2023-02-16 05:49:30 --> Could not find the language line "your"
+ERROR - 2023-02-16 05:49:30 --> Could not find the language line "your"
+ERROR - 2023-02-16 05:49:30 --> Could not find the language line "your"
+ERROR - 2023-02-16 11:37:30 --> Could not find the language line "student_fee"
+ERROR - 2023-02-16 11:37:30 --> Could not find the language line "back"
+ERROR - 2023-02-16 06:10:28 --> Could not find the language line "your"
+ERROR - 2023-02-16 06:10:28 --> Could not find the language line "your"
+ERROR - 2023-02-16 06:10:28 --> Could not find the language line "your"
+ERROR - 2023-02-16 06:10:28 --> Could not find the language line "your"
+ERROR - 2023-02-16 11:58:32 --> Could not find the language line "student_fee"
+ERROR - 2023-02-16 11:58:32 --> Could not find the language line "back"
+ERROR - 2023-02-16 07:15:48 --> Could not find the language line "your"
+ERROR - 2023-02-16 07:15:48 --> Could not find the language line "your"
+ERROR - 2023-02-16 07:15:48 --> Could not find the language line "your"
+ERROR - 2023-02-16 07:15:48 --> Could not find the language line "your"
+ERROR - 2023-02-16 07:15:49 --> Could not find the language line "your"
+ERROR - 2023-02-16 07:15:49 --> Could not find the language line "your"
+ERROR - 2023-02-16 07:15:49 --> Could not find the language line "your"
+ERROR - 2023-02-16 07:15:49 --> Could not find the language line "your"
+ERROR - 2023-02-16 14:01:22 --> Severity: Warning --> Undefined variable $bar_chart /home3/jsprsz1x/ebenezerssschool.com/application/views/admin/dashboard.php 865
+ERROR - 2023-02-16 14:01:22 --> Severity: Warning --> Undefined variable $line_chart /home3/jsprsz1x/ebenezerssschool.com/application/views/admin/dashboard.php 866
+ERROR - 2023-02-16 14:01:30 --> Could not find the language line "student1"
+ERROR - 2023-02-16 14:01:30 --> Severity: Warning --> Undefined variable $count /home3/jsprsz1x/ebenezerssschool.com/application/views/student/studentSearch.php 45
+ERROR - 2023-02-16 14:01:43 --> Severity: Warning --> Trying to access array offset on value of type null /home3/jsprsz1x/ebenezerssschool.com/application/controllers/Student.php 1612
+ERROR - 2023-02-16 14:01:43 --> Severity: Warning --> Trying to access array offset on value of type null /home3/jsprsz1x/ebenezerssschool.com/application/controllers/Student.php 1612
+ERROR - 2023-02-16 14:01:43 --> Could not find the language line "student1"
+ERROR - 2023-02-16 14:01:43 --> Severity: Warning --> Undefined variable $count /home3/jsprsz1x/ebenezerssschool.com/application/views/student/studentSearch.php 45
+ERROR - 2023-02-16 14:01:43 --> Severity: Warning --> Undefined variable $counter /home3/jsprsz1x/ebenezerssschool.com/application/views/student/studentSearch.php 151
+ERROR - 2023-02-16 14:02:50 --> Severity: Warning --> Trying to access array offset on value of type null /home3/jsprsz1x/ebenezerssschool.com/application/controllers/Student.php 1612
+ERROR - 2023-02-16 14:02:50 --> Severity: Warning --> Trying to access array offset on value of type null /home3/jsprsz1x/ebenezerssschool.com/application/controllers/Student.php 1612
+ERROR - 2023-02-16 14:02:50 --> Could not find the language line "student1"
+ERROR - 2023-02-16 14:02:50 --> Severity: Warning --> Undefined variable $count /home3/jsprsz1x/ebenezerssschool.com/application/views/student/studentSearch.php 45
+ERROR - 2023-02-16 14:02:50 --> Severity: Warning --> Undefined variable $counter /home3/jsprsz1x/ebenezerssschool.com/application/views/student/studentSearch.php 151
+ERROR - 2023-02-16 08:40:15 --> Could not find the language line "your"
+ERROR - 2023-02-16 08:40:15 --> Could not find the language line "your"
+ERROR - 2023-02-16 08:40:15 --> Could not find the language line "your"
+ERROR - 2023-02-16 08:40:15 --> Could not find the language line "your"
+ERROR - 2023-02-16 09:52:22 --> Could not find the language line "your"
+ERROR - 2023-02-16 09:52:22 --> Could not find the language line "your"
+ERROR - 2023-02-16 09:52:22 --> Could not find the language line "your"
+ERROR - 2023-02-16 09:52:22 --> Could not find the language line "your"
+ERROR - 2023-02-16 12:24:57 --> Could not find the language line "your"
+ERROR - 2023-02-16 12:24:57 --> Could not find the language line "your"
+ERROR - 2023-02-16 12:24:57 --> Could not find the language line "your"
+ERROR - 2023-02-16 12:24:57 --> Could not find the language line "your"
+ERROR - 2023-02-16 12:24:58 --> Could not find the language line "your"
+ERROR - 2023-02-16 12:24:58 --> Could not find the language line "your"
+ERROR - 2023-02-16 12:24:58 --> Could not find the language line "your"
+ERROR - 2023-02-16 12:24:58 --> Could not find the language line "your"
+ERROR - 2023-02-16 17:45:27 --> Could not find the language line "your"
+ERROR - 2023-02-16 17:45:27 --> Could not find the language line "your"
+ERROR - 2023-02-16 17:45:27 --> Could not find the language line "your"
+ERROR - 2023-02-16 17:45:27 --> Could not find the language line "your"
+ERROR - 2023-02-16 18:15:35 --> Could not find the language line "your"
+ERROR - 2023-02-16 18:15:35 --> Could not find the language line "your"
+ERROR - 2023-02-16 18:15:35 --> Could not find the language line "your"
+ERROR - 2023-02-16 18:15:35 --> Could not find the language line "your"
+ERROR - 2023-02-16 20:54:58 --> Could not find the language line "your"
+ERROR - 2023-02-16 20:54:58 --> Could not find the language line "your"
+ERROR - 2023-02-16 20:54:58 --> Could not find the language line "your"
+ERROR - 2023-02-16 20:54:58 --> Could not find the language line "your"
+ERROR - 2023-02-16 21:57:37 --> Could not find the language line "your"
+ERROR - 2023-02-16 21:57:37 --> Could not find the language line "your"
+ERROR - 2023-02-16 21:57:37 --> Could not find the language line "your"
+ERROR - 2023-02-16 21:57:37 --> Could not find the language line "your"
+ERROR - 2023-02-16 22:04:06 --> Could not find the language line "your"
+ERROR - 2023-02-16 22:04:06 --> Could not find the language line "your"
+ERROR - 2023-02-16 22:04:06 --> Could not find the language line "your"
+ERROR - 2023-02-16 22:04:06 --> Could not find the language line "your"
+ERROR - 2023-02-16 22:30:45 --> Could not find the language line "your"
+ERROR - 2023-02-16 22:30:45 --> Could not find the language line "your"
+ERROR - 2023-02-16 22:30:45 --> Could not find the language line "your"
+ERROR - 2023-02-16 22:30:45 --> Could not find the language line "your"
