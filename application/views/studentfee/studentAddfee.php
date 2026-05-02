@@ -9,7 +9,7 @@ $language_name = $language["short_code"];
             <section class="content-header">
                 <h1>
                     <i class="fa fa-money"></i> <?php echo $this->lang->line('fees_collection'); ?><small><?php echo $this->lang->line('student_fee'); ?></small></h1>
-            </section>
+            </section> 
         </div>
         <div>
             <a id="sidebarCollapse" class="studentsideopen"><i class="fa fa-navicon"></i></a>
@@ -465,9 +465,11 @@ $language_name = $language["short_code"];
                                         <td class="text text-right"><?php
                                             echo ($currency_symbol . number_format($total_deposite_amount, 2, '.', ''));
                                             ?></td>
-                                        <td class="text text-right"><?php
-                                            echo ($currency_symbol . number_format($total_balance_amount - $alot_fee_discount, 2, '.', ''));
-                                            ?></td>  <td class="text text-right"></td>
+                                        <td class="text text-right total_balance_amount">
+                                            <?php echo ($currency_symbol . number_format($total_balance_amount - $alot_fee_discount, 2, '.', '')); ?>
+                                        </td>
+                                        
+
                                     </tr>
                                 </tbody>
                             </table>
@@ -741,10 +743,11 @@ $language_name = $language["short_code"];
             var main_invoice = $(this).data('main_invoice');
             var sub_invoice = $(this).data('sub_invoice');
             var student_session_id = '<?php echo $student['student_session_id'] ?>';
+            var total_balance_amount = $('.total_balance_amount').text().replace(/[^\d.]/g, '');
             $.ajax({
                 url: '<?php echo site_url("studentfee/printFeesByName") ?>',
                 type: 'post',
-                data: {'student_session_id': student_session_id, 'main_invoice': main_invoice, 'sub_invoice': sub_invoice},
+                data: {'student_session_id': student_session_id, 'main_invoice': main_invoice, 'sub_invoice': sub_invoice, 'total_balance_amount': total_balance_amount},
                 success: function (response) {
                     Popup(response);
                 }

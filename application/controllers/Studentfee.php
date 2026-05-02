@@ -370,20 +370,47 @@ class Studentfee extends Admin_Controller
         $this->load->view('layout/footer', $data);
     }
 
-    public function deleteFee()
-    {
-
-        if (!$this->rbac->hasPrivilege('collect_fees', 'can_delete')) {
-            access_denied();
-        }
-        $invoice_id  = $this->input->post('main_invoice');
+  
+    public function deleteFee() {
+        $main_invoice = $this->input->post('main_invoice');
         $sub_invoice = $this->input->post('sub_invoice');
-        if (!empty($invoice_id)) {
-            $this->studentfee_model->remove($invoice_id, $sub_invoice);
+        $staff_record=$this->staff_model->get($this->customlib->getStaffID());
+        $user_id = $staff_record['id'];
+
+        echo "User ID: " . $user_id;
+
+        if (empty($main_invoice)) {
+            echo json_encode(['status' => 'error', 'message' => 'Invoice ID is required']);
+            return;
         }
-        $array = array('status' => 'success', 'result' => 'success');
-       echo json_encode($array);
+
+        $this->db->where('id', $main_invoice);
+        $record = $this->db->get('student_fees_deposite')->row_array();
+
+        if (!$record) {
+            echo json_encode(['status' => 'error', 'message' => 'Record not found']);
+            return;
+        }
+
+        $this->db->where('id', $main_invoice);
+        $deleted = $this->db->delete('student_fees_deposite');
+
+        if ($deleted) {
+            $this->db->where('student_fees_deposite_id', $main_invoice);
+            $this->db->order_by('deleted_at', 'DESC');
+            $this->db->limit(1);
+            $this->db->update('student_fees_deposite_deleted', [
+                'deleted_by' => $user_id
+            ]);
+
+            log_message('info', 'Fee deleted by staff ID: ' . $user_id . ' for invoice ' . $main_invoice);
+            echo json_encode(['status' => 'success']);
+        } else {
+            echo json_encode(['status' => 'error', 'message' => 'Failed to delete record']);
+        }
     }
+
+
 
     public function deleteStudentDiscount()
     {
@@ -550,7 +577,7 @@ class Studentfee extends Admin_Controller
                 'fee_groups_feetype_id'  => $this->input->post('fee_groups_feetype_id'),
                 'amount_detail'          => $json_array,
             );
-
+ 
             $send_to     = $this->input->post('guardian_phone');
             $email       = $this->input->post('guardian_email');
             $parent_app_key       = $this->input->post('parent_app_key');
@@ -576,11 +603,13 @@ class Studentfee extends Admin_Controller
         $invoice_id          = $this->input->post('main_invoice');
         $sub_invoice_id      = $this->input->post('sub_invoice');
         $student_session_id  = $this->input->post('student_session_id');
+        $total_balance_amount = $this->input->post('total_balance_amount');
         $setting_result      = $this->setting_model->get();
         $data['settinglist'] = $setting_result;
         $student             = $this->studentsession_model->searchStudentsBySession($student_session_id);
 
         $fee_record             = $this->studentfeemaster_model->getFeeByInvoice($invoice_id, $sub_invoice_id);
+        $data['total_balance_amount'] = $total_balance_amount;
         $data['student']        = $student;
         $data['sub_invoice_id'] = $sub_invoice_id;
         $data['feeList']        = $fee_record;
@@ -829,5 +858,7 @@ class Studentfee extends Admin_Controller
             echo json_encode($array);
         }
     }
+
+    
 
 }

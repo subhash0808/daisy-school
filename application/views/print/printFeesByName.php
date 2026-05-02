@@ -10,7 +10,6 @@
 
 }
 
-}
 
 body{
 
@@ -394,42 +393,10 @@ p.sig {
 
 }
 
-
-
-.reciept_main {
-
-    width: 46%;
-
-    background: white;
-
-    float: left;
-
-    /* border: 1px solid; */
-
-    margin: 5px;
-
-    min-height: 427px;
-
-   
-
-}
-
+.reciept_main,
 .reciept_main2 {
-
-    width: 46%;
-
-    background: white;
-
-    float: right;
-
-    /* border: 1px solid; */
-
-    margin: 5px;
-
-    min-height: 427px;
-
-   
-
+    display: block;
+  overflow: hidden; /* clears floating divs */
 }
 
 .school_name {
@@ -759,7 +726,35 @@ md-menu-item md-icon {
 tr.promote2019 {
     background: #3f51b51f;
 }
+.receipt-wrapper {
+    border: 2px solid black;
+    padding: 10px;
+    box-sizing: border-box;
+    width: 100%;
+    display: block;
+    page-break-inside: avoid;
+}
+
+
 /* table css end */
+
+@media print {
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .reciept_main,
+  .reciept_main2 {
+    page-break-inside: avoid;
+  }
+
+  .page-break {
+    display: none; /* just in case */
+  }
+}
+
+
 </style>
 
 <html lang="en">
@@ -776,6 +771,7 @@ tr.promote2019 {
     }
 </style>
 
+<div class="receipt-wrapper">
 <div class="reciept_main">
 
     <div class="rec_header">
@@ -878,6 +874,7 @@ tr.promote2019 {
                                         ?>
                                     </tbody>
                                 </table>
+                                <p><strong>Total Balance:</strong> ₹<?php echo isset($total_balance_amount) ? $total_balance_amount : '0.00'; ?></p>
                                 <?php
                             }
                             ?>
@@ -930,6 +927,8 @@ tr.promote2019 {
 
 
 </div>
+<hr style="border: 1px dashed #000; margin: 20px 0;"> <!-- Divider Line -->
+
 <div class="reciept_main2">
 
     <div class="rec_header">
@@ -1035,10 +1034,15 @@ tr.promote2019 {
 
                                             </tr>
                                             <?php
+                        
+                                                   
+                                                   
                                         }
                                         ?>
+                                        
                                     </tbody>
                                 </table>
+                                <p><strong>Total Balance:</strong> ₹<?php echo isset($total_balance_amount) ? $total_balance_amount : '0.00'; ?></p>
                                 <?php
                             }
                             ?>
@@ -1061,7 +1065,8 @@ tr.promote2019 {
                                             <?php }
                                                 else if ($desc == 'Second Installment') 
                                                 {?>
-                                                    <li> <b> The next fee date is :  </b> </li>  
+                                                    <li> <b> The next fee date is :  </b> </li> 
+                                                     
                                               <?php  }
                                               else if ($desc == 'Third Installment') 
                                                 {?>
@@ -1091,7 +1096,7 @@ tr.promote2019 {
 
 </div>
 
-
+</div>
 
         <div class="clearfix"></div>
         
