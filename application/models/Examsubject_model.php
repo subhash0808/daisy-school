@@ -13,7 +13,7 @@ class Examsubject_model extends CI_Model
 
     }
 
-    public function add($insert_array, $update_array, $not_be_del,$exam_id)
+    public function add($insert_array, $update_array, $not_be_del, $exam_id, $class_id = null, $section_id = null)
     {
 
         if (!empty($insert_array)) {
@@ -29,6 +29,10 @@ class Examsubject_model extends CI_Model
             if (!empty($not_be_del)) {
 
                 $this->db->where('exam_group_class_batch_exams_id', $exam_id);
+                if (!empty($class_id) && !empty($section_id)) {
+                    $this->db->where('class_id', $class_id);
+                    $this->db->where('section_id', $section_id);
+                }
                 $this->db->where_not_in('id', $not_be_del);
                 $this->db->delete('exam_group_class_batch_exam_subjects');
             }

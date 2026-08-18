@@ -84,8 +84,17 @@ class Transaction extends Admin_Controller {
         $section_id = $this->input->post('section_id');
         $feetype = $this->input->post('feetype');
         $feetype_arr = $this->input->post('feetype_arr');
+        $as_of_date_input = $this->input->post('as_of_date');
+        if ($as_of_date_input) {
+            $as_of_date = date('Y-m-d', $this->customlib->datetostrtotime($as_of_date_input));
+        } else {
+            $as_of_date = date('Y-m-d');
+            $as_of_date_input = date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat($as_of_date));
+        }
+        $data['as_of_date'] = $as_of_date_input;
         $data['section_list']=$this->section_model->getClassBySection($this->input->post('class_id'));
         $this->form_validation->set_rules('class_id', $this->lang->line('class'), 'trim|required|xss_clean');
+        $this->form_validation->set_rules('as_of_date', 'Due Date Upto', 'trim|xss_clean');
       
 
         if ($this->form_validation->run() == false) {
@@ -130,21 +139,57 @@ class Transaction extends Admin_Controller {
                             $discount = 0;
                             $balance = 0;
                             $fine = 0;
+                            $due_breakup = array();
                             foreach ($student_total_fees as $student_total_fees_key => $student_total_fees_value) {
 
 
                                 if (!empty($student_total_fees_value->fees)) {
                                     foreach ($student_total_fees_value->fees as $each_fee_key => $each_fee_value) {
-                                        $totalfee = $totalfee + $each_fee_value->amount;
+                                        $fee_due_date = !empty($each_fee_value->due_date) ? $each_fee_value->due_date : $as_of_date;
+                                        if (!empty($fee_due_date) && strtotime($fee_due_date) > strtotime($as_of_date)) {
+                                            continue;
+                                        }
+
+                                        $fee_amount = (float) $each_fee_value->amount;
+                                        $fee_paid = 0;
+                                        $fee_discount = 0;
+                                        $fee_fine = 0;
+                                        $totalfee = $totalfee + $fee_amount;
 
                                         $amount_detail = json_decode($each_fee_value->amount_detail);
                                        
                                         if (is_object($amount_detail)) {
                                             foreach ($amount_detail as $amount_detail_key => $amount_detail_value) {
-                                                $deposit = $deposit + $amount_detail_value->amount;
-                                                $fine = $fine + $amount_detail_value->amount_fine;
-                                                $discount = $discount + $amount_detail_value->amount_discount;
+                                                if (!empty($amount_detail_value->date) && strtotime($amount_detail_value->date) > strtotime($as_of_date)) {
+                                                    continue;
+                                                }
+                                                $paid_amount = isset($amount_detail_value->amount) ? (float) $amount_detail_value->amount : 0;
+                                                $paid_fine = isset($amount_detail_value->amount_fine) ? (float) $amount_detail_value->amount_fine : 0;
+                                                $paid_discount = isset($amount_detail_value->amount_discount) ? (float) $amount_detail_value->amount_discount : 0;
+
+                                                $deposit = $deposit + $paid_amount;
+                                                $fine = $fine + $paid_fine;
+                                                $discount = $discount + $paid_discount;
+
+                                                $fee_paid = $fee_paid + $paid_amount;
+                                                $fee_fine = $fee_fine + $paid_fine;
+                                                $fee_discount = $fee_discount + $paid_discount;
                                             }
+                                        }
+
+                                        $fee_balance = $fee_amount - ($fee_paid + $fee_discount);
+                                        if ($fee_balance > 0) {
+                                            $due_breakup[] = array(
+                                                'group' => $student_total_fees_value->name,
+                                                'type' => $each_fee_value->type,
+                                                'code' => $each_fee_value->code,
+                                                'due_date' => $fee_due_date,
+                                                'amount' => $fee_amount,
+                                                'paid' => $fee_paid,
+                                                'discount' => $fee_discount,
+                                                'fine' => $fee_fine,
+                                                'balance' => $fee_balance,
+                                            );
                                         }
                                     }
                                 }
@@ -156,6 +201,7 @@ class Transaction extends Admin_Controller {
                             $obj->fine = $fine;
                             $obj->discount = $discount;
                             $obj->balance = $totalfee - ($deposit + $discount);
+                            $obj->due_breakup = $due_breakup;
                         } else {
 
                             $obj->totalfee = 0;
@@ -164,6 +210,7 @@ class Transaction extends Admin_Controller {
                             $obj->fine = 0;
                             $obj->balance = 0;
                             $obj->discount = 0;
+                            $obj->due_breakup = array();
                       
                         }
                         

@@ -74,6 +74,18 @@
     </head>
     <body class="hold-transition skin-blue fixed sidebar-mini">
 
+<?php
+$layout_flash_msg = $this->session->flashdata('msg');
+if (!empty($layout_flash_msg) && stripos(strip_tags($layout_flash_msg), 'Transport fee sync completed') !== false) {
+    $this->session->unset_userdata('msg');
+    $layout_ci_vars = $this->session->userdata('__ci_vars');
+    if (is_array($layout_ci_vars) && array_key_exists('msg', $layout_ci_vars)) {
+        unset($layout_ci_vars['msg']);
+        $this->session->set_userdata('__ci_vars', $layout_ci_vars);
+    }
+}
+?>
+
 
  <?php
 if ($this->config->item('SSLK') == "") {

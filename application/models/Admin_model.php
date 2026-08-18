@@ -61,14 +61,37 @@ class Admin_model extends CI_Model {
         $this->db->select('id, username, password');
         $this->db->from('admin');
         $this->db->where('email', $data['username']);
-        $this->db->where('password', MD5($data['password']));
         $this->db->limit(1);
         $query = $this->db->get();
-        if ($query->num_rows() == 1) {
-            return $query->result();
-        } else {
+
+        if ($query->num_rows() !== 1) {
             return false;
         }
+
+        $admin = $query->row();
+        $stored_password = (string) $admin->password;
+        $plain_password = (string) $data['password'];
+        $password_valid = password_verify($plain_password, $stored_password);
+        $legacy_password = false;
+
+        if (!$password_valid && strlen($stored_password) === 32) {
+            $legacy_password = hash_equals(strtolower($stored_password), md5($plain_password));
+        } elseif (!$password_valid && strlen($stored_password) === 40) {
+            $legacy_password = hash_equals(strtolower($stored_password), sha1($plain_password));
+        }
+
+        if (!$password_valid && !$legacy_password) {
+            return false;
+        }
+
+        if ($legacy_password || password_needs_rehash($stored_password, PASSWORD_DEFAULT)) {
+            $new_hash = password_hash($plain_password, PASSWORD_DEFAULT);
+            $this->db->where('id', $admin->id);
+            $this->db->update('admin', array('password' => $new_hash));
+            $admin->password = $new_hash;
+        }
+
+        return array($admin);
     }
 
     public function read_user_information($email) {

@@ -1,0 +1,9 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed');
+
+return array(
+    'hostname' => 'localhost',
+    'port'     => 3306,
+    'username' => 'school_database_user',
+    'password' => 'use-a-unique-strong-password',
+    'database' => 'school_database_name',
+);

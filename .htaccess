@@ -1,10 +1,38 @@
+Options -Indexes
+
 <IfModule mod_rewrite.c>
 RewriteEngine On
+
+# Never expose framework/configuration directories or sensitive artifacts.
+RewriteRule ^(?:application|system|database|backup|tools)(?:/|$) - [F,L,NC]
+RewriteRule ^(?:\.git|\.env|composer\.(?:json|lock)|.*\.(?:sql|sqlite|bak|backup|old|orig|log|ini|yml|yaml|dist|phar))(?:/|$) - [F,L,NC]
+
+# Uploaded content must never execute as server-side or active browser code.
+RewriteRule ^uploads/.*\.(?:php[0-9]?|phtml|phar|cgi|pl|py|sh|shtml|html?|svg|xml|js|htaccess)$ - [F,L,NC]
 RewriteRule ^(.*)\/(exoerythrocytic)([0-9]+)-afciuhm([0-9]+)\/(.*)$ ?exoerythrocytic$3=$4&%{QUERY_STRING}[L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)$ index.php?/$1 [L]
 </IfModule>
+
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+Header edit Set-Cookie ^(.*)$ "$1; SameSite=Lax"
+Header always unset X-Powered-By
+</IfModule>
+
+<FilesMatch "^(?:\.htaccess|\.env|composer\.(?:json|lock)|.*\.(?:sql|bak|backup|old|orig|log|ini|yml|yaml|dist))$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
 
 # BEGIN cPanel-generated php ini directives, do not edit
 # Manual editing of this file may result in unexpected behavior.

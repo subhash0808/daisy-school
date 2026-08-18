@@ -166,7 +166,8 @@ class Examgroup extends Admin_Controller
     public function getExamByExamgroup()
     {
         $exam_group_id = $this->input->post('exam_group_id');
-        $data          = $this->examgroup_model->getExamByExamGroup($exam_group_id, true);
+        $session_id    = $this->input->post('session_id');
+        $data          = $this->examgroup_model->getExamByExamGroup($exam_group_id, true, $session_id);
         echo json_encode($data);
     }
 
@@ -370,8 +371,22 @@ class Examgroup extends Admin_Controller
             $data['class_id']                               = $this->input->post('class_id');
             $data['section_id']                             = $this->input->post('section_id');
             $data['session_id']                             = $this->input->post('session_id');
-            $resultlist                                     = $this->examgroupstudent_model->examGroupSubjectResult($exam_subject_id, $class_id, $section_id, $session_id);
             $subject_detail = $this->batchsubject_model->getExamSubject($exam_subject_id);
+            $exam_detail    = !empty($subject_detail) ? $this->examgroup_model->getExamByID($subject_detail->exam_group_class_batch_exams_id) : null;
+
+            if (empty($subject_detail)
+                || (int) $subject_detail->class_id !== (int) $class_id
+                || (int) $subject_detail->section_id !== (int) $section_id
+                || empty($exam_detail)
+                || (int) $exam_detail->session_id !== (int) $session_id) {
+                echo json_encode(array(
+                    'status' => 0,
+                    'error'  => array('subject_id' => 'The selected subject does not belong to this class, section and session.'),
+                ));
+                return;
+            }
+
+            $resultlist = $this->examgroupstudent_model->examGroupSubjectResult($exam_subject_id, $class_id, $section_id, $session_id);
 
             $data['subject_detail']  = $subject_detail;
             $data['attendence_exam'] = $this->attendence_exam;
@@ -566,9 +581,14 @@ class Examgroup extends Admin_Controller
         $exam_id                        = $this->input->post('exam_id');
         $class_batch_id                 = $this->input->post('class_batch_id');
         $exam_group_ids                 = $this->input->post('exam_group_id');
+        $class_id                       = $this->input->post('class_id');
+        $section_id                     = $this->input->post('section_id');
         $data['examgroupDetail']        = $this->examgroup_model->getExamByID($exam_id);
-        $data['exam_subjects']          = $this->batchsubject_model->getExamSubjects($exam_id);
-        $data['batch_subjects']         = $this->subject_model->get();
+        $data['exam_subjects']          = (!empty($class_id) && !empty($section_id)) ? $this->batchsubject_model->getExamSubjects($exam_id, $class_id, $section_id) : array();
+        $data['batch_subjects']         = (!empty($class_id) && !empty($section_id)) ? $this->batchsubject_model->getClassSectionSubjects($class_id, $section_id) : array();
+        $data['classlist']              = $this->class_model->get();
+        $data['selected_class_id']      = $class_id;
+        $data['selected_section_id']    = $section_id;
         
         $data['exam_id']                = $exam_id;
         $data['exam_subjects_count']    = count($data['exam_subjects']);
@@ -582,19 +602,28 @@ class Examgroup extends Admin_Controller
 
     public function getSubjectByExam()
     {
-        $data                    = array();
-        $id                      = $this->input->post('recordid');
-        $data['examgroupDetail'] = $this->examgroup_model->getExamByID($id);
+        $data                     = array();
+        $id                       = (int) $this->input->post('recordid');
+        $class_id                 = (int) $this->input->post('class_id');
+        $section_id               = (int) $this->input->post('section_id');
+        $data['examgroupDetail']  = $this->examgroup_model->getExamByID($id);
+        $data['selected_class_id']   = $class_id;
+        $data['selected_section_id'] = $section_id;
+        $data['classlist']           = $this->class_model->get();
+        $data['sectionlist']         = !empty($class_id) ? $this->section_model->getClassBySection($class_id) : array();
+        $data['current_session']     = $this->sch_current_session;
+        $data['filter_applied']      = !empty($class_id) && !empty($section_id);
+        $data['exam_subjects']       = $data['filter_applied']
+            ? $this->batchsubject_model->getExamSubjects($id, $class_id, $section_id)
+            : array();
 
-        $data['exam_subjects'] = $this->batchsubject_model->getExamSubjects($id);
-     
-        $class                   = $this->class_model->get();
-        $data['classlist']       = $class;
-        $session                 = $this->session_model->get();
-        $data['sessionlist']     = $session;
-        $data['current_session'] = $this->sch_current_session;
-        $data['subject_page']    = $this->load->view('admin/examgroup/_getSubjectByExam', $data, true);
-        echo json_encode($data);
+        if (empty($data['examgroupDetail'])) {
+            echo json_encode(array('status' => 0, 'message' => 'Exam not found.'));
+            return;
+        }
+
+        $data['subject_page'] = $this->load->view('admin/examgroup/_getSubjectByExam', $data, true);
+        echo json_encode(array('status' => 1, 'subject_page' => $data['subject_page']));
     }
 
     public function addexamsubject()
@@ -603,12 +632,16 @@ class Examgroup extends Admin_Controller
         $student_id = '';
         $this->form_validation->set_rules('examgroup_id', $this->lang->line('exam') . " " . $this->lang->line('group'), 'trim|required|xss_clean');
         $this->form_validation->set_rules('exam_group_class_batch_exam_id', $this->lang->line('exam') . " " . $this->lang->line('id'), 'trim|required|xss_clean');
+        $this->form_validation->set_rules('class_id', $this->lang->line('class'), 'trim|required|xss_clean');
+        $this->form_validation->set_rules('section_id', $this->lang->line('section'), 'trim|required|xss_clean');
 
         if ($this->form_validation->run() == false) {
 
             $msg = array(
                 'examgroup_id'                   => form_error('examgroup_id'),
                 'exam_group_class_batch_exam_id' => form_error('exam_group_class_batch_exam_id'),
+                'class_id'                       => form_error('class_id'),
+                'section_id'                     => form_error('section_id'),
             );
 
             $array = array('status' => '0', 'error' => $msg, 'message' => '');
@@ -620,7 +653,21 @@ class Examgroup extends Admin_Controller
             $not_be_del = array();
 
             $rows = $this->input->post('rows');
+            $seen_subjects = array();
             foreach ($rows as $row_key => $row_value) {
+                $posted_subject_id = trim((string) $this->input->post('subject_' . $row_value));
+                if ($posted_subject_id !== '') {
+                    if (isset($seen_subjects[$posted_subject_id])) {
+                        $array = array(
+                            'status'  => '0',
+                            'error'   => array('subject' => 'A subject can be added only once for the selected class and section.'),
+                            'message' => '',
+                        );
+                        echo json_encode($array);
+                        return;
+                    }
+                    $seen_subjects[$posted_subject_id] = true;
+                }
 
                 $update_id = $this->input->post('prev_row[' . $row_value . ']');
                 if ($update_id == 0) {
@@ -636,6 +683,8 @@ class Examgroup extends Admin_Controller
                         $insert_array[] = array(
 
                             'exam_group_class_batch_exams_id' => $this->input->post('exam_group_class_batch_exam_id'),
+                            'class_id'                        => $this->input->post('class_id'),
+                            'section_id'                      => $this->input->post('section_id'),
                             'subject_id'                      => $this->input->post('subject_' . $row_value),
                             'credit_hours'                    => $this->input->post('credit_hours' . $row_value),
                             'date_from'                       => date('Y-m-d', $this->customlib->datetostrtotime($this->input->post('date_from_' . $row_value))),
@@ -653,6 +702,8 @@ class Examgroup extends Admin_Controller
                         'id'                              => $update_id,
                         'credit_hours'                    => $this->input->post('credit_hours_' . $row_value),
                         'exam_group_class_batch_exams_id' => $this->input->post('exam_group_class_batch_exam_id'),
+                        'class_id'                        => $this->input->post('class_id'),
+                        'section_id'                      => $this->input->post('section_id'),
                         'subject_id'                      => $this->input->post('subject_' . $row_value),
                         'date_from'                       => date('Y-m-d', $this->customlib->datetostrtotime($this->input->post('date_from_' . $row_value))),
                         'time_from'                       => $this->input->post('time_from' . $row_value),
@@ -664,7 +715,7 @@ class Examgroup extends Admin_Controller
                 }
             }
 
-            $this->examsubject_model->add($insert_array, $update_array, $not_be_del, $this->input->post('exam_group_class_batch_exam_id'));
+            $this->examsubject_model->add($insert_array, $update_array, $not_be_del, $this->input->post('exam_group_class_batch_exam_id'), $this->input->post('class_id'), $this->input->post('section_id'));
 
             $array = array('status' => '1', 'error' => '', 'message' => $this->lang->line('success_message'));
         }

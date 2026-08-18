@@ -196,12 +196,15 @@ class Examgroup_model extends MY_Model
         }
     }
 
-    public function getExamByExamGroup($id, $is_active = false)
+    public function getExamByExamGroup($id, $is_active = false, $session_id = null)
     {
-        $this->db->select('exam_group_class_batch_exams.*,sessions.session,(select COUNT(*) from exam_group_class_batch_exam_subjects WHERE exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id = exam_group_class_batch_exams.id) as `total_subjects`')->from('exam_group_class_batch_exams');
+        $this->db->select('exam_group_class_batch_exams.*,sessions.session,(select COUNT(DISTINCT subject_id) from exam_group_class_batch_exam_subjects WHERE exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id = exam_group_class_batch_exams.id) as `total_subjects`')->from('exam_group_class_batch_exams');
         $this->db->join('sessions', 'sessions.id = exam_group_class_batch_exams.session_id');
         if ($is_active) {
             $this->db->where('exam_group_class_batch_exams.is_active', $is_active);
+        }
+        if (!empty($session_id)) {
+            $this->db->where('exam_group_class_batch_exams.session_id', $session_id);
         }
         $this->db->where('exam_group_class_batch_exams.exam_group_id', $id);
         $this->db->order_by('exam_group_class_batch_exams.exam_group_id');

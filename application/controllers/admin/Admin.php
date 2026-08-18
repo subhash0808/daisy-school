@@ -478,9 +478,127 @@ class Admin extends Admin_Controller
         if ($getTotalStaff > 0) {$percentTotalStaff_data = ($Staffattendence * 100) / ($getTotalStaff);} else { $percentTotalStaff_data = '0';}
       
         $data['percentTotalStaff_data'] = $percentTotalStaff_data;
+        $data['bar_chart']              = '';
+        $data['line_chart']             = '';
+        $data['modern_dashboard']       = $this->buildModernDashboardSummary(
+            $total_students,
+            $month_collection,
+            $month_expense,
+            $this->studentfeemaster_model->getDepositAmountBetweenDate($current_date, $current_date),
+            $input,
+            $total_enquiry
+        );
         $this->load->view('layout/header', $data);
         $this->load->view('admin/dashboard', $data);
         $this->load->view('layout/footer', $data);
+    }
+
+    private function buildModernDashboardSummary($total_students, $month_collection, $month_expense, $today_deposits, $session_name, $total_enquiry)
+    {
+        $current_session = $this->setting_model->getCurrentSession();
+        $today           = date('Y-m-d');
+        $collection      = array('cash' => 0, 'online' => 0, 'upi' => 0, 'other' => 0, 'total' => 0);
+
+        foreach ($today_deposits as $deposit) {
+            $amount = (float) $deposit['amount'] + (float) $deposit['amount_fine'] - (float) $deposit['amount_discount'];
+            $mode   = strtolower(trim(isset($deposit['payment_mode']) ? $deposit['payment_mode'] : ''));
+
+            if ($mode == 'cash') {
+                $collection['cash'] += $amount;
+            } elseif (strpos($mode, 'upi') !== false || strpos($mode, 'phone') !== false || strpos($mode, 'qr') !== false) {
+                $collection['upi'] += $amount;
+            } elseif (strpos($mode, 'online') !== false || strpos($mode, 'bank') !== false || strpos($mode, 'cheque') !== false) {
+                $collection['online'] += $amount;
+            } else {
+                $collection['other'] += $amount;
+            }
+
+            $collection['total'] += $amount;
+        }
+
+        $birthday_count    = 0;
+        $birthday_students = array();
+        if ($this->db->field_exists('dob', 'students')) {
+            $birthday = $this->db->query(
+                "SELECT COUNT(*) AS total
+                 FROM student_session
+                 INNER JOIN students ON students.id = student_session.student_id
+                 WHERE student_session.session_id = ? AND students.is_active = 'yes' AND DATE_FORMAT(students.dob, '%m-%d') = ?",
+                array($current_session, date('m-d'))
+            )->row();
+            $birthday_count = !empty($birthday) ? (int) $birthday->total : 0;
+
+            $birthday_students = $this->db->query(
+                "SELECT students.id, students.admission_no, students.firstname, students.lastname, students.father_name, students.mobileno, students.dob, classes.class, sections.section
+                 FROM student_session
+                 INNER JOIN students ON students.id = student_session.student_id
+                 INNER JOIN classes ON classes.id = student_session.class_id
+                 INNER JOIN sections ON sections.id = student_session.section_id
+                 WHERE student_session.session_id = ? AND students.is_active = 'yes' AND DATE_FORMAT(students.dob, '%m-%d') = ?
+                 ORDER BY classes.id ASC, sections.section ASC, students.firstname ASC",
+                array($current_session, date('m-d'))
+            )->result_array();
+        }
+
+        $class_rows = $this->db->query(
+            "SELECT classes.class AS label, COUNT(*) AS total
+             FROM student_session
+             INNER JOIN students ON students.id = student_session.student_id
+             INNER JOIN classes ON classes.id = student_session.class_id
+             WHERE student_session.session_id = ? AND students.is_active = 'yes'
+             GROUP BY student_session.class_id, classes.class
+             ORDER BY total DESC, classes.class ASC",
+            array($current_session)
+        )->result_array();
+
+        $gender_rows = $this->db->query(
+            "SELECT IFNULL(NULLIF(students.gender, ''), 'Not Set') AS label, COUNT(*) AS total
+             FROM student_session
+             INNER JOIN students ON students.id = student_session.student_id
+             WHERE student_session.session_id = ? AND students.is_active = 'yes'
+             GROUP BY students.gender",
+            array($current_session)
+        )->result_array();
+
+        $religion_rows = $this->db->query(
+            "SELECT IFNULL(NULLIF(students.religion, ''), 'Not Set') AS label, COUNT(*) AS total
+             FROM student_session
+             INNER JOIN students ON students.id = student_session.student_id
+             WHERE student_session.session_id = ? AND students.is_active = 'yes'
+             GROUP BY students.religion
+             ORDER BY total DESC
+             LIMIT 8",
+            array($current_session)
+        )->result_array();
+
+        $category_rows = $this->db->query(
+            "SELECT IFNULL(NULLIF(categories.category, ''), 'Not Set') AS label, COUNT(*) AS total
+             FROM student_session
+             INNER JOIN students ON students.id = student_session.student_id
+             LEFT JOIN categories ON categories.id = students.category_id
+             WHERE student_session.session_id = ? AND students.is_active = 'yes'
+             GROUP BY categories.category
+             ORDER BY total DESC
+             LIMIT 8",
+            array($current_session)
+        )->result_array();
+
+        return array(
+            'school_name'       => !empty($this->sch_setting_detail->name) ? $this->sch_setting_detail->name : '',
+            'school_logo'       => !empty($this->sch_setting_detail->image) ? $this->sch_setting_detail->image : '',
+            'session_name'      => $session_name,
+            'today_birthdays'   => $birthday_count,
+            'birthday_students' => $birthday_students,
+            'admission_enquiry' => (int) $total_enquiry,
+            'total_students'    => (int) $total_students,
+            'month_collection'  => (float) $month_collection,
+            'month_expense'     => (float) $month_expense,
+            'today_collection'  => $collection,
+            'class_rows'        => $class_rows,
+            'gender_rows'       => $gender_rows,
+            'religion_rows'     => $religion_rows,
+            'category_rows'     => $category_rows,
+        );
     }
 
     public function getUserImage()
@@ -685,7 +803,6 @@ class Admin extends Admin_Controller
             $userdata    = $this->customlib->getUserData();
             $data_array  = array(
                 'current_pass' => $this->input->post('current_pass'),
-                'new_pass'     => md5($this->input->post('new_pass')),
                 'user_id'      => $sessionData['id'],
                 'user_email'   => $sessionData['email'],
                 'user_name'    => $sessionData['username'],
@@ -734,13 +851,42 @@ class Admin extends Admin_Controller
         $this->m_pdf->pdf->Output($pdfFilePath, "D");
     }
 
-    public function downloadbackup($file)
+    public function downloadbackup()
     {
+        if (!$this->rbac->hasPrivilege('backup', 'can_view')) {
+            access_denied();
+        }
+
+        if ($this->input->server('REQUEST_METHOD') !== 'POST') {
+            show_404();
+        }
+
+        $token = (string) $this->input->post('backup_token', true);
+        if ($token === '' || !preg_match('/^[A-Za-z0-9_-]+$/', $token)) {
+            show_404();
+        }
+
+        $encoded = strtr($token, '-_', '+/');
+        $encoded .= str_repeat('=', (4 - strlen($encoded) % 4) % 4);
+        $file = base64_decode($encoded, true);
+
+        if ($file === false || basename($file) !== $file ||
+            !preg_match('/^db-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.sql$/', $file)) {
+            show_404();
+        }
+
+        $backup_dir = realpath(FCPATH . 'backup/database_backup');
+        $filepath = $backup_dir ? realpath($backup_dir . DIRECTORY_SEPARATOR . $file) : false;
+        $required_prefix = $backup_dir ? $backup_dir . DIRECTORY_SEPARATOR : '';
+
+        if ($filepath === false || !is_file($filepath) ||
+            strncmp($filepath, $required_prefix, strlen($required_prefix)) !== 0) {
+            show_404();
+        }
+
         $this->load->helper('download');
-        $filepath = "./backup/database_backup/" . $file;
         $data     = file_get_contents($filepath);
-        $name     = $file;
-        force_download($name, $data);
+        force_download($file, $data);
     }
 
     public function dropbackup($file)

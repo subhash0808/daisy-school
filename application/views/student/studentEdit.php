@@ -346,6 +346,39 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
 
   if($this->module_lib->hasActive('transport')){
           ?>
+                            <?php
+                            $selected_route_id     = set_value('route_id', isset($student['route_id']) ? $student['route_id'] : 0);
+                            $selected_vehroute_id  = set_value('vehroute_id', isset($student['vehroute_id']) ? $student['vehroute_id'] : 0);
+                            $transport_routes      = array();
+
+                            foreach ($vehroutelist as $vehroute) {
+                                $vehicles_array = array();
+                                $vehicles       = $vehroute->vehicles;
+                                if (!empty($vehicles)) {
+                                    foreach ($vehicles as $key => $value) {
+                                        $vehicles_array[] = array(
+                                            'vec_route_id' => (string) $value->vec_route_id,
+                                            'vehicle_no'   => $value->vehicle_no,
+                                        );
+
+                                        if (empty($selected_route_id) && (string) $selected_vehroute_id === (string) $value->vec_route_id) {
+                                            $selected_route_id = $vehroute->route_id;
+                                        }
+                                    }
+                                }
+
+                                $transport_routes[$vehroute->route_id] = array(
+                                    'route_title' => $vehroute->route_title,
+                                    'fare'        => (float) $vehroute->fare,
+                                    'vehicles'    => $vehicles_array,
+                                );
+                            }
+
+                            $selected_transport_fees = set_value('transport_fees', isset($student['transport_fees']) ? $student['transport_fees'] : 0);
+                            if ((float) $selected_transport_fees <= 0 && !empty($selected_route_id) && isset($transport_routes[$selected_route_id])) {
+                                $selected_transport_fees = $transport_routes[$selected_route_id]['fare'];
+                            }
+                            ?>
                             <div class="tshadow mb25 bozero">  
                                 <h3 class="pagetitleh2">
                                     <?php echo $this->lang->line('transport') . " " . $this->lang->line('details'); ?>
@@ -353,39 +386,52 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
 
                                 <div class="around10">           
                                     <div class="row">
-                                        <div class="col-md-6">
+                                        <div class="col-md-4">
                                             <div class="form-group">
-                                                <label for="exampleInputEmail1">
+                                                <label for="route_id">
                                                     <?php echo $this->lang->line('route_list'); ?>
                                                 </label>
-                                                <select class="form-control" name="vehroute_id" id="vehroute_id">
-
-
+                                                <select class="form-control" name="route_id" id="route_id">
                                                     <option value=""><?php echo $this->lang->line('select'); ?></option>
                                                     <?php
                                                     foreach ($vehroutelist as $vehroute) {
+                                                        $route_selected = (string) $selected_route_id === (string) $vehroute->route_id;
                                                         ?>
-                                                        <optgroup label=" <?php echo $vehroute->route_title; ?>">
-                                                            <?php
-                                                            $vehicles = $vehroute->vehicles;
-                                                            if (!empty($vehicles)) {
-                                                                foreach ($vehicles as $key => $value) {
-
-                                                                    $st = set_value('vehroute_id', $student['vehroute_id']) == $value->vec_route_id ? TRUE : FALSE;
-                                                                    ?>
-
-                                                                    <option value="<?php echo $value->vec_route_id ?>" <?php echo set_select('vehroute_id', $value->vec_route_id, $st); ?> data-fee="<?php echo $vehroute->fare; ?>">
-                                                                        <?php echo $value->vehicle_no ?> 
-                                                                    </option>
-                                                                    <?php
-                                                                }
-                                                            }
-                                                            ?>
-                                                        </optgroup>
+                                                        <option value="<?php echo $vehroute->route_id; ?>" <?php echo set_select('route_id', $vehroute->route_id, $route_selected); ?> data-fare="<?php echo $vehroute->fare; ?>">
+                                                            <?php echo $vehroute->route_title; ?> (Fare: <?php echo number_format((float) $vehroute->fare, 2, '.', ''); ?>)
+                                                        </option>
                                                         <?php
                                                     }
                                                     ?>
                                                 </select>
+                                                <span class="text-danger"><?php echo form_error('route_id'); ?></span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-group">
+                                                <label for="vehroute_id">Bus / Vehicle</label>
+                                                <select class="form-control" name="vehroute_id" id="vehroute_id">
+                                                    <option value=""><?php echo $this->lang->line('select'); ?></option>
+                                                    <?php
+                                                    if (!empty($selected_route_id) && isset($transport_routes[$selected_route_id])) {
+                                                        foreach ($transport_routes[$selected_route_id]['vehicles'] as $vehicle) {
+                                                            $vehicle_selected = (string) $selected_vehroute_id === (string) $vehicle['vec_route_id'];
+                                                            ?>
+                                                            <option value="<?php echo $vehicle['vec_route_id']; ?>" <?php echo set_select('vehroute_id', $vehicle['vec_route_id'], $vehicle_selected); ?>>
+                                                                <?php echo $vehicle['vehicle_no']; ?>
+                                                            </option>
+                                                            <?php
+                                                        }
+                                                    }
+                                                    ?>
+                                                </select>
+                                                <span class="text-danger"><?php echo form_error('vehroute_id'); ?></span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-group">
+                                                <label for="transport_fees">Fare</label>
+                                                <input class="form-control" type="text" name="transport_fees" id="transport_fees" value="<?php echo number_format((float) $selected_transport_fees, 2, '.', ''); ?>" readonly="readonly">
                                                 <span class="text-danger"><?php echo form_error('transport_fees'); ?></span>
                                             </div>
                                         </div>
@@ -393,6 +439,50 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                     </div>
                                 </div>
                             </div>  
+                            <script type="text/javascript">
+                                (function () {
+                                    var routes = <?php echo json_encode($transport_routes); ?>;
+                                    var selectedVehrouteId = '<?php echo html_escape($selected_vehroute_id); ?>';
+
+                                    function setFare(routeId) {
+                                        var fare = routes[routeId] ? parseFloat(routes[routeId].fare || 0) : 0;
+                                        $('#transport_fees').val(fare ? fare.toFixed(2) : '0.00');
+                                    }
+
+                                    function renderVehicles(routeId, selectedId) {
+                                        var $bus = $('#vehroute_id');
+                                        $bus.empty();
+                                        $bus.append($('<option/>').val('').text('<?php echo $this->lang->line('select'); ?>'));
+
+                                        if (!routeId || !routes[routeId]) {
+                                            setFare(routeId);
+                                            return;
+                                        }
+
+                                        $.each(routes[routeId].vehicles, function (index, vehicle) {
+                                            var $option = $('<option/>').val(vehicle.vec_route_id).text(vehicle.vehicle_no);
+                                            if (String(vehicle.vec_route_id) === String(selectedId)) {
+                                                $option.prop('selected', true);
+                                            }
+                                            $bus.append($option);
+                                        });
+
+                                        setFare(routeId);
+                                    }
+
+                                    $('#route_id').on('change', function () {
+                                        selectedVehrouteId = '';
+                                        renderVehicles($(this).val(), selectedVehrouteId);
+                                    });
+
+                                    $('#vehroute_id').on('change', function () {
+                                        selectedVehrouteId = $(this).val();
+                                        setFare($('#route_id').val());
+                                    });
+
+                                    renderVehicles($('#route_id').val(), selectedVehrouteId);
+                                })();
+                            </script>
                         <?php } ?> <?php }?>
 						<?php if ($sch_setting->hostel_id) { ?>
                             <?php 
@@ -748,9 +838,13 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
         });
 
 
-        $(document).on('click', '#sibiling_class_id', function () {
+        $(document).on('change', '#sibiling_class_id', function () {
             var class_id = $(this).val();
-            getSectionByClass(class_id, 0, 'sibiling_section_id');
+            $('#sibiling_section_id').html('<option value=""><?php echo $this->lang->line('select'); ?></option>');
+            $('#sibiling_student_id').html('<option value=""><?php echo $this->lang->line('select'); ?></option>');
+            if (class_id != '') {
+                getSectionByClass(class_id, 0, 'sibiling_section_id');
+            }
         });
 
        

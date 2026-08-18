@@ -247,30 +247,28 @@ class Welcome extends Front_Controller
             //==============
             $document_validate = true;
             $image_validate    = $this->config->item('file_validate');
+            $document_ext      = null;
 
             if (isset($_FILES["document"]) && !empty($_FILES['document']['name'])) {
-
-                $file_type         = $_FILES["document"]['type'];
-                $file_size         = $_FILES["document"]["size"];
-                $file_name         = $_FILES["document"]["name"];
-                $allowed_extension = $image_validate['allowed_extension'];
-                $ext               = pathinfo($file_name, PATHINFO_EXTENSION);
+                $upload            = $_FILES['document'];
+                $document_ext      = strtolower(pathinfo(basename($upload['name']), PATHINFO_EXTENSION));
+                $allowed_extension = array('pdf', 'doc', 'xls', 'docx', 'xlsx', 'jpg', 'jpeg', 'png');
                 $allowed_mime_type = $image_validate['allowed_mime_type'];
-                if ($files = filesize($_FILES['document']['tmp_name'])) {
-                  
-                    if (!in_array($file_type, $allowed_mime_type)) {
-                        $this->data['error_message'] = 'File Type Not Allowed';
-                        $document_validate           = false;
-                    }
+                $finfo             = finfo_open(FILEINFO_MIME_TYPE);
+                $server_mime       = $finfo ? finfo_file($finfo, $upload['tmp_name']) : false;
+                if ($finfo) {
+                    finfo_close($finfo);
+                }
 
-                    if (!in_array($ext, $allowed_extension) || !in_array($file_type, $allowed_mime_type)) {
-                        $this->data['error_message'] = 'Extension Not Allowed';
-                        $document_validate           = false;
-                    }
-                    if ($file_size > $image_validate['upload_size']) {
-                        $this->data['error_message'] = 'File should be less than' . number_format($image_validate['upload_size'] / 1048576, 2) . " MB";
-                        $document_validate           = false;
-                    }
+                if ((int) $upload['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($upload['tmp_name'])) {
+                    $this->data['error_message'] = 'Invalid document upload.';
+                    $document_validate           = false;
+                } elseif (!in_array($document_ext, $allowed_extension, true) || !$server_mime || !in_array($server_mime, $allowed_mime_type, true)) {
+                    $this->data['error_message'] = 'File type or extension is not allowed.';
+                    $document_validate           = false;
+                } elseif ((int) $upload['size'] <= 0 || (int) $upload['size'] > (int) $image_validate['upload_size']) {
+                    $this->data['error_message'] = 'File should be less than ' . number_format($image_validate['upload_size'] / 1048576, 2) . " MB";
+                    $document_validate           = false;
                 }
             }
             //=====================
@@ -306,10 +304,21 @@ class Welcome extends Front_Controller
                     'measurement_date'=>date('Y/m/d'),
                 );
                 if (isset($_FILES["document"]) && !empty($_FILES['document']['name'])) {
-                    $time     = md5($_FILES["document"]['name'] . microtime());
-                    $fileInfo = pathinfo($_FILES["document"]["name"]);
-                    $doc_name = $time . '.' . $fileInfo['extension'];
-                    move_uploaded_file($_FILES["document"]["tmp_name"], "./uploads/student_documents/online_admission_doc/" . $doc_name);
+                    try {
+                        $random_name = bin2hex(random_bytes(16));
+                    } catch (Exception $exception) {
+                        $random_name = sha1(uniqid((string) mt_rand(), true));
+                    }
+
+                    $upload_dir = rtrim(FCPATH, '/\\') . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'student_documents' . DIRECTORY_SEPARATOR . 'online_admission_doc' . DIRECTORY_SEPARATOR;
+                    $doc_name   = $random_name . '.' . $document_ext;
+                    if ((!is_dir($upload_dir) && !mkdir($upload_dir, 0755, true)) || !move_uploaded_file($_FILES["document"]["tmp_name"], $upload_dir . $doc_name)) {
+                        log_message('error', 'Unable to store online admission document.');
+                        $this->data['error_message'] = 'Document could not be uploaded. Please try again.';
+                        $this->load_theme('pages/admission');
+                        return;
+                    }
+                    @chmod($upload_dir . $doc_name, 0644);
 
                     $data['document'] = $doc_name;
                 }

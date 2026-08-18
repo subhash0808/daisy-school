@@ -277,6 +277,11 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                 </li>
                                 <?php
                             }
+                            ?>
+                            <li class="pull-right">
+                                <a href="<?php echo base_url() . "student/admissionform/" . $student["id"] ?>" target="_blank" class="text-blue" data-toggle="tooltip" data-placement="bottom" title="Print Admission Form"><i class="fa fa-file-text-o"></i></a>
+                            </li>
+                            <?php
                         } else {
                             ?>
 

@@ -1,4 +1,55 @@
-<?php $currency_symbol = $this->customlib->getSchoolCurrencyFormat();  ?>
+<?php
+$currency_symbol = $this->customlib->getSchoolCurrencyFormat();
+$school_setting = $this->setting_model->getSetting();
+$print_school_name = !empty($school_setting->name) ? strtoupper($school_setting->name) : 'SCHOOL';
+$print_school_address = !empty($school_setting->address) ? $school_setting->address : '';
+$print_school_contact = trim(implode(' | ', array_filter(array(
+    !empty($school_setting->phone) ? 'Phone: ' . $school_setting->phone : '',
+    !empty($school_setting->email) ? 'Email: ' . $school_setting->email : '',
+))));
+$print_school_line = trim($print_school_address . (!empty($print_school_contact) ? ' | ' . $print_school_contact : ''));
+$print_school_code = !empty($school_setting->dise_code) ? 'DISE Code: ' . $school_setting->dise_code : '';
+$print_school_logo = !empty($school_setting->image) ? base_url('uploads/school_content/logo/' . $school_setting->image) : base_url('uploads/school_content/logo/images.png');
+$render_fee_receipt_school_header = function () use ($print_school_name, $print_school_line, $print_school_code, $print_school_logo) {
+    ?>
+    <div class="school_name">
+        <h3><b><?php echo html_escape($print_school_name); ?></b></h3>
+        <?php if (!empty($print_school_line)) { ?><p class="cbse"><b><?php echo html_escape($print_school_line); ?></b></p><?php } ?>
+        <?php if (!empty($print_school_code)) { ?><p class="cbse"><b><?php echo html_escape($print_school_code); ?></b></p><?php } ?>
+    </div>
+    <div class="school_image">
+        <img src="<?php echo $print_school_logo; ?>" />
+    </div>
+    <?php
+};
+$display_receipt_no = !empty($receipt_number) ? $receipt_number : ((!empty($feeList) && isset($feeList->id)) ? ($feeList->id . "/" . $sub_invoice_id) : '');
+$payment_info_parts = array();
+if (!empty($payment_mode)) {
+    $payment_info_parts[] = 'Payment Mode: ' . $payment_mode;
+}
+if (!empty($transaction_id)) {
+    $payment_info_parts[] = 'Transaction ID: ' . $transaction_id;
+}
+if (!empty($bank_details)) {
+    $payment_info_parts[] = 'Bank Details: ' . $bank_details;
+}
+$payment_info_line = implode(' | ', $payment_info_parts);
+if (!isset($payment_remark)) {
+    $payment_remark = '';
+}
+if (!isset($father_phone)) {
+    $father_phone = '';
+}
+$father_phone = trim($father_phone);
+if ($father_phone === '' && !empty($student)) {
+    if (is_array($student) && !empty($student['father_phone'])) {
+        $father_phone = trim($student['father_phone']);
+    } elseif (is_object($student) && !empty($student->father_phone)) {
+        $father_phone = trim($student->father_phone);
+    }
+}
+$father_mobile_text = $father_phone !== '' ? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Father Mobile No. :<span> ' . htmlspecialchars($father_phone, ENT_QUOTES, 'UTF-8') . '</span>' : '';
+?>
 <style type="text/css">
        .page-break	{ display: block; page-break-before: always; }
 
@@ -535,6 +586,25 @@ p.date span {
 
 }
 
+.table.rec table th,
+.table.rec table td {
+    vertical-align: top;
+}
+
+.table.rec table th:nth-child(1),
+.table.rec table td:nth-child(1) {
+    width: 48%;
+}
+
+.table.rec table th:nth-child(2),
+.table.rec table td:nth-child(2),
+.table.rec table th:nth-child(3),
+.table.rec table td:nth-child(3),
+.table.rec table th:nth-child(4),
+.table.rec table td:nth-child(4) {
+    width: 17.33%;
+}
+
 .table {
 
     width: 95%;
@@ -778,31 +848,21 @@ tr.promote2019 {
 
      
 
-            <div class="school_name">
-                <h3> <b> DAISY DALES H.S.SCHOOL , BAGLI </b></h3>
-                <p class="cbse"> <b>  WARD NO.03 NEAR LAXMI TALKIES, BAGLI DIST. DEWAS (M. P.)  DISE CODE - 23230440508 Contact Us 9770302006  </b></p>
-                
-
-            </div>
-            <div class="school_image">
-
-                <img src="<?php echo base_url()?>uploads/DaisyLogo.jpg" />
-            </div>
+            <?php $render_fee_receipt_school_header(); ?>
       
 
     </div>
-    <h3 class="Reciept"><b> <span> <strong>Student's Copy</strong></span></b></h3>
-    <h3 class="Reciept"><b> <span> <strong> <?php echo $this->lang->line('payment_id'); ?>   :  <?php echo $feeList->id . "/" . $sub_invoice_id; ?></strong></span></b></h3>
+    <h3 class="Reciept"><b> <span> <strong>Student's Copy Session 2025-26 </strong></span></b></h3>
+    <h3 class="Reciept"><b> <span> <strong> <?php echo $this->lang->line('payment_id'); ?>   :  <?php echo $display_receipt_no; ?></strong></span></b></h3>
     
     <div class="generalDetail">
-        <!-- <p class="date">Reciept No : {{shahrukh[0].receipt_Id}} </p> -->
         <p class="date">Scholar No : <?php echo $feeList->admission_no; ?> <span>Date :  <?php
                                         $date = date('d-m-Y');
 
                                         echo date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat($date));
                                         ?></span></p>
         <p class="detail">Student's Name :<span> <?php echo $feeList->firstname . " " . $feeList->lastname ; ?> </span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </br> <?php echo $this->lang->line('father_name'); ?> :  <?php echo $student['father_name']; ?>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-            Class :<span> <?php echo $feeList->class; ?> </span>            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Sction :<span> <?php echo $feeList->section ; ?></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            Class :<span> <?php echo $feeList->class; ?> </span>            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Sction :<span> <?php echo $feeList->section ; ?></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Mobile No. :<span> <?php echo $mobileno ?></span><?php echo $father_mobile_text; ?>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
              </p>
     </div>
 
@@ -815,11 +875,10 @@ tr.promote2019 {
                                     <thead>
                                         <tr>
 
-                                            <th><?php echo $this->lang->line('fees_group'); ?></th>
                                             <th><?php echo $this->lang->line('fees_code'); ?></th>
                                             <th class="text text-right"><?php echo $this->lang->line('amount'); ?></th>
+                                            <th class="text text-right"><?php echo $this->lang->line('discount'); ?></th>
                                             <th class="text text-right"><?php echo $this->lang->line('fine'); ?></th>
-
 
                                         </tr>
                                     </thead>
@@ -848,9 +907,7 @@ tr.promote2019 {
 
                                                 
 
-                                                <td>
-                                                    <?php echo strtok($feeList->name, '('); ?>
-                                                </td>
+                                               
                                                 <td>
                                                     <?php echo $feeList->code; ?>
                                                 </td>
@@ -863,18 +920,30 @@ tr.promote2019 {
                                                 </td>
                                                 <td class="text text-right">
                                                     <?php
-                                                    $amount_fine = number_format($record->amount_fine, 2, '.', '');
+                                                    $amount_discount = number_format(isset($record->amount_discount) ? $record->amount_discount : 0, 2, '.', '');
+                                                    echo $currency_symbol . $amount_discount;
+                                                    ?>
+                                                </td>
+                                                <td class="text text-right">
+                                                    <?php
+                                                    $amount_fine = number_format(isset($record->amount_fine) ? $record->amount_fine : 0, 2, '.', '');
                                                     echo $currency_symbol . $amount_fine;
                                                     ?>
                                                 </td>
-
+                                                
                                             </tr>
                                             <?php
                                         }
                                         ?>
                                     </tbody>
                                 </table>
-                                <p><strong>Total Balance:</strong> ₹<?php echo isset($total_balance_amount) ? $total_balance_amount : '0.00'; ?></p>
+                                <p><strong>Total Balance:</strong> ₹<?php echo number_format((float) $total_balance_amount, 2); ?></p>
+                                <?php if (!empty($payment_info_line)) { ?>
+                                    <p style="font-size:12px;margin-top:4px;"><strong><?php echo $payment_info_line; ?></strong></p>
+                                <?php } ?>
+                                <?php if (!empty($payment_remark)) { ?>
+                                    <p><strong>Remark:</strong> <?php echo htmlspecialchars($payment_remark); ?></p>
+                                <?php } ?>
                                 <?php
                             }
                             ?>
@@ -920,7 +989,7 @@ tr.promote2019 {
 
             <li> <b>  Fees once deposited, will not be refunded in any case. </b> </li>
 
-            <li><b>  Duplicate copy of can be issued on payment of Rs. 10 </b> </li>
+            
         </ol>
     </div>
 
@@ -935,24 +1004,14 @@ tr.promote2019 {
 
      
 
-            <div class="school_name">
-                <h3> <b> DAISY DALES H.S.SCHOOL , BAGLI </b></h3>
-                <p class="cbse"> <b>  WARD NO.03 NEAR LAXMI TALKIES, BAGLI DIST. DEWAS (M. P.)  DISE CODE - 23230440508 Contact Us 9770302006  </b></p>
-                
-
-            </div>
-            <div class="school_image">
-
-                <img src="<?php echo base_url()?>uploads/DaisyLogo.jpg" />
-            </div>
+            <?php $render_fee_receipt_school_header(); ?>
       
 
     </div>
-    <h3 class="Reciept"><b> <span> <strong>School's Copy</strong></span></b></h3>
-    <h3 class="Reciept"><b> <span> <strong> <?php echo $this->lang->line('payment_id'); ?>   :  <?php echo $feeList->id . "/" . $sub_invoice_id; ?></strong></span></b></h3>
+    <h3 class="Reciept"><b> <span> <strong>School's Copy Session 2025-26</strong></span></b></h3>
+    <h3 class="Reciept"><b> <span> <strong> <?php echo $this->lang->line('payment_id'); ?> :  <?php echo $display_receipt_no; ?></strong></span></b></h3>
     
     <div class="generalDetail">
-        <!-- <p class="date">Reciept No : {{shahrukh[0].receipt_Id}} </p> -->
         <p class="date">Scholar No : <?php echo $feeList->admission_no; ?> <span>Date :  <?php
                                         $date = date('d-m-Y');
 
@@ -960,6 +1019,7 @@ tr.promote2019 {
                                         ?></span></p>
         <p class="detail">Student's Name :<span> <?php echo $feeList->firstname . " " . $feeList->lastname ; ?> </span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </br> <?php echo $this->lang->line('father_name'); ?> :  <?php echo $student['father_name']; ?>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
             Class :<span> <?php echo $feeList->class; ?> </span>            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Sction :<span> <?php echo $feeList->section ; ?></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            Mobile No. :<span> <?php echo $mobileno ?></span><?php echo $father_mobile_text; ?>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
              </p>
     </div>
 
@@ -972,13 +1032,11 @@ tr.promote2019 {
                                     <thead>
                                         <tr>
 
-                                            <th><?php echo $this->lang->line('fees_group'); ?></th>
+                                           
                                             <th><?php echo $this->lang->line('fees_code'); ?></th>
                                             <th class="text text-right"><?php echo $this->lang->line('amount'); ?></th>
                                             <th class="text text-right"><?php echo $this->lang->line('discount'); ?></th>
                                             <th class="text text-right"><?php echo $this->lang->line('fine'); ?></th>
-
-
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1007,9 +1065,6 @@ tr.promote2019 {
                                                 
 
                                                 <td>
-                                                    <?php echo strtok($feeList->name, '('); ?>
-                                                </td>
-                                                <td>
                                                     <?php echo $feeList->code; ?>
                                                 </td>
                                                
@@ -1021,17 +1076,17 @@ tr.promote2019 {
                                                 </td>
                                                 <td class="text text-right">
                                                     <?php
-                                                    $amount_discount = number_format($record->amount_discount, 2, '.', '');
+                                                    $amount_discount = number_format(isset($record->amount_discount) ? $record->amount_discount : 0, 2, '.', '');
                                                     echo $currency_symbol . $amount_discount;
                                                     ?>
                                                 </td>
                                                 <td class="text text-right">
                                                     <?php
-                                                    $amount_fine = number_format($record->amount_fine, 2, '.', '');
+                                                    $amount_fine = number_format(isset($record->amount_fine) ? $record->amount_fine : 0, 2, '.', '');
                                                     echo $currency_symbol . $amount_fine;
                                                     ?>
                                                 </td>
-
+                                                
                                             </tr>
                                             <?php
                         
@@ -1042,7 +1097,14 @@ tr.promote2019 {
                                         
                                     </tbody>
                                 </table>
-                                <p><strong>Total Balance:</strong> ₹<?php echo isset($total_balance_amount) ? $total_balance_amount : '0.00'; ?></p>
+                                <p><strong>Total Balance:</strong> ₹<?php echo number_format((float) $total_balance_amount, 2); ?></p>
+                                <?php if (!empty($payment_info_line)) { ?>
+                                    <p style="font-size:12px;margin-top:4px;"><strong><?php echo $payment_info_line; ?></strong></p>
+                                <?php } ?>
+                                <?php if (!empty($payment_remark)) { ?>
+                                    <p><strong>Remark:</strong> <?php echo htmlspecialchars($payment_remark); ?></p>
+                                <?php } ?>
+
                                 <?php
                             }
                             ?>
@@ -1088,7 +1150,7 @@ tr.promote2019 {
 
             <li> <b>  Fees once deposited, will not be refunded in any case. </b> </li>
 
-            <li><b>  Duplicate copy of can be issued on payment of Rs. 10 </b> </li>
+            
         </ol>
     </div>
 

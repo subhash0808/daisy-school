@@ -210,7 +210,6 @@ class Parents extends Parent_Controller
         $student_discount_fee         = $this->feediscount_model->getStudentFeesDiscount($student_session_id);
         $data['student_discount_fee'] = $student_discount_fee;
         $data['student_due_fee']      = $student_due_fee;
-        $examList                     = $this->examschedule_model->getExamByClassandSection($student['class_id'], $student['section_id']);
         $data['exam_grade']           = $this->grade_model->getGradeDetails();
 
         $data['exam_result'] = $this->examgroupstudent_model->searchStudentExams($student['student_session_id'], true,true);

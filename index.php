@@ -56,7 +56,19 @@
  */
     ini_set('max_execution_time', 300); // 0 = Unlimited
 
-	define('ENVIRONMENT', 'development');
+	$configured_environment = getenv('CI_ENV');
+	if ($configured_environment === false || $configured_environment === '') {
+		$server_name = isset($_SERVER['SERVER_NAME']) ? strtolower($_SERVER['SERVER_NAME']) : '';
+		$remote_addr = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
+		$is_local_request = in_array($server_name, array('localhost', '127.0.0.1', '::1'), true)
+			|| in_array($remote_addr, array('127.0.0.1', '::1'), true);
+		$configured_environment = $is_local_request ? 'development' : 'production';
+	}
+	$configured_environment = strtolower($configured_environment);
+	if (!in_array($configured_environment, array('development', 'testing', 'production'), true)) {
+		$configured_environment = 'production';
+	}
+	define('ENVIRONMENT', $configured_environment);
 	
 	
 	if( ! ini_get('date.timezone') )

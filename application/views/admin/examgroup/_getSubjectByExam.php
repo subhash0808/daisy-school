@@ -1,58 +1,170 @@
-                            <div class="row pb10">
-                              <div class="col-lg-2 col-md-3 col-sm-12">   
-                                <p class="examinfo"><span><?php echo $this->lang->line('exam')?></span><?php echo $examgroupDetail->exam; ?></p>
-                              </div> 
+<style>
+    .exam-marks-workspace {
+        color: #2d3748;
+    }
+    .exam-marks-workspace .exam-context {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        padding: 14px;
+        margin-bottom: 16px;
+        background: #f7f9fc;
+        border: 1px solid #dbe3ec;
+        border-radius: 4px;
+    }
+    .exam-marks-workspace .context-label {
+        display: block;
+        margin-bottom: 3px;
+        color: #6b7785;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+    .exam-marks-workspace .context-value {
+        display: block;
+        color: #152536;
+        font-size: 15px;
+        font-weight: 700;
+    }
+    .exam-marks-workspace .filter-panel {
+        padding: 14px;
+        margin-bottom: 16px;
+        border: 1px solid #dbe3ec;
+        border-left: 4px solid #0b7285;
+        background: #fff;
+    }
+    .exam-marks-workspace .subject-name {
+        color: #087f8c;
+        font-weight: 700;
+    }
+    .exam-marks-workspace .marks-range {
+        white-space: nowrap;
+        font-weight: 700;
+    }
+    .exam-marks-workspace .empty-state {
+        padding: 34px 20px;
+        color: #667585;
+        text-align: center;
+        border: 1px dashed #c8d2dc;
+        background: #fbfcfd;
+    }
+    @media (max-width: 767px) {
+        .exam-marks-workspace .exam-context {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
 
-                              <div class="col-lg-10 col-md-9 col-sm-12">   
-                                <p class="examinfo"><span><?php echo $this->lang->line('exam')." ".$this->lang->line('group'); ?></span><?php echo $examgroupDetail->exam_group_name; ?></p>
-                              </div> 
-                            </div><!--./row-->
-                            <div class="divider2"></div>
-                            <div class="table-responsive">
-                              <table class="table table-bordered" id="subjects_table">
-                                <thead>
-                                    <tr>
-                                        <th class="col-sm-3"><?php echo $this->lang->line('subject')?></th>
-                                        <th class="col-sm-2"><?php echo $this->lang->line('date')." ".$this->lang->line('from')?></th>
-                                        <th class="col-sm-2"><?php echo $this->lang->line('start')." ".$this->lang->line('time'); ?></th>
-                                        <th class="col-sm-2"><?php echo $this->lang->line('duration')?></th>
-                                        <th class="col-sm-2"><?php echo $this->lang->line('room')." ".$this->lang->line('no')?></th>
-                                        <th class="col-sm-1"><?php echo $this->lang->line('marks')." (".$this->lang->line('max').".)";?></th>
-                                        <th class="col-sm-1"><?php echo $this->lang->line('marks')." (".$this->lang->line('min').".)";?></th>
-                                        <th class="col-sm-1 text-center"><?php echo $this->lang->line('action')?></th>
+<div class="exam-marks-workspace">
+    <div class="exam-context">
+        <div>
+            <span class="context-label"><?php echo $this->lang->line('exam'); ?></span>
+            <span class="context-value"><?php echo html_escape($examgroupDetail->exam); ?></span>
+        </div>
+        <div>
+            <span class="context-label"><?php echo $this->lang->line('exam') . ' ' . $this->lang->line('group'); ?></span>
+            <span class="context-value"><?php echo html_escape($examgroupDetail->exam_group_name); ?></span>
+        </div>
+        <div>
+            <span class="context-label"><?php echo $this->lang->line('session'); ?></span>
+            <span class="context-value"><?php echo html_escape($examgroupDetail->session); ?></span>
+        </div>
+    </div>
 
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php
-                                    if (!empty($exam_subjects)) {
-                                        foreach ($exam_subjects as $exam_subject_key => $exam_subject_value) {
-                                            ?>
-                                            <tr>
+    <form id="examMarksFilterForm" class="filter-panel" method="post">
+        <input type="hidden" name="recordid" value="<?php echo (int) $examgroupDetail->id; ?>">
+        <input type="hidden" name="session_id" value="<?php echo (int) $examgroupDetail->session_id; ?>">
+        <div class="row">
+            <div class="col-sm-5">
+                <div class="form-group">
+                    <label><?php echo $this->lang->line('class'); ?><small class="req"> *</small></label>
+                    <select name="class_id" id="marks_class_id" class="form-control">
+                        <option value=""><?php echo $this->lang->line('select'); ?></option>
+                        <?php foreach ($classlist as $class) { ?>
+                            <option value="<?php echo (int) $class['id']; ?>" <?php echo ((int) $selected_class_id === (int) $class['id']) ? 'selected' : ''; ?>>
+                                <?php echo html_escape($class['class']); ?>
+                            </option>
+                        <?php } ?>
+                    </select>
+                </div>
+            </div>
+            <div class="col-sm-5">
+                <div class="form-group">
+                    <label><?php echo $this->lang->line('section'); ?><small class="req"> *</small></label>
+                    <select name="section_id" id="marks_section_id" class="form-control">
+                        <option value=""><?php echo $this->lang->line('select'); ?></option>
+                        <?php foreach ($sectionlist as $section) { ?>
+                            <option value="<?php echo (int) $section['section_id']; ?>" <?php echo ((int) $selected_section_id === (int) $section['section_id']) ? 'selected' : ''; ?>>
+                                <?php echo html_escape($section['section']); ?>
+                            </option>
+                        <?php } ?>
+                    </select>
+                </div>
+            </div>
+            <div class="col-sm-2">
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button type="submit" class="btn btn-primary btn-block" data-loading-text="<i class='fa fa-spinner fa-spin'></i>">
+                        <i class="fa fa-search"></i> <?php echo $this->lang->line('search'); ?>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
 
-                                                <td><?php echo $exam_subject_value->subject_name; ?></td>
-                                                <td><?php echo date($this->customlib->getSchoolDateFormat(),strtotime($exam_subject_value->date_from)); ?></td>
-                                                <td><?php echo $exam_subject_value->time_from; ?></td>
-                                                <td><?php echo $exam_subject_value->duration; ?></td>
-                                              
-                                                <td><?php echo $exam_subject_value->room_no; ?></td>
-                                                <td><?php echo $exam_subject_value->max_marks; ?></td>
-                                                <td><?php echo $exam_subject_value->min_marks; ?></td>
-                                                <td class="col-sm-1 text-center">
-                                              <!--       <a href="<?php echo site_url('admin/examgroup/addmark/' . $exam_subject_value->id); ?>" class="btn btn-default btn-xs" data-toggle="tooltip" title="Marks Entry--r" target="_blank">
-                                                        <i class="fa fa-newspaper-o" aria-hidden="true"></i>
-                                                    </a>
-
-                                                    -->
-                                                    <button type="button" title="<?php echo $this->lang->line('enter')." ".$this->lang->line('marks'); ?>" class="btn btn-default btn-xs" data-toggle="modal" data-target="#subjectModal" data-subject_name="<?php echo $exam_subject_value->subject_name; ?>" data-subject_id="<?php echo $exam_subject_value->id; ?>"><i class="fa fa-newspaper-o" aria-hidden="true"></i></button>
-
-
-                                                </td>
-                                            </tr>
-                                            <?php
-                                        }
-                                    }
-                                    ?>
-                                </tbody>
-                            </table>
-                        </div>    
+    <?php if (!$filter_applied) { ?>
+        <div class="empty-state">
+            <i class="fa fa-filter fa-2x"></i>
+            <p class="mb0">Select class and section to load the assigned subjects.</p>
+        </div>
+    <?php } elseif (empty($exam_subjects)) { ?>
+        <div class="alert alert-info mb0">
+            No subjects are assigned to the selected class and section for this exam.
+        </div>
+    <?php } else { ?>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover mb0" id="subjects_table">
+                <thead>
+                    <tr>
+                        <th><?php echo $this->lang->line('subject'); ?></th>
+                        <th><?php echo $this->lang->line('date'); ?></th>
+                        <th><?php echo $this->lang->line('time'); ?></th>
+                        <th><?php echo $this->lang->line('room') . ' ' . $this->lang->line('no'); ?></th>
+                        <th><?php echo $this->lang->line('marks'); ?></th>
+                        <th class="text-center"><?php echo $this->lang->line('action'); ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($exam_subjects as $exam_subject) { ?>
+                        <tr>
+                            <td class="subject-name"><?php echo html_escape($exam_subject->subject_name); ?></td>
+                            <td><?php echo date($this->customlib->getSchoolDateFormat(), strtotime($exam_subject->date_from)); ?></td>
+                            <td><?php echo html_escape($exam_subject->time_from); ?></td>
+                            <td><?php echo html_escape($exam_subject->room_no ?: '-'); ?></td>
+                            <td class="marks-range">
+                                Max: <?php echo number_format((float) $exam_subject->max_marks, 2); ?>
+                                <br>
+                                <small>Pass: <?php echo number_format((float) $exam_subject->min_marks, 2); ?></small>
+                            </td>
+                            <td class="text-center">
+                                <button
+                                    type="button"
+                                    class="btn btn-primary btn-sm openMarksEntry"
+                                    data-subject-id="<?php echo (int) $exam_subject->id; ?>"
+                                    data-subject-name="<?php echo html_escape($exam_subject->subject_name); ?>"
+                                    data-class-id="<?php echo (int) $selected_class_id; ?>"
+                                    data-section-id="<?php echo (int) $selected_section_id; ?>"
+                                    data-session-id="<?php echo (int) $examgroupDetail->session_id; ?>"
+                                    data-max-marks="<?php echo html_escape($exam_subject->max_marks); ?>"
+                                    data-min-marks="<?php echo html_escape($exam_subject->min_marks); ?>"
+                                    title="<?php echo $this->lang->line('enter') . ' ' . $this->lang->line('marks'); ?>">
+                                    <i class="fa fa-pencil-square-o"></i> <?php echo $this->lang->line('enter') . ' ' . $this->lang->line('marks'); ?>
+                                </button>
+                            </td>
+                        </tr>
+                    <?php } ?>
+                </tbody>
+            </table>
+        </div>
+    <?php } ?>
+</div>

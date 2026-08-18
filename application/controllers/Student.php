@@ -19,9 +19,155 @@ class Student extends Admin_Controller
         $this->load->model("classteacher_model");
         $this->load->model("timeline_model");
         $this->load->model('Houselist_model');
+        $this->load->model('Scholarregister_model');
         $this->blood_group        = $this->config->item('bloodgroup');
         $this->sch_setting_detail = $this->setting_model->getSetting();
         $this->role;
+    }
+
+    private function getTransportDetails($route_id, $vehroute_id)
+    {
+        $transport_details = array(
+            'route_id'        => 0,
+            'vehroute_id'     => 0,
+            'transport_fees'  => 0,
+        );
+
+        if (!empty($vehroute_id)) {
+            $vehroute = $this->vehroute_model->getVechileDetailByVecRouteID($vehroute_id);
+            if (!empty($vehroute)) {
+                $transport_details['route_id']       = (int) $vehroute->route_id;
+                $transport_details['vehroute_id']    = (int) $vehroute->vec_route_id;
+                $transport_details['transport_fees'] = (float) $vehroute->fare;
+
+                return $transport_details;
+            }
+        }
+
+        if (!empty($route_id)) {
+            $route = $this->db->select('id,fare')->where('id', $route_id)->get('transport_route')->row();
+            if (!empty($route)) {
+                $transport_details['route_id']       = (int) $route->id;
+                $transport_details['transport_fees'] = (float) $route->fare;
+            }
+        }
+
+        return $transport_details;
+    }
+
+    private function storeSecureUpload($field, $relative_directory, array $allowed_extensions, array $allowed_mime_types, $prefix = '', $max_bytes = 10485760)
+    {
+        if (empty($_FILES[$field]['name'])) {
+            return null;
+        }
+
+        $upload = $_FILES[$field];
+        if ((int) $upload['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($upload['tmp_name'])) {
+            log_message('error', 'Rejected invalid upload for field: ' . $field);
+            return false;
+        }
+
+        $extension = strtolower(pathinfo(basename($upload['name']), PATHINFO_EXTENSION));
+        $extensions = array_map('strtolower', $allowed_extensions);
+        if ($extension === '' || !in_array($extension, $extensions, true)) {
+            log_message('error', 'Rejected upload extension for field: ' . $field);
+            return false;
+        }
+
+        $size = isset($upload['size']) ? (int) $upload['size'] : 0;
+        if ($size <= 0 || $size > (int) $max_bytes) {
+            log_message('error', 'Rejected upload size for field: ' . $field);
+            return false;
+        }
+
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime  = $finfo ? finfo_file($finfo, $upload['tmp_name']) : false;
+        if ($finfo) {
+            finfo_close($finfo);
+        }
+
+        if (!$mime || !in_array($mime, $allowed_mime_types, true)) {
+            log_message('error', 'Rejected upload MIME type for field: ' . $field);
+            return false;
+        }
+
+        if (strpos($mime, 'image/') === 0 && @getimagesize($upload['tmp_name']) === false) {
+            log_message('error', 'Rejected malformed image for field: ' . $field);
+            return false;
+        }
+
+        $directory = rtrim(FCPATH, '/\\') . DIRECTORY_SEPARATOR . trim($relative_directory, '/\\') . DIRECTORY_SEPARATOR;
+        if (!is_dir($directory) && !mkdir($directory, 0755, true)) {
+            log_message('error', 'Unable to create secure upload directory: ' . $directory);
+            return false;
+        }
+
+        try {
+            $random_name = bin2hex(random_bytes(16));
+        } catch (Exception $exception) {
+            $random_name = sha1(uniqid((string) mt_rand(), true));
+        }
+
+        $safe_prefix = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $prefix);
+        $file_name   = $safe_prefix . $random_name . '.' . $extension;
+        $destination = $directory . $file_name;
+
+        if (!move_uploaded_file($upload['tmp_name'], $destination)) {
+            log_message('error', 'Unable to store secure upload for field: ' . $field);
+            return false;
+        }
+
+        @chmod($destination, 0644);
+        return $file_name;
+    }
+
+    private function storeStudentImage($field, $student_id, $label = '')
+    {
+        $validation = $this->config->item('image_validate');
+        return $this->storeSecureUpload(
+            $field,
+            'uploads/student_images',
+            array('jpg', 'jpeg', 'png'),
+            array('image/jpeg', 'image/png'),
+            $student_id . $label . '_',
+            (int) $validation['upload_size']
+        );
+    }
+
+    private function storeStudentDocument($field, $student_id)
+    {
+        $validation = $this->config->item('file_validate');
+        return $this->storeSecureUpload(
+            $field,
+            'uploads/student_documents/' . (int) $student_id,
+            array('pdf', 'doc', 'xls', 'docx', 'xlsx', 'jpg', 'jpeg', 'png'),
+            $validation['allowed_mime_type'],
+            '',
+            (int) $validation['upload_size']
+        );
+    }
+
+    private function getBulkEditIdentityFields()
+    {
+        $fields = $this->customfield_model->getByBelong('students');
+        $result = array(
+            'pen'   => null,
+            'apaar' => null,
+        );
+
+        foreach ($fields as $field) {
+            $normalized = strtolower(preg_replace('/[^a-z0-9]/', '', $field['name']));
+
+            if ($result['pen'] === null && strpos($normalized, 'pen') !== false) {
+                $result['pen'] = $field;
+            }
+
+            if ($result['apaar'] === null && (strpos($normalized, 'apaar') !== false || strpos($normalized, 'apar') !== false)) {
+                $result['apaar'] = $field;
+            }
+        }
+
+        return $result;
     }
 
     public function index()
@@ -90,6 +236,7 @@ class Student extends Admin_Controller
         $data['classlist']       = $class;
         $data['sch_setting']     = $this->sch_setting_detail;
         $data['adm_auto_insert'] = $this->sch_setting_detail->adm_auto_insert;
+        $data['student_custom_fields'] = $this->customfield_model->get_custom_fields('students', 1);
         $userdata                = $this->customlib->getUserData();
         $carray                  = array();
 
@@ -107,12 +254,6 @@ class Student extends Admin_Controller
             $this->load->view('student/studentReport', $data);
             $this->load->view('layout/footer', $data);
         } else {
-            $this->form_validation->set_rules('class_id', $this->lang->line('class'), 'trim|required|xss_clean');
-            if ($this->form_validation->run() == false) {
-                $this->load->view('layout/header', $data);
-                $this->load->view('student/studentReport', $data);
-                $this->load->view('layout/footer', $data);
-            } else {
                 $class       = $this->input->post('class_id');
                 $section     = $this->input->post('section_id');
                 $category_id = $this->input->post('category_id');
@@ -133,7 +274,6 @@ class Student extends Admin_Controller
                     $this->load->view('student/studentReport', $data);
                     $this->load->view('layout/footer', $data);
                 }
-            }
         }
     }
 
@@ -193,7 +333,7 @@ class Student extends Admin_Controller
         $data['guardian_credential'] = $this->student_model->guardian_credential($student['parent_id']);
 
         $data['reason'] = $this->disable_reason_model->get();
-        if ($student['is_active'] = 'no') {
+        if ($student['is_active'] == 'no') {
             $data['reason_data'] = $this->disable_reason_model->get($student['dis_reason']);
         }
 
@@ -202,6 +342,74 @@ class Student extends Admin_Controller
         $this->load->view('layout/header', $data);
         $this->load->view('student/studentShow', $data);
         $this->load->view('layout/footer', $data);
+    }
+
+    public function admissionform($id)
+    {
+        if (!$this->rbac->hasPrivilege('student', 'can_view')) {
+            access_denied();
+        }
+
+        $student = $this->student_model->get($id);
+        if (empty($student)) {
+            show_404();
+        }
+
+        $data['title']          = 'Admission Form';
+        $data['student']        = $student;
+        $data['sch_setting']    = $this->sch_setting_detail;
+        $data['session_name']   = $this->setting_model->getCurrentSessionName();
+        $data['student_doc']    = $this->student_model->getstudentdoc($id);
+        $data['custom_values']  = $this->getAdmissionFormCustomValues($id);
+        $data['auto_print']     = $this->input->get('auto') == '1';
+
+        $this->load->view('layout/header', $data);
+        $this->load->view('student/admission_form_print', $data);
+        $this->load->view('layout/footer', $data);
+    }
+
+    private function getAdmissionFormCustomValues($student_id)
+    {
+        $values = array(
+            'pen'          => '',
+            'apaar'        => '',
+            'father_aadhaar' => '',
+            'mother_aadhaar' => '',
+        );
+
+        $this->db->select('custom_fields.name,custom_field_values.field_value');
+        $this->db->from('custom_field_values');
+        $this->db->join('custom_fields', 'custom_fields.id = custom_field_values.custom_field_id');
+        $this->db->where('custom_fields.belong_to', 'students');
+        $this->db->where('custom_field_values.belong_table_id', $student_id);
+        $rows = $this->db->get()->result_array();
+
+        foreach ($rows as $row) {
+            $name = strtolower(preg_replace('/[^a-z0-9]/', '', $row['name']));
+            if ($values['pen'] === '' && strpos($name, 'pen') !== false) {
+                $values['pen'] = $row['field_value'];
+            }
+            if ($values['apaar'] === '' && (strpos($name, 'apaar') !== false || strpos($name, 'apar') !== false)) {
+                $values['apaar'] = $row['field_value'];
+            }
+            if ($values['father_aadhaar'] === '' && strpos($name, 'father') !== false && (strpos($name, 'aadhaar') !== false || strpos($name, 'adhar') !== false)) {
+                $values['father_aadhaar'] = $row['field_value'];
+            }
+            if ($values['mother_aadhaar'] === '' && strpos($name, 'mother') !== false && (strpos($name, 'aadhaar') !== false || strpos($name, 'adhar') !== false)) {
+                $values['mother_aadhaar'] = $row['field_value'];
+            }
+        }
+
+        if ($values['pen'] === '' && $this->db->field_exists('pen_no', 'students')) {
+            $row = $this->db->select('pen_no')->where('id', $student_id)->get('students')->row_array();
+            $values['pen'] = isset($row['pen_no']) ? $row['pen_no'] : '';
+        }
+        if ($values['apaar'] === '' && $this->db->field_exists('apaar_id', 'students')) {
+            $row = $this->db->select('apaar_id')->where('id', $student_id)->get('students')->row_array();
+            $values['apaar'] = isset($row['apaar_id']) ? $row['apaar_id'] : '';
+        }
+
+        return $values;
     }
 
     public function exportformat()
@@ -321,11 +529,10 @@ class Student extends Admin_Controller
 
             $fees_discount = $this->input->post('fees_discount');
 
-            $vehroute_id    = $this->input->post('vehroute_id');
-            $hostel_room_id = $this->input->post('hostel_room_id');
-            if (empty($vehroute_id)) {
-                $vehroute_id = 0;
-            }
+            $vehroute_id       = $this->input->post('vehroute_id');
+            $transport_details = $this->getTransportDetails($this->input->post('route_id'), $vehroute_id);
+            $vehroute_id       = $transport_details['vehroute_id'];
+            $hostel_room_id    = $this->input->post('hostel_room_id');
             if (empty($hostel_room_id)) {
                 $hostel_room_id = 0;
             }
@@ -502,13 +709,17 @@ class Student extends Admin_Controller
                     $this->customfield_model->insertRecord($custom_value_array, $insert_id);
                 }
                 $data_new = array(
-                    'student_id'    => $insert_id,
-                    'class_id'      => $class_id,
-                    'section_id'    => $section_id,
-                    'session_id'    => $session,
-                    'fees_discount' => $fees_discount,
+                    'student_id'      => $insert_id,
+                    'class_id'        => $class_id,
+                    'section_id'      => $section_id,
+                    'session_id'      => $session,
+                    'route_id'        => $transport_details['route_id'],
+                    'vehroute_id'     => $transport_details['vehroute_id'],
+                    'transport_fees'  => $transport_details['transport_fees'],
+                    'fees_discount'   => $fees_discount,
                 );
-                $this->student_model->add_student_session($data_new);
+                $student_session_id = $this->student_model->add_student_session($data_new);
+                $this->studentfeemaster_model->syncTransportFee($student_session_id, $transport_details['transport_fees']);
                 $user_password      = $this->role->get_random_password($chars_min = 6, $chars_max = 6, $use_upper_case = false, $include_numbers = true, $include_special_chars = false);
                 $sibling_id         = $this->input->post('sibling_id');
                 $data_student_login = array(
@@ -546,97 +757,60 @@ class Student extends Admin_Controller
                 }
 
                 if (isset($_FILES["file"]) && !empty($_FILES['file']['name'])) {
-                    $fileInfo = pathinfo($_FILES["file"]["name"]);
-                    $img_name = $insert_id . '.' . $fileInfo['extension'];
-                    move_uploaded_file($_FILES["file"]["tmp_name"], "./uploads/student_images/" . $img_name);
-                    $data_img = array('id' => $insert_id, 'image' => 'uploads/student_images/' . $img_name);
-                    $this->student_model->add($data_img);
+                    $img_name = $this->storeStudentImage('file', $insert_id);
+                    if ($img_name !== false) {
+                        $this->student_model->add(array('id' => $insert_id, 'image' => 'uploads/student_images/' . $img_name));
+                    }
                 }
 
                 if (isset($_FILES["father_pic"]) && !empty($_FILES['father_pic']['name'])) {
-                    $fileInfo = pathinfo($_FILES["father_pic"]["name"]);
-                    $img_name = $insert_id . "father" . '.' . $fileInfo['extension'];
-                    move_uploaded_file($_FILES["father_pic"]["tmp_name"], "./uploads/student_images/" . $img_name);
-                    $data_img = array('id' => $insert_id, 'father_pic' => 'uploads/student_images/' . $img_name);
-                    $this->student_model->add($data_img);
+                    $img_name = $this->storeStudentImage('father_pic', $insert_id, 'father');
+                    if ($img_name !== false) {
+                        $this->student_model->add(array('id' => $insert_id, 'father_pic' => 'uploads/student_images/' . $img_name));
+                    }
                 }
                 if (isset($_FILES["mother_pic"]) && !empty($_FILES['mother_pic']['name'])) {
-                    $fileInfo = pathinfo($_FILES["mother_pic"]["name"]);
-                    $img_name = $insert_id . "mother" . '.' . $fileInfo['extension'];
-                    move_uploaded_file($_FILES["mother_pic"]["tmp_name"], "./uploads/student_images/" . $img_name);
-                    $data_img = array('id' => $insert_id, 'mother_pic' => 'uploads/student_images/' . $img_name);
-                    $this->student_model->add($data_img);
+                    $img_name = $this->storeStudentImage('mother_pic', $insert_id, 'mother');
+                    if ($img_name !== false) {
+                        $this->student_model->add(array('id' => $insert_id, 'mother_pic' => 'uploads/student_images/' . $img_name));
+                    }
                 }
 
                 if (isset($_FILES["guardian_pic"]) && !empty($_FILES['guardian_pic']['name'])) {
-                    $fileInfo = pathinfo($_FILES["guardian_pic"]["name"]);
-                    $img_name = $insert_id . "guardian" . '.' . $fileInfo['extension'];
-                    move_uploaded_file($_FILES["guardian_pic"]["tmp_name"], "./uploads/student_images/" . $img_name);
-                    $data_img = array('id' => $insert_id, 'guardian_pic' => 'uploads/student_images/' . $img_name);
-                    $this->student_model->add($data_img);
+                    $img_name = $this->storeStudentImage('guardian_pic', $insert_id, 'guardian');
+                    if ($img_name !== false) {
+                        $this->student_model->add(array('id' => $insert_id, 'guardian_pic' => 'uploads/student_images/' . $img_name));
+                    }
                 }
 
                 if (isset($_FILES["first_doc"]) && !empty($_FILES['first_doc']['name'])) {
-                    $uploaddir = './uploads/student_documents/' . $insert_id . '/';
-                    if (!is_dir($uploaddir) && !mkdir($uploaddir)) {
-                        die("Error creating folder $uploaddir");
-                    }
-                    $fileInfo    = pathinfo($_FILES["first_doc"]["name"]);
                     $first_title = $this->input->post('first_title');
-                    $file_name   = $_FILES['first_doc']['name'];
-                    $exp         = explode(' ', $file_name);
-                    $imp         = implode('_', $exp);
-                    $img_name    = $uploaddir . $imp;
-                    move_uploaded_file($_FILES["first_doc"]["tmp_name"], $img_name);
-                    $data_img = array('student_id' => $insert_id, 'title' => $first_title, 'doc' => $imp);
-                    $this->student_model->adddoc($data_img);
+                    $doc_name    = $this->storeStudentDocument('first_doc', $insert_id);
+                    if ($doc_name !== false) {
+                        $this->student_model->adddoc(array('student_id' => $insert_id, 'title' => $first_title, 'doc' => $doc_name));
+                    }
                 }
                 if (isset($_FILES["second_doc"]) && !empty($_FILES['second_doc']['name'])) {
-                    $uploaddir = './uploads/student_documents/' . $insert_id . '/';
-                    if (!is_dir($uploaddir) && !mkdir($uploaddir)) {
-                        die("Error creating folder $uploaddir");
-                    }
-                    $fileInfo     = pathinfo($_FILES["second_doc"]["name"]);
                     $second_title = $this->input->post('second_title');
-                    $file_name    = $_FILES['second_doc']['name'];
-                    $exp          = explode(' ', $file_name);
-                    $imp          = implode('_', $exp);
-                    $img_name     = $uploaddir . $imp;
-                    move_uploaded_file($_FILES["second_doc"]["tmp_name"], $img_name);
-                    $data_img = array('student_id' => $insert_id, 'title' => $second_title, 'doc' => $imp);
-                    $this->student_model->adddoc($data_img);
+                    $doc_name     = $this->storeStudentDocument('second_doc', $insert_id);
+                    if ($doc_name !== false) {
+                        $this->student_model->adddoc(array('student_id' => $insert_id, 'title' => $second_title, 'doc' => $doc_name));
+                    }
                 }
 
                 if (isset($_FILES["fourth_doc"]) && !empty($_FILES['fourth_doc']['name'])) {
-                    $uploaddir = './uploads/student_documents/' . $insert_id . '/';
-                    if (!is_dir($uploaddir) && !mkdir($uploaddir)) {
-                        die("Error creating folder $uploaddir");
-                    }
-                    $fileInfo     = pathinfo($_FILES["fourth_doc"]["name"]);
                     $fourth_title = $this->input->post('fourth_title');
-                    $file_name    = $_FILES['fourth_doc']['name'];
-                    $exp          = explode(' ', $file_name);
-                    $imp          = implode('_', $exp);
-                    $img_name     = $uploaddir . $imp;
-                    move_uploaded_file($_FILES["fourth_doc"]["tmp_name"], $img_name);
-                    $data_img = array('student_id' => $insert_id, 'title' => $fourth_title, 'doc' => $imp);
-                    $this->student_model->adddoc($data_img);
+                    $doc_name     = $this->storeStudentDocument('fourth_doc', $insert_id);
+                    if ($doc_name !== false) {
+                        $this->student_model->adddoc(array('student_id' => $insert_id, 'title' => $fourth_title, 'doc' => $doc_name));
+                    }
                 }
                 if (isset($_FILES["fifth_doc"]) && !empty($_FILES['fifth_doc']['name'])) {
-                    $uploaddir = './uploads/student_documents/' . $insert_id . '/';
-                    if (!is_dir($uploaddir) && !mkdir($uploaddir)) {
-                        die("Error creating folder $uploaddir");
-                    }
-                    $fileInfo    = pathinfo($_FILES["fifth_doc"]["name"]);
                     $fifth_title = $this->input->post('fifth_title');
-                    $file_name   = $_FILES['fifth_doc']['name'];
-                    $exp         = explode(' ', $file_name);
-                    $imp         = implode('_', $exp);
-                    $img_name    = $uploaddir . $imp;
-
-                    move_uploaded_file($_FILES["fifth_doc"]["tmp_name"], $img_name);
-                    $data_img = array('student_id' => $insert_id, 'title' => $fifth_title, 'doc' => $imp);
-                    $this->student_model->adddoc($data_img);
+                    $doc_name    = $this->storeStudentDocument('fifth_doc', $insert_id);
+                    if ($doc_name !== false) {
+                        $this->student_model->adddoc(array('student_id' => $insert_id, 'title' => $fifth_title, 'doc' => $doc_name));
+                    }
                 }
                 $sender_details = array('student_id' => $insert_id, 'contact_no' => $this->input->post('guardian_phone'), 'email' => $this->input->post('guardian_email'));
                 $this->mailsmsconf->mailsms('student_admission', $sender_details);
@@ -652,7 +826,7 @@ class Student extends Admin_Controller
                 }
 
                 $this->session->set_flashdata('msg', '<div class="alert alert-success">' . $this->lang->line('success_message') . '</div>');
-                redirect('student/create');
+                redirect('student/admissionform/' . $insert_id . '?auto=1');
             } else {
 
                 $data['error_message'] = $this->lang->line('admission_no') . ' ' . $admission_no . ' ' . $this->lang->line('already_exists');
@@ -677,23 +851,16 @@ class Student extends Admin_Controller
             $array = array('status' => 'fail', 'error' => $msg, 'message' => '');
         } else {
             $student_id = $this->input->post('student_id');
-        if (isset($_FILES["first_doc"]) && !empty($_FILES['first_doc']['name'])) {
-            $uploaddir = './uploads/student_documents/' . $student_id . '/';
-            if (!is_dir($uploaddir) && !mkdir($uploaddir)) {
-                die("Error creating folder $uploaddir");
-            }
-            
-            $fileInfo    = pathinfo($_FILES["first_doc"]["name"]);
-            $first_title = $this->input->post('first_title');
-            $file_name   = $_FILES['first_doc']['name'];
-            $exp         = explode(' ', $file_name);
-            $imp         = implode('_', $exp);
-            $img_name    = $uploaddir . basename($imp);
-            move_uploaded_file($_FILES["first_doc"]["tmp_name"], $img_name);
-            $data_img = array('student_id' => $student_id, 'title' => $first_title, 'doc' => $imp);
-            $this->student_model->adddoc($data_img);
+            if (isset($_FILES["first_doc"]) && !empty($_FILES['first_doc']['name'])) {
+                $first_title = $this->input->post('first_title');
+                $doc_name    = $this->storeStudentDocument('first_doc', $student_id);
+                if ($doc_name === false) {
+                    echo json_encode(array('status' => 'fail', 'error' => array('first_doc' => 'Invalid document upload.'), 'message' => ''));
+                    return;
+                }
 
-        }
+                $this->student_model->adddoc(array('student_id' => $student_id, 'title' => $first_title, 'doc' => $doc_name));
+            }
 
        $msg   = $this->lang->line('success_message');
             $array = array('status' => 'success', 'error' => '', 'message' => $msg);
@@ -1216,12 +1383,11 @@ public function handle_uploadcreate_doc()
 
             $class_id       = $this->input->post('class_id');
             $section_id     = $this->input->post('section_id');
-            $hostel_room_id = $this->input->post('hostel_room_id');
-            $fees_discount  = $this->input->post('fees_discount');
-            $vehroute_id    = $this->input->post('vehroute_id');
-            if (empty($vehroute_id)) {
-                $vehroute_id = 0;
-            }
+            $hostel_room_id    = $this->input->post('hostel_room_id');
+            $fees_discount     = $this->input->post('fees_discount');
+            $vehroute_id       = $this->input->post('vehroute_id');
+            $transport_details = $this->getTransportDetails($this->input->post('route_id'), $vehroute_id);
+            $vehroute_id       = $transport_details['vehroute_id'];
             if (empty($hostel_room_id)) {
                 $hostel_room_id = 0;
             }
@@ -1370,43 +1536,43 @@ public function handle_uploadcreate_doc()
             }
             $this->student_model->add($data);
             $data_new = array(
-                'student_id'    => $id,
-                'class_id'      => $class_id,
-                'section_id'    => $section_id,
-                'session_id'    => $session,
-                'fees_discount' => $fees_discount,
+                'student_id'      => $id,
+                'class_id'        => $class_id,
+                'section_id'      => $section_id,
+                'session_id'      => $session,
+                'route_id'        => $transport_details['route_id'],
+                'vehroute_id'     => $transport_details['vehroute_id'],
+                'transport_fees'  => $transport_details['transport_fees'],
+                'fees_discount'   => $fees_discount,
             );
             $insert_id = $this->student_model->add_student_session($data_new);
+            $this->studentfeemaster_model->syncTransportFee($insert_id, $transport_details['transport_fees']);
             if (isset($_FILES["file"]) && !empty($_FILES['file']['name'])) {
-                $fileInfo = pathinfo($_FILES["file"]["name"]);
-                $img_name = $id . '.' . $fileInfo['extension'];
-                move_uploaded_file($_FILES["file"]["tmp_name"], "./uploads/student_images/" . $img_name);
-                $data_img = array('id' => $id, 'image' => 'uploads/student_images/' . $img_name);
-                $this->student_model->add($data_img);
+                $img_name = $this->storeStudentImage('file', $id);
+                if ($img_name !== false) {
+                    $this->student_model->add(array('id' => $id, 'image' => 'uploads/student_images/' . $img_name));
+                }
             }
 
             if (isset($_FILES["father_pic"]) && !empty($_FILES['father_pic']['name'])) {
-                $fileInfo = pathinfo($_FILES["father_pic"]["name"]);
-                $img_name = $id . "father" . '.' . $fileInfo['extension'];
-                move_uploaded_file($_FILES["father_pic"]["tmp_name"], "./uploads/student_images/" . $img_name);
-                $data_img = array('id' => $id, 'father_pic' => 'uploads/student_images/' . $img_name);
-                $this->student_model->add($data_img);
+                $img_name = $this->storeStudentImage('father_pic', $id, 'father');
+                if ($img_name !== false) {
+                    $this->student_model->add(array('id' => $id, 'father_pic' => 'uploads/student_images/' . $img_name));
+                }
             }
 
             if (isset($_FILES["mother_pic"]) && !empty($_FILES['mother_pic']['name'])) {
-                $fileInfo = pathinfo($_FILES["mother_pic"]["name"]);
-                $img_name = $id . "mother" . '.' . $fileInfo['extension'];
-                move_uploaded_file($_FILES["mother_pic"]["tmp_name"], "./uploads/student_images/" . $img_name);
-                $data_img = array('id' => $id, 'mother_pic' => 'uploads/student_images/' . $img_name);
-                $this->student_model->add($data_img);
+                $img_name = $this->storeStudentImage('mother_pic', $id, 'mother');
+                if ($img_name !== false) {
+                    $this->student_model->add(array('id' => $id, 'mother_pic' => 'uploads/student_images/' . $img_name));
+                }
             }
 
             if (isset($_FILES["guardian_pic"]) && !empty($_FILES['guardian_pic']['name'])) {
-                $fileInfo = pathinfo($_FILES["guardian_pic"]["name"]);
-                $img_name = $id . "guardian" . '.' . $fileInfo['extension'];
-                move_uploaded_file($_FILES["guardian_pic"]["tmp_name"], "./uploads/student_images/" . $img_name);
-                $data_img = array('id' => $id, 'guardian_pic' => 'uploads/student_images/' . $img_name);
-                $this->student_model->add($data_img);
+                $img_name = $this->storeStudentImage('guardian_pic', $id, 'guardian');
+                if ($img_name !== false) {
+                    $this->student_model->add(array('id' => $id, 'guardian_pic' => 'uploads/student_images/' . $img_name));
+                }
             }
 
             if (isset($siblings_counts) && ($total_siblings == $siblings_counts)) {
@@ -1594,6 +1760,183 @@ public function handle_uploadcreate_doc()
         $this->load->view('layout/header', $data);
         $this->load->view('student/bulkdelete', $data);
         $this->load->view('layout/footer', $data);
+    }
+
+    public function bulkedit()
+    {
+        if (!$this->rbac->hasPrivilege('student_bulk_edit', 'can_view')) {
+            access_denied();
+        }
+
+        $this->session->set_userdata('top_menu', 'Student Information');
+        $this->session->set_userdata('sub_menu', 'student/bulkedit');
+
+        $class_id   = $this->input->post('class_id') ? $this->input->post('class_id') : $this->input->get('class_id');
+        $section_id = $this->input->post('section_id') ? $this->input->post('section_id') : $this->input->get('section_id');
+        $searched   = ($this->input->server('REQUEST_METHOD') == 'POST' || $this->input->get('class_id') !== null || $this->input->get('section_id') !== null);
+
+        $identity_fields         = $this->getBulkEditIdentityFields();
+        $data['title']           = 'Student Bulk Edit';
+        $data['classlist']       = $this->class_model->get();
+        $data['class_id']        = $class_id;
+        $data['section_id']      = $section_id;
+        $data['searched']        = $searched;
+        $data['sch_setting']     = $this->sch_setting_detail;
+        $data['pen_field']       = $identity_fields['pen'];
+        $data['apaar_field']     = $identity_fields['apaar'];
+        $data['resultlist']      = array();
+
+        if ($searched) {
+            $students = $this->student_model->getBulkEditStudents($class_id, $section_id);
+
+            if (!empty($students)) {
+                $student_ids      = array_column($students, 'id');
+                $custom_field_ids = array();
+
+                if (!empty($identity_fields['pen']['id'])) {
+                    $custom_field_ids[] = $identity_fields['pen']['id'];
+                }
+
+                if (!empty($identity_fields['apaar']['id'])) {
+                    $custom_field_ids[] = $identity_fields['apaar']['id'];
+                }
+
+                $custom_values = $this->student_model->getBulkEditCustomValues($student_ids, $custom_field_ids);
+
+                foreach ($students as $key => $student) {
+                    $pen_value   = '';
+                    $apaar_value = '';
+
+                    if (!empty($identity_fields['pen']['id']) && isset($custom_values[$student['id']][$identity_fields['pen']['id']])) {
+                        $pen_value = $custom_values[$student['id']][$identity_fields['pen']['id']];
+                    }
+                    if ($pen_value === '' && isset($student['bulk_pen_custom'])) {
+                        $pen_value = $student['bulk_pen_custom'];
+                    }
+                    if ($pen_value === '' && isset($student['pen_no'])) {
+                        $pen_value = $student['pen_no'];
+                    }
+
+                    if (!empty($identity_fields['apaar']['id']) && isset($custom_values[$student['id']][$identity_fields['apaar']['id']])) {
+                        $apaar_value = $custom_values[$student['id']][$identity_fields['apaar']['id']];
+                    }
+                    if ($apaar_value === '' && isset($student['bulk_apaar_custom'])) {
+                        $apaar_value = $student['bulk_apaar_custom'];
+                    }
+                    if ($apaar_value === '' && isset($student['apaar_id'])) {
+                        $apaar_value = $student['apaar_id'];
+                    }
+
+                    $students[$key]['pen_value']   = $pen_value;
+                    $students[$key]['apaar_value'] = $apaar_value;
+                }
+            }
+
+            $data['resultlist'] = $students;
+        }
+
+        $this->load->view('layout/header', $data);
+        $this->load->view('student/bulk_edit', $data);
+        $this->load->view('layout/footer', $data);
+    }
+
+    public function bulkeditsave()
+    {
+        if (!$this->rbac->hasPrivilege('student_bulk_edit', 'can_edit')) {
+            access_denied();
+        }
+
+        $rows       = $this->input->post('students');
+        $class_id   = $this->input->post('class_id');
+        $section_id = $this->input->post('section_id');
+
+        if (empty($rows) || !is_array($rows)) {
+            $this->session->set_flashdata('msg', '<div class="alert alert-danger text-left">No student data found for update.</div>');
+            redirect('student/bulkedit');
+        }
+
+        foreach ($rows as $student_id => $row) {
+            $dob = isset($row['dob']) ? trim($row['dob']) : '';
+            if ($dob !== '') {
+                $rows[$student_id]['dob'] = $this->customlib->dateFormatToYYYYMMDD($dob);
+            }
+        }
+
+        $identity_fields = $this->getBulkEditIdentityFields();
+        $updated         = $this->student_model->saveBulkEditStudents(
+            $rows,
+            !empty($identity_fields['pen']['id']) ? $identity_fields['pen']['id'] : null,
+            !empty($identity_fields['apaar']['id']) ? $identity_fields['apaar']['id'] : null
+        );
+
+        if ($updated === false) {
+            $this->session->set_flashdata('msg', '<div class="alert alert-danger text-left">Bulk edit update failed. Please try again.</div>');
+        } else {
+            $this->session->set_flashdata('msg', '<div class="alert alert-success text-left">Bulk edit updated successfully for ' . $updated . ' student(s).</div>');
+        }
+
+        $query = array();
+        if (!empty($class_id)) {
+            $query['class_id'] = $class_id;
+        }
+        if (!empty($section_id)) {
+            $query['section_id'] = $section_id;
+        }
+
+        redirect('student/bulkedit' . (!empty($query) ? '?' . http_build_query($query) : '?class_id='));
+    }
+
+    public function scholarregister()
+    {
+        if (!$this->rbac->hasPrivilege('scholar_register', 'can_view')) {
+            access_denied();
+        }
+
+        $this->session->set_userdata('top_menu', 'Student Information');
+        $this->session->set_userdata('sub_menu', 'student/scholarregister');
+
+        $scholar_no             = trim($this->input->get('scholar_no'));
+        $data['title']          = 'Scholar Register';
+        $data['sch_setting']    = $this->sch_setting_detail;
+        $data['scholar_no']     = $scholar_no;
+        $data['student']        = array();
+        $data['entries']        = array();
+        $data['tc_info']        = array();
+
+        if ($scholar_no !== '') {
+            $student = $this->Scholarregister_model->getStudentByScholarNo($scholar_no);
+
+            if (!empty($student)) {
+                $this->Scholarregister_model->syncEntries($student['id']);
+                $data['student'] = $student;
+                $data['entries'] = $this->Scholarregister_model->getEntries($student['id']);
+                $data['tc_info'] = $this->Scholarregister_model->getTcInfo($student['id']);
+            } else {
+                $this->session->set_flashdata('msg', '<div class="alert alert-danger">Scholar No / Admission No not found.</div>');
+            }
+        }
+
+        $this->load->view('layout/header', $data);
+        $this->load->view('student/scholar_register', $data);
+        $this->load->view('layout/footer', $data);
+    }
+
+    public function scholarregister_save()
+    {
+        if (!$this->rbac->hasPrivilege('scholar_register', 'can_edit')) {
+            access_denied();
+        }
+
+        $student_id = (int) $this->input->post('student_id');
+        $scholar_no = trim($this->input->post('scholar_no'));
+
+        if ($student_id <= 0 || $scholar_no === '') {
+            redirect('student/scholarregister');
+        }
+
+        $this->Scholarregister_model->saveEntries($student_id, $this->input->post('entries'));
+        $this->session->set_flashdata('msg', '<div class="alert alert-success">Scholar register updated successfully.</div>');
+        redirect('student/scholarregister?scholar_no=' . urlencode($scholar_no));
     }
 
     public function search()
@@ -2001,18 +2344,15 @@ public function handle_uploadcreate_doc()
 
     public function disablestudent($id)
     {
-
-        $data = array('is_active' => "no", 'disable_at' => date("Y-m-d"));
-        $this->student_model->disableStudent($id, $data);
+        $this->studentsession_model->setStudentSessionStatus($id, 'no');
+        $this->student_model->disableStudent($id, array('is_active' => 'no', 'disable_at' => date('Y-m-d')));
         redirect("student/view/" . $id);
     }
 
     public function enablestudent($id)
     {
-
-        $data = array('is_active' => "yes");
-        
-        $this->student_model->disableStudent($id, $data);
+        $this->studentsession_model->setStudentSessionStatus($id, 'yes');
+        $this->student_model->disableStudent($id, array('is_active' => 'yes', 'disable_at' => null));
         echo "0";
         //redirect("student/view/" . $id);
     }
@@ -2111,10 +2451,17 @@ public function handle_uploadcreate_doc()
             $array = array('status' => 'fail', 'error' => $msg, 'message' => '');
         } else {
 
+            $student_id = $this->input->post('student_id');
+            $reason_id  = $this->input->post('reason');
+            $note       = $this->input->post('note');
+
+            $this->studentsession_model->setStudentSessionStatus($student_id, 'no', $reason_id, $note);
+
             $data = array(
-                'dis_reason' => $this->input->post('reason'),
-                'dis_note'   => $this->input->post('note'),
-                'id'         => $this->input->post('student_id'),
+                'dis_reason' => $reason_id,
+                'dis_note'   => $note,
+                'disable_at' => date('Y-m-d'),
+                'id'         => $student_id,
                 'is_active'  => 'no',
             );
 
@@ -2260,6 +2607,7 @@ public function handle_uploadcreate_doc()
     public function downloadtc($student_id){
         $data['student_details'] = $this->student_model->getTcDetails($student_id);
         $data['student_details'] = !empty($data['student_details'])?$data['student_details'][0]:"";
+        $data['session_name']     = $this->setting_model->getCurrentSessionName();
         $page              = $this->load->view('student/downloadtc', $data,true);
         echo json_encode(array('status' => 1, 'page' => $page));
     }

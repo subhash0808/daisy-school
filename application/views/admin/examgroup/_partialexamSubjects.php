@@ -1,4 +1,4 @@
-   <div class="row pb10">
+    <div class="row pb10">
         <div class="col-lg-2 col-md-3 col-sm-12">   
             <p class="examinfo"><span><?php echo $this->lang->line('exam'); ?></span><?php echo $examgroupDetail->exam; ?></p>
         </div>
@@ -7,14 +7,61 @@
         </div> 
     </div>    
   <div class="divider2"></div>
+
+<div class="row">
+    <div class="col-sm-4">
+        <div class="form-group">
+            <label><?php echo $this->lang->line('class'); ?><small class="req"> *</small></label>
+            <select id="exam_subject_class_id" class="form-control">
+                <option value=""><?php echo $this->lang->line('select'); ?></option>
+                <?php
+                if (!empty($classlist)) {
+                    foreach ($classlist as $class) {
+                        ?>
+                        <option value="<?php echo $class['id']; ?>" <?php echo ($selected_class_id == $class['id']) ? 'selected' : ''; ?>><?php echo $class['class']; ?></option>
+                        <?php
+                    }
+                }
+                ?>
+            </select>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="form-group">
+            <label><?php echo $this->lang->line('section'); ?><small class="req"> *</small></label>
+            <select id="exam_subject_section_id" class="form-control" data-selected="<?php echo $selected_section_id; ?>">
+                <option value=""><?php echo $this->lang->line('select'); ?></option>
+            </select>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="form-group">
+            <label>&nbsp;</label>
+            <button type="button" class="btn btn-info btn-sm btn-block" id="loadExamClassSubjects" data-exam_id="<?php echo $exam_id; ?>">
+                <i class="fa fa-refresh"></i> Load Subjects
+            </button>
+        </div>
+    </div>
+</div>
    
 <div class="row">
     <div class="col-md-12 pt5">
+        <?php if (!empty($selected_class_id) && !empty($selected_section_id)) { ?>
             <button type="button" name="add" class="btn btn-primary btn-sm add pull-right" autocomplete="off"><span class="fa fa-plus"></span> <?php echo $this->lang->line('add')." ".$this->lang->line('exam')." ".$this->lang->line('subject');?></button>
+        <?php } ?>
     </div>
 </div>
 <form action="<?php echo site_url('admin/examgroup/addexamsubject') ?>" method="POST" class="ssaddSubject ptt10">
+    <input type="hidden" name="examgroup_id" value="<?php echo $examgroupDetail->exam_group_id; ?>">
     <input type="hidden" name="exam_group_class_batch_exam_id" value="<?php echo $exam_id; ?>">
+    <input type="hidden" name="class_id" value="<?php echo $selected_class_id; ?>">
+    <input type="hidden" name="section_id" value="<?php echo $selected_section_id; ?>">
+    <?php if (empty($selected_class_id) || empty($selected_section_id)) { ?>
+        <div class="alert alert-info">Select class and section, then click Load Subjects.</div>
+    <?php } elseif (empty($batch_subjects)) { ?>
+        <div class="alert alert-warning">No exam subject is assigned in the subject group for this class/section.</div>
+    <?php } ?>
+    <?php if (!empty($selected_class_id) && !empty($selected_section_id)) { ?>
     <div class="table-responsive">
       <table class="table table-bordered" id="item_table">
         <thead>
@@ -112,6 +159,7 @@
         ?>
     </table>
   </div>  
+  <?php } ?>
   <div class="modal-footer"> 
    <div class="row"> 
     <?php 

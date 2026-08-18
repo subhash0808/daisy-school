@@ -46,7 +46,11 @@
                                                 <tr>
                                                     <td width="80%" class="mailbox-name"><a href="#"> <?php echo $data; ?></a></td>
                                                     <td class="mailbox-name">
-                                                        <a href="<?php echo site_url('admin/admin/downloadbackup/' . $data) ?>" class="btn btn-success btn-xs" ><i class="fa fa-download"></i> <?php echo $this->lang->line('download'); ?></a>
+                                                        <form method="post" action="<?php echo site_url('admin/admin/downloadbackup'); ?>" style="display:inline;">
+                                                            <?php echo $this->customlib->getCSRF(); ?>
+                                                            <input type="hidden" name="backup_token" value="<?php echo html_escape(rtrim(strtr(base64_encode($data), '+/', '-_'), '=')); ?>">
+                                                            <button type="submit" class="btn btn-success btn-xs"><i class="fa fa-download"></i> <?php echo $this->lang->line('download'); ?></button>
+                                                        </form>
                                                     </td>
                                                      <?php  if($this->rbac->hasPrivilege('restore','can_view')){ ?>
                                                     <td class="mailbox-name">

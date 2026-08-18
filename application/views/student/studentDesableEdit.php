@@ -423,9 +423,13 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
         });
 
 
-        $(document).on('click', '#sibiling_class_id', function () {
+        $(document).on('change', '#sibiling_class_id', function () {
             var class_id = $(this).val();
-            getSectionByClass(class_id, 0, 'sibiling_section_id');
+            $('#sibiling_section_id').html('<option value=""><?php echo $this->lang->line('select'); ?></option>');
+            $('#sibiling_student_id').html('<option value=""><?php echo $this->lang->line('select'); ?></option>');
+            if (class_id != '') {
+                getSectionByClass(class_id, 0, 'sibiling_section_id');
+            }
         });
 
        

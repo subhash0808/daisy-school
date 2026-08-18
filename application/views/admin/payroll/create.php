@@ -1,5 +1,7 @@
 <?php
 $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
+$attendancePayroll = isset($attendancePayroll) ? $attendancePayroll : array();
+$attendanceDeduction = isset($attendancePayroll['deduction']) ? (float) $attendancePayroll['deduction'] : 0;
 ?>
 <div class="content-wrapper" style="min-height: 393px;">   
     <section class="content-header">
@@ -115,7 +117,7 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                                     <td><?php echo $attendence_value['absent']; ?></td> 
                                                     <td><?php echo $attendence_value['half_day']; ?></td> 
                                                     <td><?php echo $attendence_value['holiday']; ?></td>
-                                                    <td><?php echo $monthLeaves[date("m", strtotime($attendence_key))]; ?></td>                                   
+                                                    <td><?php echo number_format($attendence_value['approved_leave'], 0); ?></td>
                                                 </tr>
                                                 <?php
                                             }
@@ -162,6 +164,21 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                     <div class="sameheight">
                                         <div class="feebox">
                                             <table class="table3" id="tableID2">
+                                                <tr class="bg-gray-light">
+                                                    <td>
+                                                        <input type="text" class="form-control" value="Attendance Deduction (<?php echo number_format($attendancePayroll['unpaid_days'], 2); ?> unpaid day(s))" readonly>
+                                                        <small class="text-muted">
+                                                            A: <?php echo (int) $attendancePayroll['absent']; ?>,
+                                                            F: <?php echo (int) $attendancePayroll['half_day']; ?>,
+                                                            H: <?php echo (int) $attendancePayroll['holiday']; ?>,
+                                                            V: <?php echo number_format($attendancePayroll['approved_leave'], 0); ?>
+                                                        </small>
+                                                    </td>
+                                                    <td>
+                                                        <input type="text" id="attendance_deduction" class="form-control" value="<?php echo number_format($attendanceDeduction, 2, '.', ''); ?>" data-unpaid-days="<?php echo (float) $attendancePayroll['unpaid_days']; ?>" data-salary-days="<?php echo (int) $attendancePayroll['salary_days']; ?>" readonly>
+                                                        <small class="text-muted"><?php echo $currency_symbol; ?><span id="attendance_daily_rate"><?php echo number_format($attendancePayroll['daily_rate'], 2); ?></span> per day / <?php echo (int) $attendancePayroll['salary_days']; ?> days</small>
+                                                    </td>
+                                                </tr>
                                                 <tr id="deduction_row0">
                                                     <td><input type="text" id="deduction_type" name="deduction_type[]" class="form-control" placeholder="Type"></td>
                                                     <td><input type="text" id="deduction_amount" name="deduction_amount[]" class="form-control" value="0"></td>
@@ -253,11 +270,16 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
 
     function add_allowance() {
 
-        var basic_pay = $("#basic").val();
+        var basic_pay = payrollNumber($("#basic").val());
         var allowance_type = document.getElementsByName('allowance_type[]');
         var allowance_amount = document.getElementsByName('allowance_amount[]');
-//var leave_deduction = $("#leave_deduction").val();
-        var tax = $("#tax").val();
+        var salary_days = payrollNumber($("#attendance_deduction").data('salary-days'));
+        var unpaid_days = payrollNumber($("#attendance_deduction").data('unpaid-days'));
+        var daily_rate = salary_days > 0 ? basic_pay / salary_days : 0;
+        var attendance_deduction = daily_rate * unpaid_days;
+        $("#attendance_deduction").val(attendance_deduction.toFixed(2));
+        $("#attendance_daily_rate").text(daily_rate.toFixed(2));
+        var tax = payrollNumber($("#tax").val());
         var total_allowance = 0;
 
         var deduction_type = document.getElementsByName('deduction_type[]');
@@ -276,7 +298,7 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                 var inpvalue = inp.value;
             }
 
-            total_allowance += parseInt(inpvalue);
+            total_allowance += payrollNumber(inpvalue);
 
         }
 
@@ -293,23 +315,26 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
 
                 var inpdvalue = inpd.value;
             }
-            total_deduction += parseInt(inpdvalue);
+            total_deduction += payrollNumber(inpdvalue);
         }
 
+        total_deduction += attendance_deduction;
 
-//total_deduction += parseInt(leave_deduction) ;
+        var gross_salary = basic_pay + total_allowance - total_deduction;
+        var net_salary = gross_salary - tax;
 
-        var gross_salary = parseInt(basic_pay) + parseInt(total_allowance) - parseInt(total_deduction);
+        $("#total_allowance").val(total_allowance.toFixed(2));
+        $("#total_deduction").val(total_deduction.toFixed(2));
+        $("#total_allow").html(total_allowance.toFixed(2));
+        $("#total_deduc").html(total_deduction.toFixed(2));
+        $("#gross_salary").val(gross_salary.toFixed(2));
+        $("#net_salary").val(net_salary.toFixed(2));
 
-        var net_salary = parseInt(basic_pay) + parseInt(total_allowance) - parseInt(total_deduction) - parseInt(tax);
+    }
 
-        $("#total_allowance").val(total_allowance);
-        $("#total_deduction").val(total_deduction);
-        $("#total_allow").html(total_allowance);
-        $("#total_deduc").html(total_deduction);
-        $("#gross_salary").val(gross_salary);
-        $("#net_salary").val(net_salary);
-
+    function payrollNumber(value) {
+        var number = parseFloat(value);
+        return isNaN(number) ? 0 : number;
     }
     function add_more() {
 
@@ -361,5 +386,13 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
         } else {
             $("#err").html("");
         }
+    });
+
+    $(document).on('input', '#basic, #tax, input[name="allowance_amount[]"], input[name="deduction_amount[]"]', function () {
+        add_allowance();
+    });
+
+    $(document).ready(function () {
+        add_allowance();
     });
 </script>

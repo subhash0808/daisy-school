@@ -77,9 +77,23 @@ class Studentsession_model extends CI_Model
 
     public function getTotalStudentBySession()
     {
-        $query = "SELECT count(*) as `total_student` FROM `student_session` INNER JOIN students on students.id=student_session.student_id where student_session.session_id=" . $this->db->escape($this->current_session) . " and students.is_active = 'yes' ";
+        $query = "SELECT count(*) as `total_student` FROM `student_session` INNER JOIN students on students.id=student_session.student_id where student_session.session_id=" . $this->db->escape($this->current_session) . " and student_session.is_active = 'yes' ";
         $query = $this->db->query($query);
         return $query->row();
+    }
+
+    public function setStudentSessionStatus($student_id, $status, $reason_id = null, $note = null)
+    {
+        $data = array(
+            'is_active'        => $status,
+            'disable_reason_id'=> $status === 'no' ? $reason_id : null,
+            'disable_note'     => $status === 'no' ? $note : null,
+            'disabled_at'      => $status === 'no' ? date('Y-m-d') : null,
+        );
+
+        $this->db->where('student_id', $student_id);
+        $this->db->where('session_id', $this->current_session);
+        return $this->db->update('student_session', $data);
     }
 
     public function add($insert_array, $student_id)
@@ -97,7 +111,9 @@ class Studentsession_model extends CI_Model
                 if ($q->num_rows() > 0) {
                     $result         = $q->row();
                     $not_delarray[] = $result->id;
+                    $this->db->where('id', $result->id)->update('student_session', array('is_active' => 'yes'));
                 } else {
+                    $insert_array[$insert_array_key]['is_active'] = 'yes';
                     $this->db->insert('student_session', $insert_array[$insert_array_key]);
                     $not_delarray[] = $this->db->insert_id();
                 }

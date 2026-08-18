@@ -41,7 +41,7 @@ class Adminuser extends Admin_Controller {
             $data = array(
                 'username' => $this->input->post('username'),
                 'email' => $this->input->post('email'),
-                'password' => md5($this->input->post('password')),
+                'password' => password_hash($this->input->post('password'), PASSWORD_DEFAULT),
                 'role' => 'admin',
                 'is_active' => 'yes'
             );

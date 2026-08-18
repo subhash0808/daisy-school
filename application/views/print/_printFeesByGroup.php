@@ -1,4 +1,28 @@
-<?php $currency_symbol = $this->customlib->getSchoolCurrencyFormat();  ?>
+<?php
+$currency_symbol = $this->customlib->getSchoolCurrencyFormat();
+$school_setting = $this->setting_model->getSetting();
+$print_school_name = !empty($school_setting->name) ? strtoupper($school_setting->name) : 'SCHOOL';
+$print_school_address = !empty($school_setting->address) ? $school_setting->address : '';
+$print_school_contact = trim(implode(' | ', array_filter(array(
+    !empty($school_setting->phone) ? 'Phone: ' . $school_setting->phone : '',
+    !empty($school_setting->email) ? 'Email: ' . $school_setting->email : '',
+))));
+$print_school_line = trim($print_school_address . (!empty($print_school_contact) ? ' | ' . $print_school_contact : ''));
+$print_school_code = !empty($school_setting->dise_code) ? 'DISE Code: ' . $school_setting->dise_code : '';
+$print_school_logo = !empty($school_setting->image) ? base_url('uploads/school_content/logo/' . $school_setting->image) : base_url('uploads/school_content/logo/images.png');
+$render_fee_receipt_school_header = function () use ($print_school_name, $print_school_line, $print_school_code, $print_school_logo) {
+    ?>
+    <div class="school_name">
+        <h3><b><?php echo html_escape($print_school_name); ?></b></h3>
+        <?php if (!empty($print_school_line)) { ?><p class="cbse"><b><?php echo html_escape($print_school_line); ?></b></p><?php } ?>
+        <?php if (!empty($print_school_code)) { ?><p class="cbse"><b><?php echo html_escape($print_school_code); ?></b></p><?php } ?>
+    </div>
+    <div class="school_image">
+        <img src="<?php echo $print_school_logo; ?>" />
+    </div>
+    <?php
+};
+?>
 <style type="text/css">
        .page-break	{ display: block; page-break-before: always; }
 
@@ -782,17 +806,7 @@ tr.promote2019 {
 
      
 
-            <div class="school_name">
-                <h3> <b> Ebenezer Senior Secondary School </b></h3>
-                <p class="learning"> <b>Learning today leading tommorow </b></p>
-                <p class="cbse"> <b>CBSE Affilliation No. 1030431 Upadhyay Nagar Dewas (M.P) 07272-405494, 229984,228884 </b></p>
-                
-
-            </div>
-            <div class="school_image">
-
-                <img src="<?php echo base_url()?>uploads/EbenzerLogo.png" />
-            </div>
+            <?php $render_fee_receipt_school_header(); ?>
       
 
     </div>
@@ -896,8 +910,6 @@ tr.promote2019 {
         <p style="font-size:10px;margin-top:-49px"><b>Principal</b><b style="float:right">Sign of cashier</b></p>
         <ol style="font-size:10px;padding-left: 11px;">
             <li> <b> The next fee date is :  <?php echo date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat($feeList->due_date)); ?> </b> </li>
-
-            <li> <b> Annual fee includes swimming, music, dance, craft, karate, horse riding, skating and other utility charges. </b> </li>
 
             <li> <b>  Fees once deposited, will not be refunded in any case. </b> </li>
 
@@ -914,17 +926,7 @@ tr.promote2019 {
 
      
 
-            <div class="school_name">
-                <h3> <b> Ebenezer Senior Secondary School </b></h3>
-                <p class="learning"> <b>Learning today leading tommorow </b></p>
-                <p class="cbse"> <b>CBSE Affilliation No. 1030431 Upadhyay Nagar Dewas (M.P) 07272-405494, 229984,228884 </b></p>
-                
-
-            </div>
-            <div class="school_image">
-
-                <img src="<?php echo base_url()?>uploads/EbenzerLogo.png" />
-            </div>
+            <?php $render_fee_receipt_school_header(); ?>
       
 
     </div>
@@ -1028,8 +1030,6 @@ tr.promote2019 {
         <p style="font-size:10px;margin-top:-49px"><b>Principal</b><b style="float:right">Sign of cashier</b></p>
         <ol style="font-size:10px;padding-left: 11px;">
             <li> <b> The next fee date is :  <?php echo date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat($feeList->due_date)); ?> </b> </li>
-
-            <li> <b> Annual fee includes swimming, music, dance, craft, karate, horse riding, skating and other utility charges. </b> </li>
 
             <li> <b>  Fees once deposited, will not be refunded in any case. </b> </li>
 

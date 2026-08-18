@@ -142,6 +142,8 @@
                             <div class="box-body">
                                 <input type="hidden" name="post_exam_id" value="<?php echo $exam_id;?>">
                                 <input type="hidden" name="post_exam_group_id" value="<?php echo $exam_group_id;?>">
+                                <input type="hidden" name="post_class_id" value="<?php echo set_value('class_id');?>">
+                                <input type="hidden" name="post_section_id" value="<?php echo set_value('section_id');?>">
                              <div class="tab-pane active table-responsive no-padding" id="tab_1">
                                   <div class="download_label"> <?php echo $this->lang->line('student'); ?> <?php echo $this->lang->line('list'); ?></div>
                                     <table class="table table-striped table-bordered table-hover table-student" cellspacing="0" width="100%">
@@ -149,7 +151,7 @@
                                             <tr>
                                                 <th><input type="checkbox" id="select_all" /></th>
                                                 <th><?php echo $this->lang->line('admission_no'); ?></th>
-                                                <th><?php echo $this->lang->line('student_name'); ?></th>th
+                                                <th><?php echo $this->lang->line('student_name'); ?></th>
 
                                                 <th><?php echo $this->lang->line('father_name'); ?></th>
                                                 <th><?php echo $this->lang->line('date_of_birth'); ?></th>

@@ -1,0 +1,33 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
+
+ERROR - 2025-04-12 10:17:31 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2025-04-12 10:17:31 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2025-04-12 10:17:33 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2025-04-12 10:33:11 --> Could not find the language line "student1"
+ERROR - 2025-04-12 10:33:11 --> Could not find the language line "detail"
+ERROR - 2025-04-12 10:33:11 --> Could not find the language line "file"
+ERROR - 2025-04-12 10:33:11 --> Could not find the language line "upload_documents1"
+ERROR - 2025-04-12 10:35:16 --> Could not find the language line "student1"
+ERROR - 2025-04-12 10:35:17 --> Could not find the language line "detail"
+ERROR - 2025-04-12 10:35:17 --> Could not find the language line "file"
+ERROR - 2025-04-12 10:35:17 --> Could not find the language line "upload_documents1"
+ERROR - 2025-04-12 10:36:11 --> Could not find the language line "student1"
+ERROR - 2025-04-12 10:36:11 --> Could not find the language line "detail"
+ERROR - 2025-04-12 10:36:11 --> Could not find the language line "file"
+ERROR - 2025-04-12 10:36:11 --> Could not find the language line "upload_documents1"
+ERROR - 2025-04-12 11:48:37 --> Could not find the language line "student1"
+ERROR - 2025-04-12 11:48:37 --> Could not find the language line "detail"
+ERROR - 2025-04-12 11:48:37 --> Could not find the language line "file"
+ERROR - 2025-04-12 11:48:37 --> Could not find the language line "upload_documents1"
+ERROR - 2025-04-12 11:50:16 --> Could not find the language line "student1"
+ERROR - 2025-04-12 11:50:16 --> Could not find the language line "detail"
+ERROR - 2025-04-12 11:50:16 --> Could not find the language line "file"
+ERROR - 2025-04-12 11:50:16 --> Could not find the language line "upload_documents1"
+ERROR - 2025-04-12 12:00:08 --> Could not find the language line "student1"
+ERROR - 2025-04-12 12:00:08 --> Could not find the language line "detail"
+ERROR - 2025-04-12 12:00:09 --> Could not find the language line "file"
+ERROR - 2025-04-12 12:00:09 --> Could not find the language line "upload_documents1"
+ERROR - 2025-04-12 12:17:16 --> Could not find the language line "student1"
+ERROR - 2025-04-12 12:17:16 --> Could not find the language line "detail"
+ERROR - 2025-04-12 12:17:16 --> Could not find the language line "file"
+ERROR - 2025-04-12 12:17:16 --> Could not find the language line "upload_documents1"

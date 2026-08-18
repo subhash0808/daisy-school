@@ -25,9 +25,13 @@ defined('BASEPATH') OR exit('No direct script access allowed');
   |
  */
 // $config['base_url'] = '';
-$root=(isset($_SERVER['HTTPS']) ? "https://" : "http://").$_SERVER['HTTP_HOST'];
-$root.= str_replace(basename($_SERVER['SCRIPT_NAME']), '', $_SERVER['SCRIPT_NAME']);
-$config['base_url'] = $root;
+if (isset($_SERVER['HTTP_HOST']) && $_SERVER['HTTP_HOST'] === 'localhost:8080') {
+    $config['base_url'] = 'http://localhost:8080/Daisy/';
+} else {
+    $root = (isset($_SERVER['HTTPS']) ? "https://" : "http://") . $_SERVER['HTTP_HOST'];
+    $root .= str_replace(basename($_SERVER['SCRIPT_NAME']), '', $_SERVER['SCRIPT_NAME']);
+    $config['base_url'] = $root;
+}
 
 
 /*
@@ -319,7 +323,18 @@ $config['cache_query_string'] = FALSE;
   | https://codeigniter.com/user_guide/libraries/encryption.html
   |
  */
-$config['encryption_key'] = '';
+$security_local = array();
+$security_local_file = APPPATH . 'config/security_local.php';
+if (is_file($security_local_file)) {
+    $loaded_security = require $security_local_file;
+    if (is_array($loaded_security)) {
+        $security_local = $loaded_security;
+    }
+}
+$environment_encryption_key = getenv('SCHOOL_ENCRYPTION_KEY');
+$config['encryption_key'] = $environment_encryption_key !== false && $environment_encryption_key !== ''
+    ? $environment_encryption_key
+    : (isset($security_local['encryption_key']) ? $security_local['encryption_key'] : '');
 
 /*
   |--------------------------------------------------------------------------
@@ -373,9 +388,19 @@ $config['encryption_key'] = '';
   |
  */
 $config['sess_driver'] = 'files';
-$config['sess_cookie_name'] = 'ci_session';
+$application_cookie_id = strtolower(preg_replace('/[^a-z0-9_]/i', '_', basename(rtrim(FCPATH, '/\\'))));
+$application_cookie_id = trim($application_cookie_id, '_');
+if ($application_cookie_id === '') {
+    $application_cookie_id = 'schoolerp';
+}
+$session_directory = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . $application_cookie_id . '_sessions';
+if (!is_dir($session_directory)) {
+    @mkdir($session_directory, 0700, true);
+}
+
+$config['sess_cookie_name'] = $application_cookie_id . '_session';
 $config['sess_expiration'] = 7200;
-$config['sess_save_path'] = sys_get_temp_dir();
+$config['sess_save_path'] = $session_directory;
 $config['sess_match_ip'] = FALSE;
 $config['sess_time_to_update'] = 300;
 $config['sess_regenerate_destroy'] = FALSE;
@@ -395,11 +420,19 @@ $config['sess_regenerate_destroy'] = FALSE;
   |       'cookie_httponly') will also affect sessions.
   |
  */
-$config['cookie_prefix'] = '';
+$script_directory = isset($_SERVER['SCRIPT_NAME']) ? str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])) : '/';
+$cookie_path = rtrim($script_directory, '/') . '/';
+if ($cookie_path === '//') {
+    $cookie_path = '/';
+}
+$forwarded_https = isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower(trim(explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'])[0])) === 'https';
+$direct_https = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && strtolower($_SERVER['HTTPS']) !== 'off';
+
+$config['cookie_prefix'] = $application_cookie_id . '_';
 $config['cookie_domain'] = '';
-$config['cookie_path'] = '/';
-$config['cookie_secure'] = FALSE;
-$config['cookie_httponly'] = FALSE;
+$config['cookie_path'] = $cookie_path;
+$config['cookie_secure'] = ($direct_https || $forwarded_https);
+$config['cookie_httponly'] = TRUE;
 
 /*
   |--------------------------------------------------------------------------
@@ -443,11 +476,11 @@ $config['global_xss_filtering'] = FALSE;
   | 'csrf_regenerate' = Regenerate token on every submission
   | 'csrf_exclude_uris' = Array of URIs which ignore CSRF checks
  */
-$config['csrf_protection'] = FALSE;
+$config['csrf_protection'] = TRUE;
 $config['csrf_token_name'] = 'school_csrf_name';
-$config['csrf_cookie_name'] = 'school_cookie_name';
+$config['csrf_cookie_name'] = $application_cookie_id . '_csrf';
 $config['csrf_expire'] = 7200;
-$config['csrf_regenerate'] = TRUE;
+$config['csrf_regenerate'] = FALSE;
 $config['csrf_exclude_uris'] = array();
 
 /*
@@ -516,6 +549,6 @@ $config['rewrite_short_tags'] = FALSE;
   | Array:		array('10.0.1.200', '192.168.5.0/24')
  */
 $config['routine_session'] = 16;
-$config['routine_update'] = 1761935400;
+$config['routine_update'] = 1785609000;
 $config['proxy_ips'] = '';
 $config['installed'] = true;

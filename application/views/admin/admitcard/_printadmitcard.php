@@ -1,346 +1,318 @@
+<?php
+$subject_count  = !empty($exam_subjects) ? count($exam_subjects) : 0;
+$cards_per_page = ($subject_count <= 4) ? 6 : 4;
+$layout_class   = ($cards_per_page == 6) ? 'six-card' : 'four-card';
+$logo_url       = base_url('uploads/EcoalLogo.jpg');
+$school_name    = !empty($admitcard->heading) ? $admitcard->heading : 'E-COAL INTERNATIONAL SCHOOL';
+$exam_title     = !empty($exam->exam) ? $exam->exam : (!empty($admitcard->title) ? $admitcard->title : 'ADMIT CARD');
+
+function admit_card_text($value)
+{
+    return strtoupper(trim((string) $value));
+}
+?>
 <style type="text/css">
+    @page {
+        size: A4 portrait;
+        margin: 8mm;
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+        color: #000;
+        font-family: Arial, Helvetica, sans-serif;
+        background: #fff;
+    }
+
+    .admit-page {
+        width: 194mm;
+        min-height: 281mm;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        align-content: start;
+        gap: 5mm 6mm;
+        page-break-after: always;
+    }
+
+    .admit-page:last-child {
+        page-break-after: auto;
+    }
+
+    .admit-card {
+        border: 1.4px solid #111;
+        border-radius: 2px;
+        overflow: hidden;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        page-break-inside: avoid;
+    }
+
+    .four-card .admit-card {
+        min-height: 132mm;
+    }
+
+    .six-card .admit-card {
+        min-height: 86mm;
+    }
+
+    .school-head {
+        display: grid;
+        grid-template-columns: 16mm 1fr;
+        gap: 2mm;
+        align-items: center;
+        padding: 2mm 3mm 1.5mm;
+        border-bottom: 1.2px solid #111;
+    }
+
+    .school-logo {
+        width: 14mm;
+        height: 14mm;
+        object-fit: contain;
+    }
+
+    .school-title {
+        text-align: center;
+        line-height: 1.15;
+    }
+
+    .school-title h2 {
+        margin: 0;
+        font-family: "Times New Roman", serif;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: .2px;
+    }
+
+    .school-title p {
+        margin: 1px 0 0;
+        font-size: 9px;
+        font-weight: 700;
+    }
+
+    .card-title {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 1mm 3mm;
+        border-bottom: 1.2px solid #111;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .card-title .center {
+        font-family: "Times New Roman", serif;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    .student-info {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 4mm;
+        row-gap: .8mm;
+        padding: 2mm 3mm;
+        border-bottom: 1.2px solid #111;
+        font-size: 10px;
+    }
+
+    .info-line {
+        display: grid;
+        grid-template-columns: 22mm 1fr;
+        gap: 1.5mm;
+        line-height: 1.25;
+    }
+
+    .info-line span:first-child {
+        font-weight: 700;
+    }
+
+    .info-line b {
+        font-family: "Times New Roman", serif;
+        font-size: 10.5px;
+    }
+
+    .subject-wrap {
+        padding: 1.8mm 3mm 2.5mm;
+        flex: 1;
+    }
+
+    .subject-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: 9.5px;
+    }
+
+    .subject-table th,
+    .subject-table td {
+        border: 1.1px solid #111;
+        padding: 1.2mm 1.4mm;
+        line-height: 1.1;
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    .subject-table th {
+        font-family: "Times New Roman", serif;
+        font-size: 10.5px;
+        font-weight: 700;
+    }
+
+    .subject-table .subject-name {
+        text-align: left;
+        font-weight: 700;
+    }
+
+    .six-card .school-head {
+        padding-top: 1.4mm;
+        padding-bottom: 1mm;
+    }
+
+    .six-card .school-logo {
+        width: 12mm;
+        height: 12mm;
+    }
+
+    .six-card .school-title h2 {
+        font-size: 11.5px;
+    }
+
+    .six-card .school-title p {
+        font-size: 8px;
+    }
+
+    .six-card .card-title {
+        font-size: 8.5px;
+        padding: .8mm 2.5mm;
+    }
+
+    .six-card .card-title .center {
+        font-size: 11.5px;
+    }
+
+    .six-card .student-info {
+        font-size: 8.7px;
+        padding: 1.4mm 2.5mm;
+        column-gap: 2mm;
+    }
+
+    .six-card .info-line {
+        grid-template-columns: 17mm 1fr;
+    }
+
+    .six-card .info-line b {
+        font-size: 9px;
+    }
+
+    .six-card .subject-wrap {
+        padding: 1.2mm 2.5mm 1.8mm;
+    }
+
+    .six-card .subject-table {
+        font-size: 8.5px;
+    }
+
+    .six-card .subject-table th,
+    .six-card .subject-table td {
+        padding: .8mm 1mm;
+    }
+
     @media print {
-        .pagebreak { page-break-before: always; } /* page-break-after works, as well */
+        html,
+        body {
+            width: 210mm;
+            min-height: 297mm;
+        }
+
+        .admit-page {
+            margin: 0;
+            box-shadow: none;
+        }
     }
-
-    *{padding: 0; margin:0;}
-    /*body{padding: 0; margin:0; font-family: arial; color: #000; font-size: 14px; line-height: normal;}*/
-    .tableone{}
-    .tableone td{padding:5px 10px}
-    table.denifittable  {border: 1px solid #999;border-collapse: collapse;}
-    .denifittable th {padding: 10px 10px; font-weight: normal;  border-collapse: collapse;border-right: 1px solid #999; border-bottom: 1px solid #999;}
-    .denifittable td {padding: 10px 10px; font-weight: bold;border-collapse: collapse;border-left: 1px solid #999;}
-
-    .mark-container{
-        width: 1000px;position: relative;z-index: 2; margin: 0 auto; padding: 20px 30px;}
-
-    .tcmybg {
-        background:top center;
-        background-size: 100% 100%;
-        position: absolute;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        z-index: 1;
-    }
-    .tablemain{position: relative;z-index: 2}
-
 </style>
-
 
 <?php
 if (!empty($student_details)) {
+    $card_index = 0;
     foreach ($student_details as $student_key => $student_value) {
-        ?>
-
-
-        <div class="mark-container">
-            
-           
-             <?php
-        if ($admitcard->background_img != "") {
-            ?> 
-            <img src="<?php echo base_url('uploads/admit_card/' . $admitcard->background_img); ?>" class="tcmybg" width="100%" height="100%" />
-            <?php
+        if ($card_index % $cards_per_page == 0) {
+            if ($card_index > 0) {
+                echo '</div>';
+            }
+            echo '<div class="admit-page ' . $layout_class . '">';
         }
+
+        $student_name = trim($student_value->firstname . ' ' . $student_value->lastname);
         ?>
-            <table cellpadding="0" cellspacing="0" width="100%" class="tablemain">
-                <?php
-                if ($admitcard->title != "" || $admitcard->heading != "" || $admitcard->left_logo != "") {
-                    ?>
-                    <tr>
-                        <td valign="top">
-                            <table cellpadding="0" cellspacing="0" width="100%">
-                                <tr>
-                                        <td valign="top" align="center" width="100">
-                                    <?php
-                                    if ($admitcard->left_logo != "") {
-                                        ?>
-                                            <img src="<?php echo base_url('uploads/admit_card/' . $admitcard->left_logo); ?>" width="100" height="100">
-                                        <?php
-                                    }
-                                    ?>
-</td>
-                                    <td valign="top">
-                                        <table cellpadding="0" cellspacing="0" width="100%">
-                                            <?php
-                                            if ($admitcard->heading != "") {
-                                                ?>
-                                                <tr>
-                                                    <td valign="top" style="font-size: 26px; font-weight: bold; text-align: center; text-transform: uppercase; padding-top: 10px;"><?php echo $admitcard->heading; ?></td>
-                                                </tr>
-                                                <?php
-                                            }
-                                            ?>
+        <div class="admit-card">
+            <div class="school-head">
+                <img class="school-logo" src="<?php echo $logo_url; ?>" alt="School Logo">
+                <div class="school-title">
+                    <h2><?php echo admit_card_text($school_name); ?></h2>
+                    <p>BEHIND WAIDHAN COURT DISTT. SINGRAULI (M.P.)-486886</p>
+                    <p>Contact No. : 7610313116</p>
+                </div>
+            </div>
 
-                                            <tr><td valign="top" height="5"></td></tr>
-                                            <?php
-                                            if ($admitcard->title != "") {
-                                                ?>
-                                                <tr>
-                                                    <td valign="top" style="font-size: 20px;text-align: center; text-transform: uppercase; text-decoration: underline;">
-                                                        <?php echo $admitcard->title; ?></td>
-                                                </tr>
-                                                <?php
-                                            }
-                                            ?>
+            <div class="card-title">
+                <div>Sc. No. <?php echo $student_value->admission_no; ?></div>
+                <div class="center">ADMIT CARD</div>
+                <div style="text-align:right;">Exam : <?php echo admit_card_text($exam_title); ?></div>
+            </div>
 
-                                        </table>
-                                    </td>
-                                        <td width="100" valign="top" align="center">
-                                    <?php
-                                    if ($admitcard->right_logo != "") {
-                                        ?>   
-                                            <img src="<?php echo base_url('uploads/admit_card/' . $admitcard->right_logo); ?>" width="100" height="100">
+            <div class="student-info">
+                <div class="info-line"><span>Name :</span><b><?php echo admit_card_text($student_name); ?></b></div>
+                <div class="info-line"><span>Exam Time :</span><b><?php echo !empty($exam_subjects[0]->time_from) ? $exam_subjects[0]->time_from : ''; ?></b></div>
+                <div class="info-line"><span>Father :</span><b><?php echo admit_card_text($student_value->father_name); ?></b></div>
+                <div class="info-line"><span>Stream :</span><b>Common</b></div>
+                <div class="info-line"><span>DOB :</span><b><?php echo !empty($student_value->dob) ? date($this->customlib->getSchoolDateFormat(), strtotime($student_value->dob)) : ''; ?></b></div>
+                <div class="info-line"><span>Section :</span><b><?php echo admit_card_text($student_value->section); ?></b></div>
+                <div class="info-line"><span>Roll No. :</span><b><?php echo $student_value->new_roll_no; ?></b></div>
+                <div class="info-line"><span>Class :</span><b><?php echo admit_card_text($student_value->class); ?></b></div>
+            </div>
 
-                                        <?php
-                                    }
-                                    ?>
-                                        </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-                    <?php
-                }
-                ?>
-                <?php
-                if ($admitcard->exam_name) {
-                    ?> 
-                    <tr>
-                        <td valign="top" style="text-align: center; text-transform: capitalize; text-decoration: underline; font-weight: bold; padding-top: 5px;"><?php echo $admitcard->exam_name; ?></td>
-                    </tr>
-                    <?php
-                }
-                ?>
-                <tr><td valign="top" height="10"></td></tr>
-
-                <tr>
-                    <td valign="top">
-                        <table cellpadding="0" cellspacing="0" width="100%" style="text-transform: uppercase;">
-                            <tr>
-                                <td valign="top">
-                                    <table cellpadding="0" cellspacing="0" width="100%" >
-
-                                        <tr>
-                                            <?php
-                                            if ($admitcard->is_roll_no) {
-                                                ?>
-                                                <td valign="top" width="25%" style="padding-bottom: 10px; font-size: 18px;"><?php echo $this->lang->line('roll_no') ?></td>
-                                                <td valign="top" width="30%" style="font-weight: bold;padding-bottom: 10px; font-size: 18px;"><?php echo $student_value->new_roll_no; ?></td>
-                                                <?php
-                                            }
-                                            ?>
-                                            <?php
-                                            if ($admitcard->is_admission_no) {
-                                                ?>
-                                                <td valign="top" width="20%" style="padding-bottom: 10px;font-size: 18px;"><?php echo $this->lang->line('admission_no') ?></td>
-                                                <td valign="top" width="25%" style="font-weight: bold;padding-bottom: 10px;font-size: 18px;"><?php echo $student_value->admission_no; ?></td>
-                                                <?php
-                                            }
-                                            ?>
-
-
-                                        </tr>
-                                        <?php
-                                        if ($admitcard->is_name) {
-                                            ?>
-                                            <tr>
-                                                <td valign="top" style="padding-bottom: 10px;font-size: 18px;"><?php echo $this->lang->line('candidates') . " " . $this->lang->line('name') ?></td>
-                                                <td valign="top" style="text-transform: uppercase; font-weight: bold;padding-bottom: 10px;font-size: 18px;"><?php echo $student_value->firstname . " " . $student_value->lastname; ?></td>
-                                                         <?php
-                            if ($admitcard->is_class || $admitcard->is_section) {
-
+            <div class="subject-wrap">
+                <table class="subject-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 12%;">SNo</th>
+                            <th>Subject Name</th>
+                            <th style="width: 30%;">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php
+                        if (!empty($exam_subjects)) {
+                            $subject_serial = 1;
+                            foreach ($exam_subjects as $subject_value) {
                                 ?>
-                              
-                                      <td valign="top" style="padding-bottom: 10px;font-size: 18px;"> <?php echo $this->lang->line('class'); ?></td>
-                                      <td valign="top" style="text-transform: uppercase; font-weight: bold;padding-bottom: 10px;font-size: 18px;">
-                                          
-                                            <?php
-                                            if ($admitcard->is_class && $admitcard->is_section) {
-
-                                              echo $student_value->class . " (" . $student_value->section . ")";
-                                            } elseif ($admitcard->is_class) {
-                                             echo $student_value->class;
-                                            } elseif ($admitcard->is_section) {
-                                                echo $student_value->section;
-                                            }
-                                            ?>
-                                      </td>
-
-                                       
-                               
+                                <tr>
+                                    <td><?php echo $subject_serial; ?></td>
+                                    <td class="subject-name"><?php echo admit_card_text($subject_value->subject_name); ?></td>
+                                    <td><?php echo date($this->customlib->getSchoolDateFormat(), strtotime($subject_value->date_from)); ?></td>
+                                </tr>
                                 <?php
+                                $subject_serial++;
                             }
-                            ?>
-                                            </tr>
-                                            <?php
-                                        }
-                                        ?>
-
-
-                                        <tr>
-                                            <?php
-                                            if ($admitcard->is_dob) {
-                                                ?>
-                                                <td valign="top" style="padding-bottom: 10px;font-size: 18px;"><?php echo $this->lang->line('d_o_b'); ?></td>
-                                                <td valign="top" style="text-transform: uppercase; font-weight: bold;padding-bottom: 10px;font-size: 18px;"><?php echo date($this->customlib->getSchoolDateFormat(), strtotime($student_value->dob)); ?></td>
-
-                                                <?php
-                                            }
-                                            ?>
-
-                                            <?php
-                                            if ($admitcard->is_gender) {
-                                                ?>
-                                                <td valign="top" style="padding-bottom: 10px;font-size: 18px;"><?php echo $this->lang->line('gender'); ?></td>
-                                                <td valign="top" style="text-transform: uppercase; font-weight: bold;padding-bottom: 10px;font-size: 18px;"><?php echo $student_value->gender; ?></td>
-                                                <?php
-                                            }
-                                            ?>
-
-                                        </tr>
-
-                                        <tr>
-                                            <?php
-                                            if ($admitcard->is_father_name) {
-                                                ?>
-                                                <td valign="top" style="padding-bottom: 10px;font-size: 18px;"><?php echo $this->lang->line('fathers') . " " . $this->lang->line('name') ?></td>
-                                                <td valign="top" style="text-transform: uppercase; font-weight: bold;padding-bottom: 10px;font-size: 18px;"><?php echo $student_value->father_name; ?></td>
-                                                <?php
-                                            }
-                                            ?>
-                                            <?php
-                                            if ($admitcard->is_mother_name) {
-                                                ?>
-                                                <td valign="top" style="padding-bottom: 10px;font-size: 18px;"><?php echo $this->lang->line('mothers') . " " . $this->lang->line('name'); ?></td>
-                                                <td valign="top" style="text-transform: uppercase; font-weight: bold;padding-bottom: 10px;font-size: 18px;"><?php echo $student_value->mother_name; ?></td>
-                                                <?php
-                                            }
-                                            ?>
-
-                                        </tr>
-                                        <?php
-                                        if ($admitcard->is_address) {
-                                            ?>
-                                            <tr>
-                                                <td valign="top" style="padding-bottom: 10px;font-size: 18px;"><?php echo $this->lang->line('address'); ?></td>
-                                                <td colspan="3" valign="top" style="text-transform: uppercase; font-weight: bold;padding-bottom: 10px;font-size: 18px;"><?php echo $student_value->current_address; ?></td>
-                                            </tr>
-                                            <?php
-                                        }
-                                        ?>
-                                        <?php
-                                        if ($admitcard->school_name != "") {
-                                            ?> 
-                                            <tr>
-                                                <td valign="top" style="padding-bottom: 10px;font-size: 18px;"><?php echo $this->lang->line('school_name') ?></td>
-                                                <td valign="top" colspan="3" style="text-transform: uppercase; font-weight: bold;padding-bottom: 10px;font-size: 18px;"><?php echo $admitcard->school_name; ?></td>
-                                            </tr>
-                                            <?php
-                                        }
-                                        ?>
-                                        <?php
-                                        if ($admitcard->exam_center != "") {
-                                            ?> 
-                                            <tr>
-                                                <td valign="top" style="padding-bottom: 10px;font-size: 18px;"><?php echo $this->lang->line('exam') . " " . $this->lang->line('center'); ?></td>
-                                                <td valign="top" colspan="3" style="text-transform: uppercase; font-weight: bold;padding-bottom: 10px;font-size: 18px;"><?php echo $admitcard->exam_center; ?></td>
-                                            </tr>
-                                            <?php
-                                        }
-                                        ?>
-                                    </table>
-                                </td>
-                                <?php
-                                if ($admitcard->is_photo) {
-                                    ?>
-                                    <td valign="top" width="25%" align="right">
-                                        <?php 
-                                        if($student_value->image!=''){
-                                        ?>
-                                        <img src="<?php echo base_url() . $student_value->image; ?>" width="100" height="130" style="border: 2px solid #fff;
-                                             outline: 1px solid #000000;font-size: 18px;">
-                                         <?php } ?>
-
-                                    </td>
-                                    <?php
-                                }
-                                ?>
-
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-
-                <tr><td valign="top" height="10"></td></tr>
-                <tr>
-                    <td valign="top">
-                        <table cellpadding="0" cellspacing="0" width="100%" class="denifittable">
-
-                            <tr>
-                                <th valign="top" style="text-align: center; text-transform: uppercase;font-size: 18px;"><?php echo $this->lang->line('theory_exam_date_time'); ?></th>
-                                <th valign="top" style="text-align: center; text-transform: uppercase;font-size: 18px;"><?php echo $this->lang->line('paper_code') ?></th>
-                                <th valign="top" style="text-align: center; text-transform: uppercase;font-size: 18px;"><?php echo $this->lang->line('subject'); ?></th>
-                                <th valign="top" style="text-align: center; text-transform: uppercase;font-size: 18px;"><?php echo $this->lang->line('obted_by_student') ?></th>
-                            </tr>
-                            <?php
-                            foreach ($exam_subjects as $subject_key => $subject_value) {
-                                ?>
-                                <tr>
-                                    <td valign="top" style="text-align: center;font-size: 18px;"><?php echo date($this->customlib->getSchoolDateFormat(), strtotime($subject_value->date_from)) . " " . $subject_value->time_from; ?></td>
-                                    <td style="text-align: center;text-transform: uppercase;font-size: 18px;"><?php echo $subject_value->subject_code; ?></td>
-                                    <td style="text-align: center;text-transform: uppercase;font-size: 18px;"><?php echo $subject_value->subject_name; ?></td>
-                                    <td style="text-align: center;text-transform: uppercase;font-size: 18px;"><?php echo $subject_value->subject_type; ?></td>
-                                </tr>
-                                <?php
-                            }
-                            ?>
-
-
-                        </table>
-                    </td>
-                </tr>
-                <tr><td valign="top" height="5"></td></tr>
-                <?php
-                if ($admitcard->content_footer != "") {
-                    ?>
-                    <tr>
-                        <td valign="top" style="padding-bottom: 15px; line-height: normal;"> <?php echo htmlspecialchars_decode($admitcard->content_footer); ?></td>
-                    </tr>
-                    <?php
-                }
-                ?>
-                <tr><td valign="top" height="20px"></td></tr>
-                <?php
-                if ($admitcard->sign != "") {
-                    ?> 
-                    <tr>
-                        <td align="right" valign="top">
-                            <table cellpadding="0" cellspacing="0" width="100%" style="text-align: center;">
-                                <tr>
-
-                                    <td valign="top">
-                                        <img src="<?php echo base_url('uploads/admit_card/' . $admitcard->sign); ?>" width="100" height="38"  />
-                                      
-                                    </td>
-
-
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-
-                    <?php
-                }
-                ?>
-
-
-
-            </table>
+                        }
+                        ?>
+                    </tbody>
+                </table>
+            </div>
         </div>
-        <div class="pagebreak"> </div>
         <?php
+        $card_index++;
+    }
+
+    if ($card_index > 0) {
+        echo '</div>';
     }
 }
 ?>

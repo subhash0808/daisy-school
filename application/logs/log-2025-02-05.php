@@ -1,0 +1,118 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
+
+ERROR - 2025-02-05 09:42:59 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2025-02-05 09:42:59 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2025-02-05 09:43:01 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2025-02-05 10:04:08 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 10:04:08 --> Could not find the language line "back"
+ERROR - 2025-02-05 04:34:09 --> Could not find the language line "your"
+ERROR - 2025-02-05 04:34:09 --> Could not find the language line "your"
+ERROR - 2025-02-05 04:34:09 --> Could not find the language line "your"
+ERROR - 2025-02-05 04:34:09 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:17 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2025-02-05 10:04:17 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2025-02-05 10:04:19 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2025-02-05 10:04:51 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 10:04:51 --> Could not find the language line "back"
+ERROR - 2025-02-05 10:34:29 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 10:34:29 --> Could not find the language line "back"
+ERROR - 2025-02-05 05:04:30 --> Could not find the language line "your"
+ERROR - 2025-02-05 05:04:30 --> Could not find the language line "your"
+ERROR - 2025-02-05 05:04:30 --> Could not find the language line "your"
+ERROR - 2025-02-05 05:04:30 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:35:59 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 10:35:59 --> Could not find the language line "back"
+ERROR - 2025-02-05 05:06:00 --> Could not find the language line "your"
+ERROR - 2025-02-05 05:06:00 --> Could not find the language line "your"
+ERROR - 2025-02-05 05:06:00 --> Could not find the language line "your"
+ERROR - 2025-02-05 05:06:00 --> Could not find the language line "your"
+ERROR - 2025-02-05 12:31:28 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2025-02-05 12:31:28 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2025-02-05 12:31:31 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2025-02-05 13:50:30 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2025-02-05 13:50:30 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2025-02-05 14:41:15 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2025-02-05 14:41:15 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2025-02-05 14:41:17 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 14:41:17 --> Could not find the language line "back"
+ERROR - 2025-02-05 14:41:18 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2025-02-05 14:41:28 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 14:41:28 --> Could not find the language line "back"
+ERROR - 2025-02-05 09:11:29 --> Could not find the language line "your"
+ERROR - 2025-02-05 09:11:29 --> Could not find the language line "your"
+ERROR - 2025-02-05 09:11:29 --> Could not find the language line "your"
+ERROR - 2025-02-05 09:11:29 --> Could not find the language line "your"
+ERROR - 2025-02-05 15:13:56 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:13:56 --> Could not find the language line "back"
+ERROR - 2025-02-05 09:43:57 --> Could not find the language line "your"
+ERROR - 2025-02-05 09:43:57 --> Could not find the language line "your"
+ERROR - 2025-02-05 09:43:57 --> Could not find the language line "your"
+ERROR - 2025-02-05 09:43:57 --> Could not find the language line "your"
+ERROR - 2025-02-05 15:22:08 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:22:08 --> Could not find the language line "back"
+ERROR - 2025-02-05 15:22:16 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:22:16 --> Could not find the language line "back"
+ERROR - 2025-02-05 09:52:17 --> Could not find the language line "your"
+ERROR - 2025-02-05 09:52:17 --> Could not find the language line "your"
+ERROR - 2025-02-05 09:52:17 --> Could not find the language line "your"
+ERROR - 2025-02-05 09:52:17 --> Could not find the language line "your"
+ERROR - 2025-02-05 15:34:18 --> Could not find the language line "payment_mode"
+ERROR - 2025-02-05 15:34:19 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:34:19 --> Could not find the language line "back"
+ERROR - 2025-02-05 10:04:21 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:21 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:21 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:21 --> Could not find the language line "your"
+ERROR - 2025-02-05 15:34:26 --> Could not find the language line "payment_mode"
+ERROR - 2025-02-05 15:34:27 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:34:27 --> Could not find the language line "back"
+ERROR - 2025-02-05 10:04:29 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:29 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:29 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:29 --> Could not find the language line "your"
+ERROR - 2025-02-05 15:34:34 --> Could not find the language line "payment_mode"
+ERROR - 2025-02-05 15:34:35 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:34:35 --> Could not find the language line "back"
+ERROR - 2025-02-05 10:04:36 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:36 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:36 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:36 --> Could not find the language line "your"
+ERROR - 2025-02-05 15:34:42 --> Could not find the language line "payment_mode"
+ERROR - 2025-02-05 15:34:43 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:34:43 --> Could not find the language line "back"
+ERROR - 2025-02-05 10:04:45 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:45 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:45 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:45 --> Could not find the language line "your"
+ERROR - 2025-02-05 15:34:53 --> Could not find the language line "payment_mode"
+ERROR - 2025-02-05 15:34:54 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:34:54 --> Could not find the language line "back"
+ERROR - 2025-02-05 10:04:55 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:55 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:55 --> Could not find the language line "your"
+ERROR - 2025-02-05 10:04:55 --> Could not find the language line "your"
+ERROR - 2025-02-05 15:35:05 --> Could not find the language line "payment_mode"
+ERROR - 2025-02-05 15:35:06 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:35:06 --> Could not find the language line "back"
+ERROR - 2025-02-05 15:35:12 --> Could not find the language line "payment_mode"
+ERROR - 2025-02-05 15:35:13 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:35:13 --> Could not find the language line "back"
+ERROR - 2025-02-05 15:35:19 --> Could not find the language line "payment_mode"
+ERROR - 2025-02-05 15:35:20 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:35:20 --> Could not find the language line "back"
+ERROR - 2025-02-05 15:35:26 --> Could not find the language line "payment_mode"
+ERROR - 2025-02-05 15:35:27 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:35:27 --> Could not find the language line "back"
+ERROR - 2025-02-05 15:35:42 --> Could not find the language line "payment_mode"
+ERROR - 2025-02-05 15:35:44 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:35:44 --> Could not find the language line "back"
+ERROR - 2025-02-05 15:42:39 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:42:39 --> Could not find the language line "back"
+ERROR - 2025-02-05 15:42:54 --> Could not find the language line "student_fee"
+ERROR - 2025-02-05 15:42:54 --> Could not find the language line "back"
+ERROR - 2025-02-05 15:46:40 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2025-02-05 15:46:40 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2025-02-05 15:46:47 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2025-02-05 15:46:47 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2025-02-05 15:46:48 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2025-02-05 15:46:50 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269

@@ -42,6 +42,7 @@ class Payroll extends Admin_Controller {
         $data["alloted_leave"] = 0;
         $data["basic"] = 0;
         $data["payment_mode"] = $this->payment_mode;
+        $data["account_bank_ledgers"] = $this->getAccountBankLedgers();
         $user_type = $this->staff_model->getStaffRole();
         $data['classlist'] = $user_type;
         $data['monthlist'] = $this->customlib->getMonthDropdown();
@@ -105,6 +106,12 @@ class Payroll extends Admin_Controller {
 
         $data['monthAttendance'] = $this->monthAttendance($newdate, 3, $id);
         $data['monthLeaves'] = $this->monthLeaves($newdate, 3, $id);
+        $data['attendancePayroll'] = $this->getAttendancePayrollAdjustment(
+            $id,
+            $month,
+            $year,
+            isset($searchEmployee['basic_salary']) ? $searchEmployee['basic_salary'] : 0
+        );
 
         $data["attendanceType"] = $this->staffattendancemodel->getStaffAttendanceType();
 
@@ -118,19 +125,11 @@ class Payroll extends Admin_Controller {
     function monthAttendance($st_month, $no_of_months, $emp) {
         $record = array();
         for ($i = 1; $i <= $no_of_months; $i++) {
-
-            $r = array();
             $month = date('m', strtotime($st_month . " -$i month"));
             $year = date('Y', strtotime($st_month . " -$i month"));
-
-
-            foreach ($this->staff_attendance as $att_key => $att_value) {
-
-                $s = $this->payroll_model->count_attendance_obj($month, $year, $emp, $att_value);
-
-
-                $r[$att_key] = $s;
-            }
+            $normalized = $this->getNormalizedAttendanceCounts($emp, $month, $year);
+            $r = $normalized['counts'];
+            $r['approved_leave'] = $normalized['approved_leave'];
 
             $record['01-' . $month . '-' . $year] = $r;
         }
@@ -157,22 +156,124 @@ class Payroll extends Admin_Controller {
         return $record;
     }
 
+    private function getAttendancePayrollAdjustment($staff_id, $month, $year, $basic_salary) {
+        $month_value = trim((string) $month);
+        $timestamp = ctype_digit($month_value)
+            ? mktime(0, 0, 0, (int) $month_value, 1, (int) $year)
+            : strtotime('1 ' . $month_value . ' ' . $year);
+        $empty = array(
+            'salary_days' => 0,
+            'recorded_days' => 0,
+            'present' => 0,
+            'late' => 0,
+            'absent' => 0,
+            'half_day' => 0,
+            'holiday' => 0,
+            'approved_leave' => 0,
+            'unpaid_days' => 0,
+            'daily_rate' => 0,
+            'deduction' => 0,
+        );
+
+        if ($timestamp === false || (int) $staff_id <= 0 || (int) $year <= 0) {
+            return $empty;
+        }
+
+        $month_number = date('m', $timestamp);
+        $year_number = date('Y', $timestamp);
+        $normalized = $this->getNormalizedAttendanceCounts($staff_id, $month_number, $year_number);
+        $counts = $normalized['counts'];
+        $approved_leave = $normalized['approved_leave'];
+        $salary_days = (int) date('t', $timestamp);
+        $recorded_days = array_sum($counts) + $approved_leave;
+        $unpaid_days = (float) $counts['absent'] + ((float) $counts['half_day'] / 2);
+        $basic_salary = max(0, (float) $basic_salary);
+        $daily_rate = $salary_days > 0 ? $basic_salary / $salary_days : 0;
+
+        // Do not assume missing attendance is absence. Only explicitly marked
+        // absent and half-day records produce an automatic deduction.
+        $deduction = $recorded_days > 0 ? round($daily_rate * $unpaid_days, 2) : 0;
+
+        return array(
+            'salary_days' => $salary_days,
+            'recorded_days' => $recorded_days,
+            'present' => isset($counts['present']) ? $counts['present'] : 0,
+            'late' => isset($counts['late']) ? $counts['late'] : 0,
+            'absent' => isset($counts['absent']) ? $counts['absent'] : 0,
+            'half_day' => isset($counts['half_day']) ? $counts['half_day'] : 0,
+            'holiday' => isset($counts['holiday']) ? $counts['holiday'] : 0,
+            'approved_leave' => $approved_leave,
+            'unpaid_days' => $unpaid_days,
+            'daily_rate' => round($daily_rate, 2),
+            'deduction' => $deduction,
+        );
+    }
+
+    private function getNormalizedAttendanceCounts($staff_id, $month, $year) {
+        $counts = array();
+        foreach ($this->staff_attendance as $key => $attendance_type_id) {
+            $counts[$key] = (float) $this->payroll_model->count_attendance_obj(
+                $month,
+                $year,
+                $staff_id,
+                $attendance_type_id
+            );
+        }
+
+        $approved_dates = $this->staff_model->get_approved_leave_dates($month, $year, $staff_id);
+        $attendance_by_date = array();
+        foreach ($this->payroll_model->get_attendance_by_month($month, $year, $staff_id) as $attendance) {
+            $attendance_by_date[$attendance['date']] = (int) $attendance['staff_attendance_type_id'];
+        }
+
+        foreach ($approved_dates as $date => $leave_value) {
+            if (!isset($attendance_by_date[$date])) {
+                continue;
+            }
+
+            $attendance_key = array_search($attendance_by_date[$date], $this->staff_attendance, true);
+            if ($attendance_key !== false && isset($counts[$attendance_key])) {
+                $counts[$attendance_key] = max(0, $counts[$attendance_key] - (float) $leave_value);
+            }
+        }
+
+        return array(
+            'counts' => $counts,
+            'approved_leave' => array_sum($approved_dates),
+        );
+    }
+
+    private function sumPayrollAmounts($amounts) {
+        $total = 0;
+        foreach ((array) $amounts as $amount) {
+            if (is_numeric($amount)) {
+                $total += max(0, (float) $amount);
+            }
+        }
+
+        return round($total, 2);
+    }
+
     function payslip() {
         if (!$this->rbac->hasPrivilege('staff_payroll', 'can_add')) {
             access_denied();
         }
-       // print_r($_POST);die;
-        $basic = $this->input->post("basic");
-        $total_allowance = $this->input->post("total_allowance");
-        $total_deduction = $this->input->post("total_deduction");
-        $net_salary = $this->input->post("net_salary");
+        $basic = max(0, (float) $this->input->post("basic"));
         $status = $this->input->post("status");
-        $staff_id = $this->input->post("staff_id");
+        $staff_id = (int) $this->input->post("staff_id");
         $month = $this->input->post("month");
-        $name = $this->input->post("name");
         $year = $this->input->post("year");
-        $tax = $this->input->post("tax");
-        $leave_deduction = $this->input->post("leave_deduction");
+        $tax = max(0, (float) $this->input->post("tax"));
+        $allowance_type = (array) $this->input->post("allowance_type");
+        $deduction_type = (array) $this->input->post("deduction_type");
+        $allowance_amount = (array) $this->input->post("allowance_amount");
+        $deduction_amount = (array) $this->input->post("deduction_amount");
+        $attendance_payroll = $this->getAttendancePayrollAdjustment($staff_id, $month, $year, $basic);
+        $total_allowance = $this->sumPayrollAmounts($allowance_amount);
+        $manual_deduction = $this->sumPayrollAmounts($deduction_amount);
+        $leave_deduction = $attendance_payroll['deduction'];
+        $total_deduction = round($manual_deduction + $leave_deduction, 2);
+        $net_salary = round($basic + $total_allowance - $total_deduction - $tax, 2);
         $this->form_validation->set_rules('net_salary', 'Net Salary', 'trim|required|xss_clean');
         if ($this->form_validation->run() == FALSE) {
 
@@ -189,7 +290,7 @@ class Payroll extends Admin_Controller {
                 'month' => $month,
                 'year' => $year,
                 'tax' => $tax,
-                'leave_deduction' => '0'
+                'leave_deduction' => $leave_deduction
             );
 
             $checkForUpdate = $this->payroll_model->checkPayslip($month, $year, $staff_id);
@@ -200,19 +301,20 @@ class Payroll extends Admin_Controller {
 
                 $payslipid = $insert_id;
                 
-                $allowance_type = $this->input->post("allowance_type");
-                $deduction_type = $this->input->post("deduction_type");
-
-                $allowance_amount = $this->input->post("allowance_amount");
-                $deduction_amount = $this->input->post("deduction_amount");
                 if (!empty($allowance_type)) {
 
                     $i = 0;
                     foreach ($allowance_type as $key => $all) {
+                        $amount = isset($allowance_amount[$i]) ? max(0, (float) $allowance_amount[$i]) : 0;
+                        $label = trim((string) $allowance_type[$i]);
+                        if ($amount <= 0) {
+                            $i++;
+                            continue;
+                        }
 
                         $all_data = array('payslip_id' => $payslipid,
-                            'allowance_type' => $allowance_type[$i],
-                            'amount' => $allowance_amount[$i],
+                            'allowance_type' => $label !== '' ? $label : 'Additional Earning',
+                            'amount' => $amount,
                             'staff_id' => $staff_id,
                             'cal_type' => "positive",
                         );
@@ -226,10 +328,16 @@ class Payroll extends Admin_Controller {
                 if (!empty($deduction_type)) {
                     $j = 0;
                     foreach ($deduction_type as $key => $type) {
+                        $amount = isset($deduction_amount[$j]) ? max(0, (float) $deduction_amount[$j]) : 0;
+                        $label = trim((string) $deduction_type[$j]);
+                        if ($amount <= 0) {
+                            $j++;
+                            continue;
+                        }
 
                         $type_data = array('payslip_id' => $payslipid,
-                            'allowance_type' => $deduction_type[$j],
-                            'amount' => $deduction_amount[$j],
+                            'allowance_type' => $label !== '' ? $label : 'Manual Deduction',
+                            'amount' => $amount,
                             'staff_id' => $staff_id,
                             'cal_type' => "negative",
                         );
@@ -238,6 +346,16 @@ class Payroll extends Admin_Controller {
 
                         $j++;
                     }
+                }
+
+                if ($leave_deduction > 0) {
+                    $this->payroll_model->add_allowance(array(
+                        'payslip_id' => $payslipid,
+                        'allowance_type' => 'Attendance Deduction (' . number_format($attendance_payroll['unpaid_days'], 2) . ' unpaid day(s))',
+                        'amount' => $leave_deduction,
+                        'staff_id' => $staff_id,
+                        'cal_type' => 'negative',
+                    ));
                 }
 
                 redirect('admin/payroll');
@@ -269,6 +387,7 @@ class Payroll extends Admin_Controller {
         $data["payroll_status"] = $this->payroll_status;
         $data["resultlist"] = $searchEmployee;
         $data["payment_mode"] = $this->payment_mode;
+        $data["account_bank_ledgers"] = $this->getAccountBankLedgers();
 
         $this->load->view("layout/header", $data);
         $this->load->view("admin/payroll/stafflist", $data);
@@ -305,6 +424,7 @@ class Payroll extends Admin_Controller {
         $remark = $this->input->post("remarks");
         $status = 'paid';
         $payslipid = $this->input->post("paymentid");
+        $account_bank_ledger_id = (int) $this->input->post("account_bank_ledger_id");
         $this->form_validation->set_rules('payment_mode', $this->lang->line('payment_mode'), 'trim|required|xss_clean');
         if ($this->form_validation->run() == FALSE) {
 
@@ -312,12 +432,24 @@ class Payroll extends Admin_Controller {
                 'payment_mode' => form_error('payment_mode'),
             );
             $array = array('status' => 'fail', 'error' => $msg, 'message' => '');
+        } elseif (!$this->isCashPaymentMode($payment_mode) && !$this->isValidAccountBankLedger($account_bank_ledger_id)) {
+            $array = array(
+                'status'  => 'fail',
+                'error'   => array('account_bank_ledger_id' => 'Please select school bank account for cheque/online salary payment.'),
+                'message' => '',
+            );
         } else {
 
             $data = array('payment_mode' => $payment_mode, 'payment_date' => $payment_date, 'remark' => $remark, 'status' => $status);
+            if ($this->isCashPaymentMode($payment_mode)) {
+                $data['account_bank_ledger_id'] = null;
+            } else {
+                $data['account_bank_ledger_id'] = $account_bank_ledger_id;
+            }
 
 
             $this->payroll_model->paymentSuccess($data, $payslipid);
+            $this->postAccountingSalaryPayment($payslipid);
             $array = array('status' => 'success', 'error' => '', 'message' => $this->lang->line('success_message'));
         }
         echo json_encode($array);
@@ -369,6 +501,56 @@ class Payroll extends Admin_Controller {
         $this->load->view("admin/payroll/payslippdf", $data);
     }
 
+    private function getAccountBankLedgers() {
+        if (!$this->db->table_exists('account_ledgers')) {
+            return array();
+        }
+
+        $this->load->model('accounting_model');
+        if (!$this->accounting_model->isInstalled()) {
+            return array();
+        }
+
+        return $this->accounting_model->getLedgers(array('ledger_type' => 'bank'));
+    }
+
+    private function isValidAccountBankLedger($ledger_id) {
+        $ledger_id = (int) $ledger_id;
+        if ($ledger_id <= 0) {
+            return false;
+        }
+
+        foreach ($this->getAccountBankLedgers() as $ledger) {
+            if ((int) $ledger['id'] === $ledger_id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isCashPaymentMode($payment_mode) {
+        return strtolower(trim((string) $payment_mode)) === 'cash';
+    }
+
+    private function postAccountingSalaryPayment($payslipid) {
+        if (!$this->db->table_exists('account_vouchers')) {
+            return false;
+        }
+
+        $this->load->model('accounting_model');
+        return $this->accounting_model->postSalaryPaymentVoucher($payslipid);
+    }
+
+    private function deleteAccountingSalaryPayment($payslipid) {
+        if (!$this->db->table_exists('account_vouchers')) {
+            return false;
+        }
+
+        $this->load->model('accounting_model');
+        return $this->accounting_model->deleteSalaryPaymentVoucher($payslipid);
+    }
+
     function payrollreport() {
         if (!$this->rbac->hasPrivilege('payroll_report', 'can_view')) {
             access_denied();
@@ -414,6 +596,7 @@ class Payroll extends Admin_Controller {
         }
         if (!empty($payslipid)) {
 
+            $this->deleteAccountingSalaryPayment($payslipid);
             $this->payroll_model->deletePayslip($payslipid);
         }
         //redirect("admin/payroll");
@@ -428,6 +611,7 @@ class Payroll extends Admin_Controller {
         }
         if (!empty($payslipid)) {
 
+            $this->deleteAccountingSalaryPayment($payslipid);
             $this->payroll_model->revertPayslipStatus($payslipid);
         }
         redirect('admin/payroll/search/' . $month . "/" . $year . "/" . $role);

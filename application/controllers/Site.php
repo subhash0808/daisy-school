@@ -17,6 +17,7 @@ class Site extends Public_Controller {
         $this->load->library('Enc_lib');
         $this->load->library('customlib');
         $this->load->library('mailer');
+        $this->load->library('login_limiter');
         $this->load->config('ci-blog');
         $this->mailer;
     }
@@ -64,17 +65,27 @@ $app_name=$app_name[0]['name'];
                 'email' => $this->input->post('username'),
                 'password' => $this->input->post('password')
             );
+
+            if (!$this->login_limiter->canAttempt($login_post['email'])) {
+                log_message('error', 'SECURITY login_throttled ip=' . $this->input->ip_address() . ' user=' . hash('sha256', strtolower($login_post['email'])));
+                $data['error_message'] = 'Too many failed login attempts. Please try again after 15 minutes.';
+                $this->load->view('admin/login', $data);
+                return;
+            }
+
             $setting_result = $this->setting_model->get();
             $result = $this->staff_model->checkLogin($login_post);
 
-            if (!empty($result->language_id)) {
-                $lang_array = array('lang_id' => $result->language_id, 'language' => $result->language);
-            } else {
-                $lang_array = array('lang_id' => $setting_result[0]['lang_id'], 'language' => $setting_result[0]['language']);
-            }
-           
             if ($result) {
+                if (!empty($result->language_id)) {
+                    $lang_array = array('lang_id' => $result->language_id, 'language' => $result->language);
+                } else {
+                    $lang_array = array('lang_id' => $setting_result[0]['lang_id'], 'language' => $setting_result[0]['language']);
+                }
+
                 if ($result->is_active) {
+                    $this->login_limiter->clear($login_post['email']);
+                    $this->session->sess_regenerate(true);
                     if ($result->surname != "") {
                         $logusername = $result->name . " " . $result->surname;
                     } else {
@@ -108,12 +119,15 @@ $app_name=$app_name[0]['name'];
                     else
                         redirect('admin/admin/dashboard');
                 }else {
+                    $this->login_limiter->recordFailure($login_post['email']);
                     $data['name'] = $app_name;
                     $data['error_message'] = $this->lang->line('your_account_is_disabled_please_contact_to_administrator');
 
                     $this->load->view('admin/login', $data);
                 }
             } else {
+                $this->login_limiter->recordFailure($login_post['email']);
+                log_message('error', 'SECURITY login_failed ip=' . $this->input->ip_address() . ' user=' . hash('sha256', strtolower($login_post['email'])));
                 $data['name'] = $app_name;
                 $data['error_message'] = $this->lang->line('invalid_username_or_password');
                 $this->load->view('admin/login', $data);

@@ -22,7 +22,7 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                         <div class="row">
                             <form role="form" action="<?php echo site_url('admin/Generateidcard/search') ?>" method="post" class="">
                                 <?php echo $this->customlib->getCSRF(); ?>
-                                <div class="col-sm-4">
+                                <div class="col-sm-2">
                                     <div class="form-group"> 
                                         <label><?php echo $this->lang->line('class'); ?></label><small class="req"> *</small>
                                         <select autofocus="" id="class_id" name="class_id" class="form-control" >
@@ -38,7 +38,7 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                         <span class="text-danger"><?php echo form_error('class_id'); ?></span>
                                     </div>  
                                 </div>
-                                <div class="col-sm-4">
+                                <div class="col-sm-2">
                                     <div class="form-group">
                                         <label><?php echo $this->lang->line('section'); ?></label>
                                         <select  id="section_id" name="section_id" class="form-control" >
@@ -48,9 +48,9 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                     </div>   
                                 </div>
 
-                                <div class="col-sm-4">
+                                <div class="col-sm-3">
                                     <div class="form-group">
-                                        <label><?php echo $this->lang->line('icard'); ?></label><small class="req"> *</small>
+                                        <label><?php echo $this->lang->line('icard'); ?></label>
                                         <select  id="id_card" name="id_card" class="form-control" >
                                             <option value=""><?php echo $this->lang->line('select'); ?></option>
                                             <?php
@@ -65,6 +65,26 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                         </select>
                                         <span class="text-danger"><?php echo form_error('id_card'); ?></span>
                                     </div>   
+                                </div>
+                                <div class="col-sm-2">
+                                    <div class="form-group">
+                                        <label>Card Layout</label><small class="req"> *</small>
+                                        <select id="orientation" name="orientation" class="form-control">
+                                            <option value="landscape" <?php echo set_select('orientation', 'landscape', (!isset($orientation) || $orientation == 'landscape')); ?>>Landscape</option>
+                                            <option value="portrait" <?php echo set_select('orientation', 'portrait', (isset($orientation) && $orientation == 'portrait')); ?>>Portrait</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-sm-3">
+                                    <div class="form-group">
+                                        <label>Design</label><small class="req"> *</small>
+                                        <select id="card_design" name="card_design" class="form-control">
+                                            <option value="design-1" <?php echo set_select('card_design', 'design-1', (!isset($card_design) || $card_design == 'design-1')); ?>>Design 1 - Teal Orange</option>
+                                            <option value="design-2" <?php echo set_select('card_design', 'design-2', (isset($card_design) && $card_design == 'design-2')); ?>>Design 2 - Green Gold</option>
+                                            <option value="design-3" <?php echo set_select('card_design', 'design-3', (isset($card_design) && $card_design == 'design-3')); ?>>Design 3 - Blue Wave</option>
+                                            <option value="design-4" <?php echo set_select('card_design', 'design-4', (isset($card_design) && $card_design == 'design-4')); ?>>Design 4 - Mint Modern</option>
+                                        </select>
+                                    </div>
                                 </div>
 
                                 <div class="col-sm-12">
@@ -123,8 +143,7 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                                     ?>
                                                     <tr>
                                                         <td class="text-center"><input type="checkbox" class="checkbox center-block" data-student_id="<?php echo $student['id'] ?>"  name="check" id="check" value="<?php echo $student['id'] ?>">
-                                                            <input type="hidden" name="class_id" id="class_id" value="<?php echo $student['class_id'] ?>">
-                                                            <input type="hidden" name="id_card_id" id="id_card_id" value="<?php echo $idcardResult[0]->id ?>">
+                                                            <input type="hidden" name="student_class_id" class="student_class_id" value="<?php echo $student['class_id'] ?>">
                                                         </td>
 														<?php if (!$adm_auto_insert) {  ?>
                                                         <td><?php echo $student['admission_no']; ?></td>
@@ -244,8 +263,10 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
     $(document).ready(function () {
         $(document).on('click', '.printSelected', function () {
             var array_to_print = [];
-            var classId = $("#class_id").val();
-            var idCard = $("#id_card_id").val();
+            var classId = $("input.student_class_id:first").val() || $("#class_id").val();
+            var idCard = $("#id_card").val();
+            var orientation = $("#orientation").val();
+            var cardDesign = $("#card_design").val();
             $.each($("input[name='check']:checked"), function () {
                 var studentId = $(this).data('student_id');
                 item = {}
@@ -259,7 +280,7 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                     url: '<?php echo site_url("admin/Generateidcard/generatemultiple") ?>',
                     type: 'post',
                     dataType: "html",
-                    data: {'data': JSON.stringify(array_to_print), 'class_id': classId, 'id_card': idCard, },
+                    data: {'data': JSON.stringify(array_to_print), 'class_id': classId, 'id_card': idCard, 'orientation': orientation, 'card_design': cardDesign},
                     success: function (response) {
 
                         Popup(response);

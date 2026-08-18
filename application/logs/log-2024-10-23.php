@@ -1,0 +1,35 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
+
+ERROR - 2024-10-23 09:12:26 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2024-10-23 09:12:26 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2024-10-23 09:12:28 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2024-10-23 10:40:30 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2024-10-23 10:40:30 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2024-10-23 10:40:32 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2024-10-23 11:08:49 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2024-10-23 11:08:49 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2024-10-23 11:08:50 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2024-10-23 11:54:21 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2024-10-23 11:54:21 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2024-10-23 11:54:23 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2024-10-23 14:16:50 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2024-10-23 14:16:50 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2024-10-23 14:16:51 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2024-10-23 15:18:57 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2024-10-23 15:18:57 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2024-10-23 15:18:59 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2024-10-23 15:21:39 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2024-10-23 15:21:39 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2024-10-23 15:21:41 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2024-10-23 15:26:57 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2024-10-23 15:26:57 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2024-10-23 15:26:59 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2024-10-23 15:27:03 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2024-10-23 15:27:03 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2024-10-23 15:27:05 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2024-10-23 15:49:54 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2024-10-23 15:49:54 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2024-10-23 15:49:55 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269
+ERROR - 2024-10-23 15:50:07 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 865
+ERROR - 2024-10-23 15:50:07 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/views/admin/dashboard.php 866
+ERROR - 2024-10-23 15:50:08 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/narbadaeducationvalleyschoolbareli.com/erp/application/controllers/admin/Calendar.php 269

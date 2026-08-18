@@ -287,7 +287,7 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                                             <td class="text text-left">
 
 
-                                                                <a href="#" data-toggle="popover" class="detail_popover" > <?php echo $fee_value->student_fees_deposite_id . "/" . $fee_deposits_value->inv_no; ?></a>
+                                                                <a href="#" data-toggle="popover" class="detail_popover" > <?php echo !empty($fee_deposits_value->receipt_number) ? $fee_deposits_value->receipt_number : ($fee_value->student_fees_deposite_id . "/" . $fee_deposits_value->inv_no); ?></a>
                                                                 <div class="fee_detail_popover" style="display: none">
                                                                     <?php
                                                                     if ($fee_deposits_value->description == "") {

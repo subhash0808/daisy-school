@@ -258,68 +258,7 @@ foreach ($sessionlist as $session) {
                 <h4 class="modal-title subjectmodal_header"></h4>
             </div>
             <div class="modal-body">
-                <form role="form" id="searchStudentForm" action="<?php echo site_url('admin/examgroup/subjectstudent') ?>" method="post" class="mb10">
-
-                    <input type="hidden" name="subject_id" value="0" class="subject_id">
-                    <div class="row">
-                        <div class="col-sm-4">
-                            <div class="form-group">
-                                <label><?php echo $this->lang->line('class'); ?></label>
-                                <select autofocus="" id="class_id" name="class_id" class="form-control" >
-                                    <option value=""><?php echo $this->lang->line('select'); ?></option>
-                                    <?php
-foreach ($classlist as $class) {
-    ?>
-                                        <option value="<?php echo $class['id'] ?>" <?php
-if (set_value('class_id') == $class['id']) {
-        echo "selected=selected";
-    }
-    ?>><?php echo $class['class'] ?></option>
-                                                <?php
-}
-?>
-                                </select>
-                                <span class="text-danger"><?php echo form_error('class_id'); ?></span>
-                            </div><!--./form-group-->
-                        </div>
-
-                        <div class="col-sm-4">
-                            <div class="form-group">
-                                <div class="form-group">
-                                    <label for="exampleInputEmail1"><?php echo $this->lang->line('section'); ?><small class="req"> *</small></label>
-                                    <select  id="section_id" name="section_id" class="form-control" >
-                                        <option value=""><?php echo $this->lang->line('select'); ?></option>
-                                    </select>
-                                    <span class="text-danger"><?php echo form_error('section_id'); ?></span>
-                                </div>
-                            </div><!--./form-group-->
-                        </div>
-
-                        <div class="col-sm-4">
-                            <div class="form-group">
-                                <label><?php echo $this->lang->line('session'); ?></label>
-                                <select  id="session_id" name="session_id" class="form-control" >
-                                    <option value=""><?php echo $this->lang->line('select'); ?></option>
-                                    <?php
-foreach ($sessionlist as $session) {
-    ?>
-                                        <option value="<?php echo $session['id'] ?>" <?php echo set_select('session_id', 'session_id', (($current_session == $session['id']) ? true : false)); ?>><?php echo $session['session'] ?></option>
-                                        <?php
-}
-?>
-                                </select>
-                            </div><!--./form-group-->
-                        </div>
-
-
-
-                        <div class="col-sm-12">
-                            <div class="form-group">
-                                <button type="submit" name="search" value="search_filter" class="btn btn-primary pull-right btn-sm checkbox-toggle"><i class="fa fa-search"></i> <?php echo $this->lang->line('search'); ?></button>
-                            </div>
-                        </div>
-                    </div>
-                </form>
+                <div class="mark-entry-context alert alert-info mb10"></div>
                 <div class="examheight100 relative">
                     <div id="examfade"></div>
                     <div id="exammodal">
@@ -464,9 +403,58 @@ if (set_value('class_id') == $class['id']) {
 
     var batch_subjects = "";
     var x = 1;
+    var examSubjectBaseUrl = '<?php echo base_url(); ?>';
     var date_format = '<?php echo $result = strtr($this->customlib->getSchoolDateFormat(), ['d' => 'dd', 'm' => 'mm', 'Y' => 'yyyy']) ?>';
 
     var date_format_time = '<?php echo $result = strtr($this->customlib->getSchoolDateFormat(), ['d' => 'DD', 'm' => 'MM', 'Y' => 'YYYY']) ?>';
+    function initExamSubjectDatePickers() {
+        var tmp_row = $('#item_table');
+        $('.datepicker_init', tmp_row).datetimepicker({
+            format: date_format_time,
+            showTodayButton: true,
+            ignoreReadonly: true
+        });
+
+        $('.datepicker_init_time', tmp_row).datetimepicker({
+            format: 'HH:mm:ss',
+            showTodayButton: true,
+            ignoreReadonly: true
+        });
+    }
+
+    function reloadExamSubjectModal(exam_id, class_batch_id, class_id, section_id) {
+        $.ajax({
+            type: "POST",
+            url: examSubjectBaseUrl + "admin/examgroup/getexamSubjects",
+            data: {
+                'exam_group_id': $('#examgroup_id').val(),
+                'class_batch_id': class_batch_id || '',
+                'exam_id': exam_id,
+                'class_id': class_id || '',
+                'section_id': section_id || ''
+            },
+            dataType: "json",
+            beforeSend: function () {
+                $('.subject-body').addClass('dropdownloading');
+            },
+            success: function (data) {
+                $('.subject-body').html("").html(data.subject_page);
+                initExamSubjectDatePickers();
+                batch_subjects = data.batch_subject_dropdown;
+                x = data.exam_subjects_count > 0 ? data.exam_subjects_count + 1 : 1;
+                if (typeof window.initExamSubjectClassSection === 'function') {
+                    window.initExamSubjectClassSection(data.selected_class_id, data.selected_section_id);
+                }
+            },
+            error: function () {
+                $('.subject-body').html('<div class="alert alert-danger">Unable to load subjects. Please try again.</div>');
+            },
+            complete: function () {
+                $('.subject-body').removeClass('dropdownloading');
+            }
+        });
+    }
+
     $(document).ready(function () {
         $('#examconnectModal,#subjectmarkModal,#allotStudentModal').modal({
             backdrop: 'static',
@@ -557,50 +545,67 @@ if (set_value('class_id') == $class['id']) {
             var class_batch_id = $(this).data('class_batch_id');
             var exam_id = $(this).data('exam_id');
             var exam_group_id = $('#examgroup_id').val();
+            window.currentSubjectModalExamId = exam_id;
+            window.currentSubjectModalClassBatchId = class_batch_id;
 
             $('#addSubject').modal({
                 backdrop: 'static',
                 keyboard: false
             });
-            $.ajax({
-                type: "POST",
-                url: base_url + "admin/examgroup/getexamSubjects",
-                data: {'exam_group_id': exam_group_id, 'class_batch_id': class_batch_id, 'exam_id': exam_id},
-                dataType: "json",
-                beforeSend: function () {
-                    $('.subject-body').html();
-                },
-                success: function (data) {
-                    var s = data.subject_page;
-                    $('.subject-body').html("").html(s);
-
-
-                    var tmp_row = $('#item_table');
-
-                    $('.datepicker_init', tmp_row).datetimepicker({
-                        format: date_format_time,
-                        showTodayButton: true,
-                        ignoreReadonly: true
-                    });
-
-                    $('.datepicker_init_time', tmp_row).datetimepicker({
-                        format: 'HH:mm:ss',
-                        showTodayButton: true,
-                        ignoreReadonly: true
-                    });
-
-                    batch_subjects = data.batch_subject_dropdown;
-                    if (data.exam_subjects_count > 0) {
-                        x = data.exam_subjects_count + 1;
-                    }
-
-                },
-                complete: function () {
-
-                }
-            });
+            reloadExamSubjectModal(exam_id, class_batch_id, '', '');
 
         });
+
+        $(document).on('change', '#exam_subject_class_id', function () {
+            initExamSubjectClassSection($(this).val(), '');
+        });
+
+        $(document).on('click', '#loadExamClassSubjects', function (e) {
+            e.preventDefault();
+            var exam_id = $(this).data('exam_id');
+            var class_id = $('#exam_subject_class_id').val();
+            var section_id = $('#exam_subject_section_id').val();
+
+            if (class_id === '' || section_id === '') {
+                alert('Please select class and section.');
+                return;
+            }
+
+            reloadExamSubjectModal(exam_id, window.currentSubjectModalClassBatchId, class_id, section_id);
+        });
+
+        function initExamSubjectClassSection(class_id, selected_section_id) {
+            var $class = $('#exam_subject_class_id');
+            var $section = $('#exam_subject_section_id');
+            if (class_id !== undefined && class_id !== null && class_id !== '') {
+                $class.val(class_id);
+            }
+            class_id = $class.val();
+            if (selected_section_id === undefined || selected_section_id === null) {
+                selected_section_id = $section.data('selected') || '';
+            }
+
+            $section.html('<option value=""><?php echo $this->lang->line('select'); ?></option>');
+            if (class_id === '') {
+                return;
+            }
+
+            $.ajax({
+                type: "GET",
+                url: base_url + "sections/getByClass",
+                data: {'class_id': class_id},
+                dataType: "json",
+                success: function (data) {
+                    var section_options = '<option value=""><?php echo $this->lang->line('select'); ?></option>';
+                    $.each(data, function (i, obj) {
+                        var sel = selected_section_id == obj.section_id ? ' selected' : '';
+                        section_options += '<option value="' + obj.section_id + '"' + sel + '>' + obj.section + '</option>';
+                    });
+                    $section.html(section_options);
+                }
+            });
+        }
+        window.initExamSubjectClassSection = initExamSubjectClassSection;
 
 
 
@@ -643,6 +648,40 @@ if (set_value('class_id') == $class['id']) {
         }
 
 
+
+        $(document).on('change', '#allotStudentForm #class_id', function () {
+            var class_id = $(this).val();
+            var $section = $('#allotStudentForm #section_id');
+            var section_options = '<option value=""><?php echo $this->lang->line('select'); ?></option>';
+
+            $section.html(section_options);
+
+            if (!class_id) {
+                return;
+            }
+
+            $.ajax({
+                type: "GET",
+                url: base_url + "sections/getByClass",
+                data: {'class_id': class_id},
+                dataType: "json",
+                beforeSend: function () {
+                    $section.addClass('dropdownloading').prop('disabled', true);
+                },
+                success: function (data) {
+                    $.each(data, function (i, obj) {
+                        section_options += '<option value="' + obj.section_id + '">' + obj.section + '</option>';
+                    });
+                    $section.html(section_options);
+                },
+                error: function () {
+                    errorMsg('Unable to load sections. Please try again.');
+                },
+                complete: function () {
+                    $section.removeClass('dropdownloading').prop('disabled', false);
+                }
+            });
+        });
 
         function getBatchByClassSection(section_id, batch_id) {
 
@@ -1021,9 +1060,12 @@ if (set_value('class_id') == $class['id']) {
                 $this.button('loading');
             },
             success: function (data) {
-
-                $('#subjectmarkModal .modal-body').html(data.subject_page);
-                $('#subjectmarkModal').modal('show');
+                if (data.status == 1) {
+                    $('#subjectmarkModal .modal-body').html(data.subject_page);
+                    $('#subjectmarkModal').modal('show');
+                } else {
+                    errorMsg(data.message || 'Unable to load exam subjects.');
+                }
                 $this.button('reset');
             },
             error: function (xhr) { // if error occured
@@ -1050,114 +1092,132 @@ if (set_value('class_id') == $class['id']) {
             backdrop: 'static',
             keyboard: false,
             show: false
-        })
-
+        });
     });
-    $('#subjectModal').on('shown.bs.modal', function (e) {
-        var subject_id = $(e.relatedTarget).data('subject_id');
-        var subject_name = $(e.relatedTarget).data('subject_name');
-        $('.subjectmodal_header').html("").html(subject_name);
-        $('.marksEntryForm').html("");
-        $('.subject_id').val("").val(subject_id);
-        $(e.currentTarget).find('input[name="subject_name"]').val(subject_name);
-    })
-
-
 
     $('#subjectModal').on('hidden.bs.modal', function () {
-        var current_session = $('#current_session_id').val();
-        $('.subjectmodal_header').html("");
-        $('.marksEntryForm').html("");
-        $('.subject_id').val("");
-        $("#searchStudentForm").find('input:text,select,textarea').val('');
-        $('#section_id').find('option').not(':first').remove();
-        $('#session_id').val(current_session);
-
-    });
-    $(document).on('change', '#class_id', function (e) {
-        $('#section_id').html("");
-        var class_id = $(this).val();
-        var selector = $(this).closest("div.modal-body").find('#section_id');
-
-        getSectionByClass(class_id, section_id, selector);
+        $('.subjectmodal_header').html('');
+        $('.mark-entry-context').html('');
+        $('.marksEntryForm').html('');
     });
 
+    $(document).on('change', '#marks_class_id', function () {
+        var classId = $(this).val();
+        var $section = $('#marks_section_id');
+        var options = '<option value=""><?php echo $this->lang->line('select'); ?></option>';
 
-    function getSectionByClass(class_id, section_id, selector) {
-
-        if (class_id != "") {
-            selector.html("");
-            var base_url = '<?php echo base_url() ?>';
-            var div_data = '<option value=""><?php echo $this->lang->line('select'); ?></option>';
-
-
-            $.ajax({
-                type: "GET",
-                url: base_url + "sections/getByClass",
-                data: {'class_id': class_id},
-                dataType: "json",
-                beforeSend: function () {
-                    selector.addClass('dropdownloading');
-                },
-                success: function (data) {
-                    $.each(data, function (i, obj)
-                    {
-                        var sel = "";
-                        if (section_id == obj.section_id) {
-                            sel = "selected";
-                        }
-                        div_data += "<option value=" + obj.section_id + " " + sel + ">" + obj.section + "</option>";
-                    });
-                    selector.append(div_data);
-                },
-                complete: function () {
-                    selector.removeClass('dropdownloading');
-                }
-            });
+        $section.html(options);
+        if (!classId) {
+            return;
         }
-    }
 
-
-    $("form#searchStudentForm").on('submit', (function (e) {
-
-        e.preventDefault(); // avoid to execute the actual submit of the form.
-        var form = $(this);
-        var $this = form.find("button[type=submit]:focus");
-        var url = form.attr('action');
         $.ajax({
-            url: url,
-            type: "POST",
-            data: new FormData(this),
+            type: 'GET',
+            url: baseurl + 'sections/getByClass',
+            data: {class_id: classId},
             dataType: 'json',
-            contentType: false,
-            cache: false,
-            processData: false,
             beforeSend: function () {
-                $this.button('loading');
-                    $('#examfade,#exammodal').css({'display': 'block'});
+                $section.addClass('dropdownloading');
             },
-            success: function (res)
-            {
-                $('.marksEntryForm').html(res.page);
-
-                $('.marksEntryForm').find('.dropify').dropify();
-
-    $('#examfade,#exammodal').css({'display': 'none'});
-            },
-            error: function (xhr) { // if error occured
-                alert("Error occured.please try again");
-                $this.button('reset');
-                    $('#examfade,#exammodal').css({'display': 'none'});
+            success: function (rows) {
+                $.each(rows, function (index, row) {
+                    options += '<option value="' + row.section_id + '">' + $('<div>').text(row.section).html() + '</option>';
+                });
+                $section.html(options);
             },
             complete: function () {
-                $this.button('reset');
-                    $('#examfade,#exammodal').css({'display': 'none'});
+                $section.removeClass('dropdownloading');
             }
-
         });
-    }
-    ));
+    });
 
+    $(document).on('submit', '#examMarksFilterForm', function (event) {
+        event.preventDefault();
+        var $form = $(this);
+        var $button = $form.find('button[type=submit]');
+
+        if (!$form.find('[name=class_id]').val() || !$form.find('[name=section_id]').val()) {
+            errorMsg('Please select class and section.');
+            return;
+        }
+
+        $.ajax({
+            type: 'POST',
+            url: baseurl + 'admin/examgroup/getSubjectByExam',
+            data: $form.serialize(),
+            dataType: 'json',
+            beforeSend: function () {
+                $button.button('loading');
+            },
+            success: function (data) {
+                if (data.status == 1) {
+                    $('#subjectmarkModal .modal-body').html(data.subject_page);
+                } else {
+                    errorMsg(data.message || 'Unable to load subjects.');
+                }
+            },
+            error: function () {
+                errorMsg('Unable to load subjects. Please try again.');
+            },
+            complete: function () {
+                $button.button('reset');
+            }
+        });
+    });
+
+    $(document).on('click', '.openMarksEntry', function () {
+        var $button = $(this);
+        var subjectName = $button.data('subject-name');
+        var className = $('#marks_class_id option:selected').text();
+        var sectionName = $('#marks_section_id option:selected').text();
+        var sessionName = $('.exam-marks-workspace .exam-context .context-value').last().text();
+
+        $('.subjectmodal_header').text(subjectName + ' - Marks Entry');
+        $('.mark-entry-context').html(
+            '<strong>Class:</strong> ' + $('<div>').text(className).html() +
+            ' &nbsp; <strong>Section:</strong> ' + $('<div>').text(sectionName).html() +
+            ' &nbsp; <strong>Session:</strong> ' + $('<div>').text(sessionName).html() +
+            ' &nbsp; <strong>Maximum:</strong> ' + $button.data('max-marks') +
+            ' &nbsp; <strong>Pass:</strong> ' + $button.data('min-marks')
+        );
+        $('.marksEntryForm').html('');
+        $('#subjectModal').modal('show');
+
+        $.ajax({
+            type: 'POST',
+            url: baseurl + 'admin/examgroup/subjectstudent',
+            data: {
+                subject_id: $button.data('subject-id'),
+                class_id: $button.data('class-id'),
+                section_id: $button.data('section-id'),
+                session_id: $button.data('session-id')
+            },
+            dataType: 'json',
+            beforeSend: function () {
+                $('#examfade,#exammodal').css({display: 'block'});
+                $button.button('loading');
+            },
+            success: function (res) {
+                if (res.status == 1) {
+                    $('.marksEntryForm').html(res.page);
+                    $('.marksEntryForm').find('.dropify').dropify();
+                } else {
+                    var message = '';
+                    $.each(res.error || {}, function (key, value) {
+                        message += value + ' ';
+                    });
+                    $('.marksEntryForm').html('<div class="alert alert-danger">' + message + '</div>');
+                }
+            },
+            error: function () {
+                $('.marksEntryForm').html('<div class="alert alert-danger">Unable to load students. Please try again.</div>');
+            },
+            complete: function () {
+                $('#examfade,#exammodal').css({display: 'none'});
+                $button.button('reset');
+            }
+        });
+    });
 
 </script>
 

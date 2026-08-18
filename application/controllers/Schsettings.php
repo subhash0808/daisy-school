@@ -181,15 +181,15 @@ class Schsettings extends Admin_Controller
     public function handle_upload()
     {
         if (isset($_FILES["file"]) && !empty($_FILES['file']['name'])) {
-            $allowedExts = array('jpg', 'jpeg', 'png');
+            $allowedExts = array('jpg', 'jpeg', 'png', 'gif');
             $temp        = explode(".", $_FILES["file"]["name"]);
-            $extension   = end($temp);
+            $extension   = strtolower(end($temp));
             if ($_FILES["file"]["error"] > 0) {
-                $error .= "Error opening the file<br />";
+                $this->form_validation->set_message('handle_upload', 'Error opening the file.');
+                return false;
             }
-            if ($_FILES["file"]["type"] != 'image/gif' &&
-                $_FILES["file"]["type"] != 'image/jpeg' &&
-                $_FILES["file"]["type"] != 'image/png') {
+            $allowedMimeTypes = array('image/gif', 'image/jpeg', 'image/jpg', 'image/pjpeg', 'image/png', 'image/x-png');
+            if (!in_array($_FILES["file"]["type"], $allowedMimeTypes)) {
                 $this->form_validation->set_message('handle_upload', $this->lang->line('file_type_not_allowed'));
                 return false;
             }
@@ -197,8 +197,8 @@ class Schsettings extends Admin_Controller
                 $this->form_validation->set_message('handle_upload', $this->lang->line('extension_not_allowed'));
                 return false;
             }
-            if ($_FILES["file"]["size"] > 102400) {
-                $this->form_validation->set_message('handle_upload', $this->lang->line('file_size_shoud_be_less_than'));
+            if ($_FILES["file"]["size"] > 2097152) {
+                $this->form_validation->set_message('handle_upload', 'Logo file size should be less than 2 MB.');
                 return false;
             }
             return true;

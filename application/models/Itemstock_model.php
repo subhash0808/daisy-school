@@ -95,7 +95,7 @@ class Itemstock_model extends MY_Model {
     }
 
     public function get_currentstock(){
-        $query="SELECT sum(`item_stock`.`quantity`) as available_stock, `item`.`name`, `item`.`item_category_id`, `item`.`description` as `des`, `item_category`.`item_category`, `item_supplier`.`item_supplier`, `item_store`.`item_store`,(SELECT sum(quantity) from item_issue where item.id=item_issue.item_id) as total_issued FROM `item_stock` JOIN `item` ON `item`.`id` = `item_stock`.`item_id` JOIN `item_category` ON `item`.`item_category_id` = `item_category`.`id` JOIN `item_supplier` ON `item_stock`.`supplier_id` = `item_supplier`.`id` LEFT OUTER JOIN `item_store` ON `item_store`.`id` = `item_stock`.`store_id`  group by `item`.`id`";
+        $query="SELECT COALESCE(SUM(`item_stock`.`quantity`), 0) as available_stock, `item`.`name`, `item`.`item_category_id`, `item`.`description` as `des`, `item_category`.`item_category`, GROUP_CONCAT(DISTINCT `item_supplier`.`item_supplier` ORDER BY `item_supplier`.`item_supplier` SEPARATOR ', ') as item_supplier, GROUP_CONCAT(DISTINCT `item_store`.`item_store` ORDER BY `item_store`.`item_store` SEPARATOR ', ') as item_store, (SELECT COALESCE(SUM(quantity), 0) from item_issue where item.id=item_issue.item_id) as total_issued FROM `item_stock` JOIN `item` ON `item`.`id` = `item_stock`.`item_id` JOIN `item_category` ON `item`.`item_category_id` = `item_category`.`id` JOIN `item_supplier` ON `item_stock`.`supplier_id` = `item_supplier`.`id` LEFT OUTER JOIN `item_store` ON `item_store`.`id` = `item_stock`.`store_id` GROUP BY `item`.`id`, `item`.`name`, `item`.`item_category_id`, `item`.`description`, `item_category`.`item_category`";
         $querydata=$this->db->query($query);
         return $querydata->result_array();
     }

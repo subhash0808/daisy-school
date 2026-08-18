@@ -8,12 +8,14 @@ class Examresult extends Admin_Controller
 {
 
     public $exam_type = array();
+    private $sch_current_session = "";
 
     public function __construct()
     {
         parent::__construct();
         $this->exam_type       = $this->config->item('exam_type');
         $this->attendence_exam = $this->config->item('attendence_exam');
+        $this->sch_current_session = $this->setting_model->getCurrentSession();
     }
 
     public function printCard()
@@ -37,13 +39,15 @@ class Examresult extends Admin_Controller
         } else {
             $post_exam_id            = $this->input->post('post_exam_id');
             $post_exam_group_id      = $this->input->post('post_exam_group_id');
+            $post_class_id           = $this->input->post('post_class_id');
+            $post_section_id         = $this->input->post('post_section_id');
             $students_array          = $this->input->post('exam_group_class_batch_exam_student_id');
             $exam                    = $this->examgroup_model->getExamByID($post_exam_id);
             $data['exam']            = $exam;
             $exam_grades             = $this->grade_model->getByExamType($exam->exam_group_type);
             $data['exam_grades']     = $exam_grades;
             $data['admitcard']       = $this->admitcard_model->get($this->input->post('admitcard_template'));
-            $data['exam_subjects']   = $this->batchsubject_model->getExamSubjects($post_exam_id);
+            $data['exam_subjects']   = $this->batchsubject_model->getExamSubjects($post_exam_id, $post_class_id, $post_section_id);
             $data['student_details'] = $this->examstudent_model->getStudentsAdmitCardByExamAndStudentID($students_array, $post_exam_id);
            
             $student_admit_cards = $this->load->view('admin/admitcard/_printadmitcard', $data, true);
@@ -122,6 +126,7 @@ class Examresult extends Admin_Controller
         $data['classlist']   = $class;
         $session             = $this->session_model->get();
         $data['sessionlist'] = $session;
+        $data['current_session'] = $this->sch_current_session;
         $this->form_validation->set_rules('marksheet', $this->lang->line('marksheet'), 'trim|required|xss_clean');
         $this->form_validation->set_rules('class_id', $this->lang->line('class'), 'trim|required|xss_clean');
         $this->form_validation->set_rules('section_id', $this->lang->line('section'), 'trim|required|xss_clean');
@@ -240,7 +245,7 @@ class Examresult extends Admin_Controller
             $data['term'] = $term;
             $studentList         = $this->examgroupstudent_model->searchExamStudents($exam_group_id, $exam_id, $class_id, $section_id, $session_id);
            #echo $this->db->last_query();die;
-            $exam_subjects       = $this->batchsubject_model->getExamSubjects($exam_id);
+            $exam_subjects       = $this->batchsubject_model->getExamSubjects($exam_id, $class_id, $section_id);
             $data['subjectList'] = $exam_subjects;
             $get_marks = [];
             #echo "<pre>";
@@ -341,6 +346,8 @@ class Examresult extends Admin_Controller
         $data['classlist']   = $class;
         $session             = $this->session_model->get();
         $data['sessionlist'] = $session;
+        $data['current_session'] = $this->sch_current_session;
+        $data['sch_setting'] = $this->setting_model->getSetting();
         $this->form_validation->set_rules('class_id', $this->lang->line('class'), 'trim|required|xss_clean');
         $this->form_validation->set_rules('section_id', $this->lang->line('section'), 'trim|required|xss_clean');
         $this->form_validation->set_rules('session_id', $this->lang->line('session'), 'trim|required|xss_clean');
@@ -355,6 +362,8 @@ class Examresult extends Admin_Controller
             $session_id    = $this->input->post('session_id');
             $class_id      = $this->input->post('class_id');
             $section_id    = $this->input->post('section_id');
+            $data['selected_class']   = $this->class_model->get($class_id);
+            $data['selected_section'] = $this->section_model->get($section_id);
 
             $marksheet_template         = $this->input->post('marksheet');
             $data['marksheet_template'] = $marksheet_template;
@@ -362,7 +371,7 @@ class Examresult extends Admin_Controller
 
             $studentList         = $this->examgroupstudent_model->searchExamStudents($exam_group_id, $exam_id, $class_id, $section_id, $session_id);
            
-            $exam_subjects       = $this->batchsubject_model->getExamSubjects($exam_id);
+            $exam_subjects       = $this->batchsubject_model->getExamSubjects($exam_id, $class_id, $section_id);
             $data['subjectList'] = $exam_subjects;
 
             if (!empty($studentList)) {

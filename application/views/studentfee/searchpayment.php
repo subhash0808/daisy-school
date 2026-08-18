@@ -42,7 +42,7 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                     </div>    
                 <?php 
 
-                if (isset($feeList)) {
+                if (isset($feeList) || !empty($feeResults)) {
                     ?>
                     <div class="ptt10">
                        <div class="box-header ptbnull"></div> 
@@ -72,24 +72,58 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                 </thead>
                                 <tbody>
                                     <?php
-                                    $amount = 0;
-                                    $discount = 0;
-                                    $fine = 0;
-                                    $total = 0;
-                                    $grd_total = 0;
-                                    if (empty($feeList)) {
-                                        ?>
-                                        <?php
-                                    } else {
-                                        $count = 1;
-
+                                    if (!empty($feeResults)) {
+                                        foreach ($feeResults as $fee_result) {
+                                            $feeList = $fee_result['fee_record'];
+                                            $sub_invoice_id = $fee_result['sub_invoice_id'];
+                                            $record = $fee_result['payment_detail'];
+                                            ?>
+                                        <tr>
+                                            <td>
+                                                <?php echo !empty($record->receipt_number) ? $record->receipt_number : ($feeList->id . "/" . $sub_invoice_id); ?>
+                                            </td>
+                                            <td>
+                                                <?php echo date($this->customlib->getSchoolDateFormat(), strtotime($record->date)); ?>
+                                            </td> 
+                                            <td>
+                                                <?php echo $feeList->firstname . " " . $feeList->lastname." (".$feeList->admission_no.")"; ?>
+                                            </td> 
+                                            <td>
+                                                <?php echo $feeList->class . " (" . $feeList->section . ")"; ?>
+                                            </td> 
+                                            <td>
+                                                <?php echo $feeList->name; ?>
+                                            </td>
+                                            <td>
+                                                <?php echo $feeList->type." (".$feeList->code.")"; ?>
+                                            </td>
+                                            <td>
+                                                <?php echo $record->payment_mode; ?>
+                                            </td>
+                                            <td class="text text-right">
+                                                <?php echo $currency_symbol . number_format($record->amount, 2, '.', ''); ?>
+                                            </td>
+                                            <td class="text text-right">
+                                                <?php echo $currency_symbol . number_format($record->amount_discount, 2, '.', ''); ?>
+                                            </td>
+                                            <td class="text text-right">
+                                                <?php echo $currency_symbol . number_format($record->amount_fine, 2, '.', ''); ?>
+                                            </td>
+                                            <td class="text text-right">
+                                                <a href="<?php echo base_url() ?>studentfee/addfee/<?php echo $feeList->student_session_id ?>" class="btn btn-primary btn-xs" data-toggle="tooltip" title="<?php echo $this->lang->line('view'); ?>" data-original-title="<?php echo $this->lang->line('view'); ?>">
+                                                    <i class="fa fa-list-alt"></i> <?php echo $this->lang->line('view'); ?>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                            <?php
+                                        }
+                                    } elseif (!empty($feeList)) {
                                         $a = json_decode($feeList->amount_detail);
-
                                         $record = $a->{$sub_invoice_id};
                                         ?>
                                         <tr>
                                             <td>
-                                                <?php echo $feeList->id . "/" . $sub_invoice_id; ?>
+                                                <?php echo !empty($record->receipt_number) ? $record->receipt_number : ($feeList->id . "/" . $sub_invoice_id); ?>
                                             </td>
                                             <td>
                                                 <?php echo date($this->customlib->getSchoolDateFormat(),strtotime($record->date)); ?>

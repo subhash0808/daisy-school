@@ -656,6 +656,52 @@ public function studentinformation(){
         $this->load->view('layout/footer');
 }
 
+public function student_blank_report()
+{
+        if (!$this->rbac->hasPrivilege('student_report', 'can_view')) {
+            access_denied();
+        }
+
+        $this->session->set_userdata('top_menu', 'Reports');
+        $this->session->set_userdata('sub_menu', 'Reports/student_information');
+        $this->session->set_userdata('subsub_menu', 'Reports/student_information/student_blank_report');
+
+        $data['title']         = 'Student Blank Column Report';
+        $data['genderList']    = $this->customlib->getGender();
+        $data['RTEstatusList'] = $this->customlib->getRteStatus();
+        $data['classlist']     = $this->class_model->get();
+        $data['categorylist']  = $this->category_model->get();
+        $data['sch_setting']   = $this->sch_setting_detail;
+
+        if ($this->input->server('REQUEST_METHOD') === 'POST') {
+            $class       = $this->input->post('class_id');
+            $section     = $this->input->post('section_id');
+            $category_id = $this->input->post('category_id');
+            $gender      = $this->input->post('gender');
+            $rte         = $this->input->post('rte');
+
+            if ($this->input->post('search') === 'search_filter') {
+                $data['resultlist'] = $this->student_model->searchByClassSectionCategoryGenderRte(
+                    $class,
+                    $section,
+                    $category_id,
+                    $gender,
+                    $rte
+                );
+            }
+
+            $data['class_id']    = $class;
+            $data['section_id']  = $section;
+            $data['category_id'] = $category_id;
+            $data['gender']      = $gender;
+            $data['rte_status']  = $rte;
+        }
+
+        $this->load->view('layout/header', $data);
+        $this->load->view('reports/student_blank_report', $data);
+        $this->load->view('layout/footer', $data);
+}
+
 public function attendance(){
 
         $this->session->set_userdata('top_menu', 'Reports');
@@ -1325,7 +1371,8 @@ public function staff_report(){
         }
 
         if(isset($_POST['role']) && $_POST['role']!=''){
-            $condition.=" and `staff_roles`.`role_id`=".$_POST['role'];
+            $role_id = (int) $_POST['role'];
+            $condition.=" and EXISTS (SELECT 1 FROM `staff_roles` AS `report_staff_role` WHERE `report_staff_role`.`staff_id` = `staff`.`id` AND `report_staff_role`.`role_id` = ".$role_id.")";
             $data['role_val']=$_POST['role'];
         }
 

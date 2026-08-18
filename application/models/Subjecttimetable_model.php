@@ -31,6 +31,10 @@ class Subjecttimetable_model extends MY_Model
         }
 
         if (isset($insert_array) && !empty($insert_array)) {
+            $insert_array = $this->filterDuplicateRows($insert_array);
+        }
+
+        if (isset($insert_array) && !empty($insert_array)) {
 
             $this->db->insert_batch('subject_timetable', $insert_array);
             $count = count($insert_array);
@@ -80,7 +84,21 @@ class Subjecttimetable_model extends MY_Model
         $this->db->where('subject_timetable.section_id', $section_id);
         $this->db->where('subject_timetable.day', $day);
         $this->db->where('subject_timetable.subject_group_id', $subject_group_id);
+        $this->db->where('subject_timetable.session_id', $this->current_session);
         $this->db->where('staff.is_active', 1);
+        $this->db->group_by(array(
+            'subject_timetable.day',
+            'subject_timetable.class_id',
+            'subject_timetable.section_id',
+            'subject_timetable.subject_group_id',
+            'subject_timetable.subject_group_subject_id',
+            'subject_timetable.staff_id',
+            'subject_timetable.time_from',
+            'subject_timetable.time_to',
+            'subject_timetable.room_no',
+            'subject_timetable.session_id',
+        ));
+        $this->db->order_by('subject_timetable.time_from', 'ASC');
         $query = $this->db->get();
         return $query->result();
     }
@@ -177,13 +195,63 @@ class Subjecttimetable_model extends MY_Model
     public function getByStaffandDay($staff_id, $day_value)
     {
 
-        $sql   = "SELECT `classes`.`class`,`sections`.`section`,`subject_group_subjects`.`subject_id`,`sub`.`name` as `subject_name`,`sub`.`code` as `subject_code`,`subject_timetable`.* FROM `subject_timetable` INNER JOIN `classes` on classes.id = `subject_timetable`.`class_id` INNER JOIN sections on `sections`.`id`=`subject_timetable`.`section_id` INNER JOIN `subject_group_subjects` on `subject_group_subjects`.`id`=`subject_timetable`.`subject_group_subject_id` INNER JOIN `subjects` as `sub` on `sub`.`id`=`subject_group_subjects`.`subject_id`  WHERE subject_timetable.staff_id=" . $this->db->escape($staff_id) . " and subject_timetable.session_id =" . $this->current_session . " and subject_timetable.day=" . $this->db->escape($day_value);
+        $sql   = "SELECT MIN(`subject_timetable`.`id`) as id,`classes`.`class`,`sections`.`section`,`subject_group_subjects`.`subject_id`,`sub`.`name` as `subject_name`,`sub`.`code` as `subject_code`,`subject_timetable`.`day`,`subject_timetable`.`class_id`,`subject_timetable`.`section_id`,`subject_timetable`.`subject_group_id`,`subject_timetable`.`subject_group_subject_id`,`subject_timetable`.`staff_id`,`subject_timetable`.`time_from`,`subject_timetable`.`time_to`,`subject_timetable`.`room_no`,`subject_timetable`.`session_id`,MIN(`subject_timetable`.`created_at`) as created_at FROM `subject_timetable` INNER JOIN `classes` on classes.id = `subject_timetable`.`class_id` INNER JOIN sections on `sections`.`id`=`subject_timetable`.`section_id` INNER JOIN `subject_group_subjects` on `subject_group_subjects`.`id`=`subject_timetable`.`subject_group_subject_id` INNER JOIN `subjects` as `sub` on `sub`.`id`=`subject_group_subjects`.`subject_id`  WHERE subject_timetable.staff_id=" . $this->db->escape($staff_id) . " and subject_timetable.session_id =" . $this->current_session . " and subject_timetable.day=" . $this->db->escape($day_value) . " GROUP BY `classes`.`class`,`sections`.`section`,`subject_group_subjects`.`subject_id`,`sub`.`name`,`sub`.`code`,`subject_timetable`.`day`,`subject_timetable`.`class_id`,`subject_timetable`.`section_id`,`subject_timetable`.`subject_group_id`,`subject_timetable`.`subject_group_subject_id`,`subject_timetable`.`staff_id`,`subject_timetable`.`time_from`,`subject_timetable`.`time_to`,`subject_timetable`.`room_no`,`subject_timetable`.`session_id` ORDER BY STR_TO_DATE(`subject_timetable`.`time_from`, '%h:%i %p'), `subject_timetable`.`time_from`";
         $query = $this->db->query($sql);
         if ($query->num_rows() > 0) {
             return $query->result();
         } else {
             return false;
         }
+    }
+
+    private function filterDuplicateRows($insert_array)
+    {
+        $filtered = array();
+        $seen     = array();
+
+        foreach ($insert_array as $row) {
+            $signature = $this->rowSignature($row);
+            if (isset($seen[$signature]) || $this->timetableRowExists($row)) {
+                continue;
+            }
+
+            $seen[$signature] = true;
+            $filtered[]       = $row;
+        }
+
+        return $filtered;
+    }
+
+    private function timetableRowExists($row)
+    {
+        return $this->db
+            ->where('day', $row['day'])
+            ->where('class_id', $row['class_id'])
+            ->where('section_id', $row['section_id'])
+            ->where('subject_group_id', $row['subject_group_id'])
+            ->where('subject_group_subject_id', $row['subject_group_subject_id'])
+            ->where('staff_id', $row['staff_id'])
+            ->where('time_from', $row['time_from'])
+            ->where('time_to', $row['time_to'])
+            ->where('room_no', $row['room_no'])
+            ->where('session_id', $row['session_id'])
+            ->count_all_results('subject_timetable') > 0;
+    }
+
+    private function rowSignature($row)
+    {
+        return implode('|', array(
+            $row['day'],
+            $row['class_id'],
+            $row['section_id'],
+            $row['subject_group_id'],
+            $row['subject_group_subject_id'],
+            $row['staff_id'],
+            $row['time_from'],
+            $row['time_to'],
+            $row['room_no'],
+            $row['session_id'],
+        ));
     }
 
 }

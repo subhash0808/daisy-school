@@ -33,7 +33,7 @@ class Batchsubject_model extends CI_Model
  //        $result = $query->result();
  //        return $result;
  //    }
-    public function getExamSubjects($id = null)
+    public function getExamSubjects($id = null, $class_id = null, $section_id = null)
     {
 
         $subject_condition=0;
@@ -69,6 +69,10 @@ class Batchsubject_model extends CI_Model
     
         $this->db->join('subjects', 'subjects.id = exam_group_class_batch_exam_subjects.subject_id');
         $this->db->where('exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id', $id);
+        if (!empty($class_id) && !empty($section_id)) {
+            $this->db->where('exam_group_class_batch_exam_subjects.class_id', $class_id);
+            $this->db->where('exam_group_class_batch_exam_subjects.section_id', $section_id);
+        }
         if($subject_condition==1){
              $this->db->where_in('subjects.id',$my_subjects);
         }
@@ -80,6 +84,24 @@ class Batchsubject_model extends CI_Model
         $result = $query->result();
      
         return $result;
+    }
+
+    public function getClassSectionSubjects($class_id, $section_id)
+    {
+        $current_session = $this->setting_model->getCurrentSession();
+        $this->db->select('subjects.id, subjects.name, subjects.code, subjects.type, MIN(subject_group_subjects.id) as sort_order');
+        $this->db->from('subject_group_class_sections');
+        $this->db->join('class_sections', 'class_sections.id = subject_group_class_sections.class_section_id');
+        $this->db->join('subject_group_subjects', 'subject_group_subjects.subject_group_id = subject_group_class_sections.subject_group_id');
+        $this->db->join('subjects', 'subjects.id = subject_group_subjects.subject_id');
+        $this->db->where('class_sections.class_id', $class_id);
+        $this->db->where('class_sections.section_id', $section_id);
+        $this->db->where('subject_group_class_sections.session_id', $current_session);
+        $this->db->where('subject_group_subjects.session_id', $current_session);
+        $this->db->group_by('subjects.id, subjects.name, subjects.code, subjects.type');
+        $this->db->order_by('sort_order', 'asc');
+
+        return $this->db->get()->result_array();
     }
 
     public function getExamstudentSubjects($id = null){

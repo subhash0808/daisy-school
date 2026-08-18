@@ -52,10 +52,11 @@ class Generateidcard extends Admin_Controller {
             $section = $this->input->post('section_id');
             $search = $this->input->post('search');
             $id_card = $this->input->post('id_card');
+            $data['orientation'] = $this->input->post('orientation') ? $this->input->post('orientation') : 'landscape';
+            $data['card_design'] = $this->input->post('card_design') ? $this->input->post('card_design') : 'design-1';
             if (isset($search)) {
                 $this->form_validation->set_rules('class_id', $this->lang->line('class'), 'trim|required|xss_clean');
 
-                $this->form_validation->set_rules('id_card', $this->lang->line('id_card'), 'trim|required|xss_clean');
                 if ($this->form_validation->run() == FALSE) {
                     
                 } else {
@@ -63,8 +64,7 @@ class Generateidcard extends Admin_Controller {
                     $data['class_id'] = $this->input->post('class_id');
                     $data['section_id'] = $this->input->post('section_id');
                     $id_card = $this->input->post('id_card');
-                    $idcardResult = $this->Generateidcard_model->getidcardbyid($id_card);
-                    $data['idcardResult'] = $idcardResult;
+                    $data['idcardResult'] = !empty($id_card) ? $this->Generateidcard_model->getidcardbyid($id_card) : array();
                     $resultlist = $this->student_model->searchByClassSection($class, $section);
                     $data['resultlist'] = $resultlist;
                     $title = $this->classsection_model->getDetailbyClassSection($data['class_id'], $data['section_id']);
@@ -95,11 +95,15 @@ class Generateidcard extends Admin_Controller {
         $student_array = json_decode($studentid);
         $idcard = $this->input->post('id_card');
         $class = $this->input->post('class_id');
+        $orientation = $this->input->post('orientation');
+        $card_design = $this->input->post('card_design');
         $data = array();
         $results = array();
         $std_arr = array();
         $data['sch_setting'] = $this->setting_model->get();
-        $data['id_card'] = $this->Generateidcard_model->getidcardbyid($idcard);
+        $data['id_card'] = !empty($idcard) ? $this->Generateidcard_model->getidcardbyid($idcard) : array();
+        $data['orientation'] = in_array($orientation, array('portrait', 'landscape')) ? $orientation : 'landscape';
+        $data['card_design'] = in_array($card_design, array('design-1', 'design-2', 'design-3', 'design-4')) ? $card_design : 'design-1';
 
         foreach ($student_array as $key => $value) {
             $std_arr[] = $value->student_id;

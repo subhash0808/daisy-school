@@ -1,0 +1,6 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed');
+
+return array(
+    // Generate a unique value for every school installation.
+    'encryption_key' => 'replace-with-at-least-64-random-characters',
+);

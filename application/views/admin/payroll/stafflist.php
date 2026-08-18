@@ -304,6 +304,17 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                             <span class="text-danger"><?php echo form_error('payment_mode'); ?></span>
                         </div>
 
+                        <div class="form-group col-xs-12 col-sm-12 col-md-12 col-lg-6" id="salary_account_bank_group" style="display:none;">
+                            <label for="account_bank_ledger_id">Paid From Bank <small class="req">*</small></label>
+                            <select name="account_bank_ledger_id" id="account_bank_ledger_id" class="form-control">
+                                <option value=""><?php echo $this->lang->line('select'); ?></option>
+                                <?php foreach ((isset($account_bank_ledgers) ? $account_bank_ledgers : array()) as $bank_ledger) { ?>
+                                    <option value="<?php echo $bank_ledger['id']; ?>"><?php echo html_escape($bank_ledger['name']); ?><?php echo !empty($bank_ledger['account_number']) ? ' - ' . html_escape($bank_ledger['account_number']) : ''; ?></option>
+                                <?php } ?>
+                            </select>
+                            <span class="text-danger" id="account_bank_ledger_id_error"></span>
+                        </div>
+
                         <div class="form-group col-xs-12 col-sm-12 col-md-12 col-lg-6">
                             <label for="exampleInputEmail1"><?php echo $this->lang->line('payment'); ?> <?php echo $this->lang->line('date'); ?></label><br/><span id="remark"> </span>
                             <input type="text" name="payment_date" id="payment_date" class="form-control" value="<?php echo date("m/d/Y") ?>">
@@ -340,6 +351,9 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
         $('input[name="paymentmonth"]').val('');
         $('input[name="paymentyear"]').val('');
         $('#monthid').val('');
+        $('#payment_mode').val('');
+        $('#account_bank_ledger_id').val('');
+        toggleSalaryBankLedger();
 
         var month = '<?php echo $month_selected ?>';
        // var year = '<?php echo date('Y'); ?>';
@@ -531,6 +545,20 @@ if (isset($_POST["year"])) {
             }
         });
     });
+
+    function toggleSalaryBankLedger() {
+        var mode = ($('#payment_mode').val() || '').toLowerCase();
+        if (mode !== '' && mode !== 'cash') {
+            $('#salary_account_bank_group').show();
+            $('#account_bank_ledger_id').prop('required', true);
+        } else {
+            $('#salary_account_bank_group').hide();
+            $('#account_bank_ledger_id').prop('required', false).val('');
+        }
+        $('#account_bank_ledger_id_error').text('');
+    }
+
+    $(document).on('change', '#payment_mode', toggleSalaryBankLedger);
 
     function getSectionByClass(class_id, section_id) {
         if (class_id != "" && section_id != "") {

@@ -758,6 +758,22 @@ $Created_at = isset($student['created_at']) ? $student['created_at'] : '';
                                 <span class="text-danger" id="payment_mode_error"></span>
                             </div>
                         </div>
+                        <!-- Online Payment Fields -->
+                        <div class="form-group" id="transaction_id_group" style="display: none;">
+                            <label for="inputPassword3" class="col-sm-3 control-label">Transaction ID <small class="req">*</small></label>
+                            <div class="col-sm-9">
+                                <input type="text" class="form-control" id="transaction_id" placeholder="Enter Transaction ID">
+                                <span class="text-danger" id="transaction_id_error"></span>
+                            </div>
+                        </div>
+                        <div class="form-group" id="bank_details_group" style="display: none;">
+                            <label for="inputPassword3" class="col-sm-3 control-label">Bank Details <small class="req">*</small></label>
+                            <div class="col-sm-9">
+                                <input type="text" class="form-control" id="bank_details" placeholder="e.g., SBI - Account ending in 1234">
+                                <span class="text-danger" id="bank_details_error"></span>
+                            </div>
+                        </div>
+                        <!-- End Online Payment Fields -->
                         <div class="form-group">
                             <label for="inputPassword3" class="col-sm-3 control-label"><?php echo $this->lang->line('note'); ?></label>
 
@@ -923,6 +939,24 @@ $Created_at = isset($student['created_at']) ? $student['created_at'] : '';
 
 <script type="text/javascript">
     $(document).ready(function () {
+        // Handle payment mode change for online payment fields
+        $(document).on('change', 'input[name="payment_mode_fee"]', function() {
+            var payment_mode = $(this).val();
+            if (payment_mode === 'OnlinePay') {
+                $('#transaction_id_group').show();
+                $('#bank_details_group').show();
+                $('#transaction_id').prop('required', true);
+                $('#bank_details').prop('required', true);
+            } else {
+                $('#transaction_id_group').hide();
+                $('#bank_details_group').hide();
+                $('#transaction_id').prop('required', false);
+                $('#bank_details').prop('required', false);
+                $('#transaction_id').val('');
+                $('#bank_details').val('');
+            }
+        });
+        
         $(document).on('click', '.printDoc', function () {
             var main_invoice = $(this).data('main_invoice');
             var sub_invoice = $(this).data('sub_invoice');
@@ -972,10 +1006,13 @@ $Created_at = isset($student['created_at']) ? $student['created_at'] : '';
         var fee_groups_feetype_id = $('#fee_groups_feetype_id').val();
         var payment_mode = $('input[name="payment_mode_fee"]:checked').val();
         var student_fees_discount_id = $('#discount_group').val();
+        var transaction_id = $('#transaction_id').val();
+        var bank_details = $('#bank_details').val();
+        
         $.ajax({
             url: '<?php echo site_url("studentfee/addstudentfee") ?>',
             type: 'post',
-            data: {date: date, type: feetype, amount: amount, amount_discount: amount_discount, amount_fine: amount_fine, description: description, student_fees_master_id: student_fees_master_id, fee_groups_feetype_id: fee_groups_feetype_id, payment_mode: payment_mode, guardian_phone: guardian_phone, guardian_email: guardian_email, student_fees_discount_id: student_fees_discount_id,parent_app_key:parent_app_key},
+            data: {date: date, type: feetype, amount: amount, amount_discount: amount_discount, amount_fine: amount_fine, description: description, student_fees_master_id: student_fees_master_id, fee_groups_feetype_id: fee_groups_feetype_id, payment_mode: payment_mode, guardian_phone: guardian_phone, guardian_email: guardian_email, student_fees_discount_id: student_fees_discount_id, parent_app_key: parent_app_key, transaction_id: transaction_id, bank_details: bank_details},
             dataType: 'json',
             success: function (response) {
                 // console.log(response);

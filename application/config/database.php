@@ -72,25 +72,43 @@
 $active_group = 'default';
 $query_builder = TRUE;
 
+$database_local = array();
+$database_local_file = APPPATH . 'config/database_local.php';
+if (is_file($database_local_file)) {
+	$loaded_database = require $database_local_file;
+	if (is_array($loaded_database)) {
+		$database_local = $loaded_database;
+	}
+}
+
+$database_value = function ($environment_name, $local_name, $default = '') use ($database_local) {
+	$environment_value = getenv($environment_name);
+	if ($environment_value !== false && $environment_value !== '') {
+		return $environment_value;
+	}
+
+	return array_key_exists($local_name, $database_local) ? $database_local[$local_name] : $default;
+};
+
 $db['default'] = array(
-	'dsn'	=> '',
-	'hostname' => 'localhost',
-	'port'     => 3307,
-   'username' => 'root',
-	'password' => '',
-	'database' => 'daisy',
-	'dbdriver' => 'mysqli',
-	'dbprefix' => '',
-	'pconnect' => FALSE,
-	'db_debug' => (ENVIRONMENT !== 'production'),
-	'cache_on' => FALSE,
-	'cachedir' => '',
-	'char_set' => 'utf8',
-	'dbcollat' => 'utf8_general_ci',
-	'swap_pre' => '',
-	'encrypt' => FALSE,
-	'compress' => FALSE,
-	'stricton' => FALSE,
-	'failover' => array(),
-	'save_queries' => TRUE
-);
+							'dsn'      => '',
+							'hostname' => $database_value('SCHOOL_DB_HOST', 'hostname', 'localhost'),
+							'port'     => (int) $database_value('SCHOOL_DB_PORT', 'port', 3306),
+							'username' => $database_value('SCHOOL_DB_USER', 'username'),
+							'password' => $database_value('SCHOOL_DB_PASSWORD', 'password'),
+							'database' => $database_value('SCHOOL_DB_NAME', 'database'),
+							'dbdriver' => 'mysqli',
+							'dbprefix' => '',
+							'pconnect' => FALSE,
+							'db_debug' => (ENVIRONMENT !== 'production'),
+							'cache_on' => FALSE,
+							'cachedir' => '',
+							'char_set' => 'utf8',
+							'dbcollat' => 'utf8_general_ci',
+							'swap_pre' => '',
+							'encrypt' => FALSE,
+							'compress' => FALSE,
+							'stricton' => FALSE,
+							'failover' => array(),
+							'save_queries' => (ENVIRONMENT !== 'production')
+						);

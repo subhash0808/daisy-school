@@ -137,8 +137,8 @@ class Auth
             $this->CI->load->library('email');
 
             $new_password      = random_string('alnum', 8);
-            $admin['password'] = sha1($new_password);
-            $this->save_admin($admin);
+            $admin['password'] = password_hash($new_password, PASSWORD_DEFAULT);
+            $this->save($admin);
 
             $this->CI->email->from($this->CI->config->item('email'), $this->CI->config->item('site_name'));
             $this->CI->email->to($email);

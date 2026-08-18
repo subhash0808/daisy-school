@@ -1,8 +1,66 @@
 <?php
 $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
+$school_name = !empty($settinglist['name']) ? $settinglist['name'] : $sch_setting->name;
+$school_address = !empty($settinglist['address']) ? $settinglist['address'] : $sch_setting->address;
+$school_phone = !empty($settinglist['phone']) ? $settinglist['phone'] : $sch_setting->phone;
+$school_email = !empty($settinglist['email']) ? $settinglist['email'] : $sch_setting->email;
+$school_logo = !empty($settinglist['image']) ? $settinglist['image'] : 'images.png';
+$school_logo_url = base_url('uploads/school_content/logo/' . rawurlencode($school_logo));
 ?>
 <style type="text/css">
+    .payslip-school-header {
+        width: 100%;
+        border-collapse: collapse;
+        border-top: 4px solid #17233c;
+        border-bottom: 1px solid #cfd6df;
+        background: #ffffff;
+    }
+    .payslip-school-header td {
+        padding: 12px 16px;
+        vertical-align: middle;
+    }
+    .payslip-school-logo {
+        width: 115px;
+        text-align: center;
+    }
+    .payslip-school-logo img {
+        display: inline-block;
+        max-width: 95px;
+        max-height: 82px;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+    }
+    .payslip-school-details {
+        text-align: center;
+        padding-right: 115px !important;
+    }
+    .payslip-school-name {
+        margin: 0 0 5px;
+        color: #17233c;
+        font-size: 25px;
+        font-weight: 700;
+        line-height: 1.2;
+        text-transform: uppercase;
+    }
+    .payslip-school-address,
+    .payslip-school-contact {
+        color: #4d5968;
+        font-size: 13px;
+        line-height: 1.45;
+    }
+    .payslip-period-title {
+        margin: 14px 0 20px;
+        color: #263445;
+        font-size: 25px;
+        font-weight: 500;
+    }
     @media print {
+        .payslip-school-header {
+            border-top-color: #17233c !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
         .col-sm-1, .col-sm-2, .col-sm-3, .col-sm-4, .col-sm-5, .col-sm-6, .col-sm-7, .col-sm-8, .col-sm-9, .col-sm-10, .col-sm-11, .col-sm-12 {
             float: left;
         }
@@ -210,17 +268,29 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
             <div class="col-md-12">
 
                 <div class="">
-                    <table width="100%"> 
+                    <table class="payslip-school-header">
                         <tr>
-
-
-                            <td style="height: 100px;width: 850px;">
-                                <div ><img src="<?php echo base_url() ?>/uploads/print_headerfooter/staff_payslip/<?php $this->setting_model->get_payslipheader(); ?>" style="height: 100px;width: 100%;" /></div>
-                                
+                            <td class="payslip-school-logo">
+                                <img src="<?php echo html_escape($school_logo_url); ?>" alt="<?php echo html_escape($school_name); ?> logo" />
+                            </td>
+                            <td class="payslip-school-details">
+                                <h2 class="payslip-school-name"><?php echo html_escape($school_name); ?></h2>
+                                <?php if (!empty($school_address)) { ?>
+                                    <div class="payslip-school-address"><?php echo html_escape($school_address); ?></div>
+                                <?php } ?>
+                                <?php if (!empty($school_phone) || !empty($school_email)) { ?>
+                                    <div class="payslip-school-contact">
+                                        <?php echo !empty($school_phone) ? $this->lang->line('phone') . ': ' . html_escape($school_phone) : ''; ?>
+                                        <?php echo (!empty($school_phone) && !empty($school_email)) ? ' | ' : ''; ?>
+                                        <?php echo !empty($school_email) ? $this->lang->line('email') . ': ' . html_escape($school_email) : ''; ?>
+                                    </div>
+                                <?php } ?>
                             </td>
                         </tr>
+                    </table>
+                    <table width="100%">
                         <tr>
-                            <td align="center"><h3 style="margin: 10px 0 20px;"><?php echo $this->lang->line('payslip_for_the_period_of'); ?> <?php echo $result["month"] ?> <?php echo $result["year"] ?></h3></td>
+                            <td align="center"><h3 class="payslip-period-title"><?php echo $this->lang->line('payslip_for_the_period_of'); ?> <?php echo html_escape($result["month"]); ?> <?php echo html_escape($result["year"]); ?></h3></td>
                         </tr>
                     </table>
                     <table width="100%" class="paytable2">

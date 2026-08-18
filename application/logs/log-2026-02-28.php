@@ -1,0 +1,165 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
+
+ERROR - 2026-02-28 12:02:03 --> Severity: Warning --> A non-numeric value encountered /home2/jsprsjfx/public_html/Daisy/application/controllers/admin/Admin.php 835
+ERROR - 2026-02-28 12:02:03 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/public_html/Daisy/application/views/admin/dashboard.php 865
+ERROR - 2026-02-28 12:02:03 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/public_html/Daisy/application/views/admin/dashboard.php 866
+ERROR - 2026-02-28 12:02:15 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/public_html/Daisy/application/controllers/admin/Calendar.php 269
+ERROR - 2026-02-28 12:02:40 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:02:40 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:32:47 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:32:47 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:32:47 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:32:47 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:03:20 --> Could not find the language line "payment_mode"
+ERROR - 2026-02-28 12:03:33 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:03:33 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:33:50 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:33:50 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:33:50 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:33:50 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:04:12 --> Could not find the language line "payment_mode"
+ERROR - 2026-02-28 12:04:27 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:04:27 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:34:43 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:34:43 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:34:43 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:34:43 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:06:10 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:06:10 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:36:18 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:36:18 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:36:18 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:36:18 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:06:40 --> Could not find the language line "payment_mode"
+ERROR - 2026-02-28 12:06:51 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:06:51 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:37:00 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:37:00 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:37:00 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:37:00 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:07:22 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:07:22 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:37:32 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:37:32 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:37:32 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:37:32 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:07:47 --> Could not find the language line "payment_mode"
+ERROR - 2026-02-28 12:07:55 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:07:55 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:38:11 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:38:11 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:38:11 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:38:11 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:08:31 --> Could not find the language line "payment_mode"
+ERROR - 2026-02-28 12:08:44 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:08:44 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:39:01 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:39:01 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:39:01 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:39:01 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:09:17 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:09:17 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:39:27 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:39:27 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:39:27 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:39:27 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:10:10 --> Could not find the language line "payment_mode"
+ERROR - 2026-02-28 12:10:21 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:10:21 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:40:33 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:40:33 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:40:33 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:40:33 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:11:19 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:11:19 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:41:34 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:41:34 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:41:34 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:41:34 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:11:54 --> Could not find the language line "payment_mode"
+ERROR - 2026-02-28 12:12:07 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:12:07 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:42:16 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:42:16 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:42:16 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:42:16 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:13:00 --> Could not find the language line "payment_mode"
+ERROR - 2026-02-28 12:13:09 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:13:09 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:43:21 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:43:21 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:43:21 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:43:21 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:14:52 --> Could not find the language line "payment_mode"
+ERROR - 2026-02-28 12:14:53 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:14:53 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:44:53 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:44:53 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:44:53 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:44:53 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:15:19 --> Could not find the language line "payment_mode"
+ERROR - 2026-02-28 12:15:19 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:15:19 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:45:20 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:45:20 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:45:20 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:45:20 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:16:21 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:16:21 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:46:22 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:46:22 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:46:22 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:46:22 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:17:05 --> Could not find the language line "payment_mode"
+ERROR - 2026-02-28 12:17:06 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:17:06 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:47:06 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:47:06 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:47:06 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:47:06 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:17:47 --> Could not find the language line "payment_mode"
+ERROR - 2026-02-28 12:17:48 --> Could not find the language line "student_fee"
+ERROR - 2026-02-28 12:17:48 --> Could not find the language line "back"
+ERROR - 2026-02-28 06:47:48 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:47:48 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:47:48 --> Could not find the language line "your"
+ERROR - 2026-02-28 06:47:48 --> Could not find the language line "your"
+ERROR - 2026-02-28 12:47:31 --> Severity: Warning --> A non-numeric value encountered /home2/jsprsjfx/public_html/Daisy/application/controllers/admin/Admin.php 835
+ERROR - 2026-02-28 12:47:31 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/public_html/Daisy/application/views/admin/dashboard.php 865
+ERROR - 2026-02-28 12:47:31 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/public_html/Daisy/application/views/admin/dashboard.php 866
+ERROR - 2026-02-28 12:47:33 --> Severity: Warning --> A non-numeric value encountered /home2/jsprsjfx/public_html/Daisy/application/controllers/admin/Admin.php 835
+ERROR - 2026-02-28 12:47:33 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/public_html/Daisy/application/views/admin/dashboard.php 865
+ERROR - 2026-02-28 12:47:33 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/public_html/Daisy/application/views/admin/dashboard.php 866
+ERROR - 2026-02-28 12:47:34 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/public_html/Daisy/application/controllers/admin/Calendar.php 269
+ERROR - 2026-02-28 12:47:34 --> Severity: Warning --> Undefined variable $eventdata /home2/jsprsjfx/public_html/Daisy/application/controllers/admin/Calendar.php 284
+ERROR - 2026-02-28 12:47:36 --> Could not find the language line "by_date1"
+ERROR - 2026-02-28 12:47:36 --> Severity: Warning --> Undefined variable $count /home2/jsprsjfx/public_html/Daisy/application/views/admin/stuattendence/attendenceList.php 125
+ERROR - 2026-02-28 12:47:48 --> Could not find the language line "by_date1"
+ERROR - 2026-02-28 12:47:48 --> Severity: Warning --> Undefined variable $count /home2/jsprsjfx/public_html/Daisy/application/views/admin/stuattendence/attendenceList.php 125
+ERROR - 2026-02-28 12:49:32 --> Could not find the language line "by_date1"
+ERROR - 2026-02-28 12:49:32 --> Severity: Warning --> Undefined variable $count /home2/jsprsjfx/public_html/Daisy/application/views/admin/stuattendence/attendenceList.php 125
+ERROR - 2026-02-28 15:12:49 --> Could not find the language line "by_date1"
+ERROR - 2026-02-28 15:12:49 --> Severity: Warning --> Undefined variable $count /home2/jsprsjfx/public_html/Daisy/application/views/admin/stuattendence/attendenceList.php 125
+ERROR - 2026-02-28 15:12:58 --> Could not find the language line "by_date1"
+ERROR - 2026-02-28 15:12:58 --> Severity: Warning --> Undefined variable $count /home2/jsprsjfx/public_html/Daisy/application/views/admin/stuattendence/attendenceList.php 125
+ERROR - 2026-02-28 15:13:30 --> Could not find the language line "by_date1"
+ERROR - 2026-02-28 15:13:30 --> Severity: Warning --> Undefined variable $count /home2/jsprsjfx/public_html/Daisy/application/views/admin/stuattendence/attendenceList.php 125
+ERROR - 2026-02-28 15:51:56 --> Severity: Warning --> A non-numeric value encountered /home2/jsprsjfx/public_html/Daisy/application/controllers/admin/Admin.php 835
+ERROR - 2026-02-28 15:51:57 --> Severity: Warning --> Undefined variable $bar_chart /home2/jsprsjfx/public_html/Daisy/application/views/admin/dashboard.php 865
+ERROR - 2026-02-28 15:51:57 --> Severity: Warning --> Undefined variable $line_chart /home2/jsprsjfx/public_html/Daisy/application/views/admin/dashboard.php 866
+ERROR - 2026-02-28 15:51:59 --> Severity: Warning --> Undefined variable $event_for /home2/jsprsjfx/public_html/Daisy/application/controllers/admin/Calendar.php 269
+ERROR - 2026-02-28 15:51:59 --> Severity: Warning --> Undefined variable $eventdata /home2/jsprsjfx/public_html/Daisy/application/controllers/admin/Calendar.php 284
+ERROR - 2026-02-28 15:52:02 --> Could not find the language line "by_date1"
+ERROR - 2026-02-28 15:52:02 --> Severity: Warning --> Undefined variable $count /home2/jsprsjfx/public_html/Daisy/application/views/admin/stuattendence/attendenceList.php 125
+ERROR - 2026-02-28 15:52:09 --> Could not find the language line "by_date1"
+ERROR - 2026-02-28 15:52:09 --> Severity: Warning --> Undefined variable $count /home2/jsprsjfx/public_html/Daisy/application/views/admin/stuattendence/attendenceList.php 125
+ERROR - 2026-02-28 15:52:23 --> Could not find the language line "by_date1"
+ERROR - 2026-02-28 15:52:23 --> Severity: Warning --> Undefined variable $count /home2/jsprsjfx/public_html/Daisy/application/views/admin/stuattendence/attendenceList.php 125
+ERROR - 2026-02-28 15:52:34 --> Could not find the language line "by_date1"
+ERROR - 2026-02-28 15:52:34 --> Severity: Warning --> Undefined variable $count /home2/jsprsjfx/public_html/Daisy/application/views/admin/stuattendence/attendenceList.php 125
+ERROR - 2026-02-28 15:52:47 --> Could not find the language line "by_date1"
+ERROR - 2026-02-28 15:52:47 --> Severity: Warning --> Undefined variable $count /home2/jsprsjfx/public_html/Daisy/application/views/admin/stuattendence/attendenceList.php 125
+ERROR - 2026-02-28 15:53:05 --> Could not find the language line "by_date1"
+ERROR - 2026-02-28 15:53:05 --> Severity: Warning --> Undefined variable $count /home2/jsprsjfx/public_html/Daisy/application/views/admin/stuattendence/attendenceList.php 125
+ERROR - 2026-02-28 15:53:12 --> Could not find the language line "by_date1"
+ERROR - 2026-02-28 15:53:12 --> Severity: Warning --> Undefined variable $count /home2/jsprsjfx/public_html/Daisy/application/views/admin/stuattendence/attendenceList.php 125

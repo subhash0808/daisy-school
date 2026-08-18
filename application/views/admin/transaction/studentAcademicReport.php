@@ -2,518 +2,554 @@
 $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
 ?>
 <style type="text/css">
-    /*REQUIRED*/
-    .carousel-row {
-        margin-bottom: 10px;
+    /* General Styles */
+    .carousel-row { margin-bottom: 10px; }
+    .slide-row { padding: 0; background-color: #ffffff; min-height: 150px; border: 1px solid #e7e7e7; overflow: hidden; height: auto; position: relative; }
+    table { border-collapse: collapse; border-spacing: 0; width: 100%; border: 1px solid #ddd; }
+    th, td { text-align: left; padding: 8px; }
+    tr:nth-child(even){ background-color: #f2f2f2; }
+    .text-right { text-align: right !important; }
+    
+    /* DataTable Dark/Custom Styling to match your screenshots */
+    #headerTable_wrapper .dataTables_filter { margin-bottom: 10px; }
+    tfoot tr { font-weight: bold; background-color: #f9f9f9; border-top: 2px solid #444; }
+    #headerTable thead th.sortable { cursor: pointer; user-select: none; }
+    #headerTable thead th.sortable:after { content: "  \f0dc"; font-family: FontAwesome; color: #bbb; font-size: 11px; }
+    #headerTable thead th {
+        background: #f7fafc;
+        border-bottom: 2px solid #d7e2ec;
+        color: #1f2d3d;
+        white-space: nowrap;
     }
-    .slide-row {
+    #headerTable tbody tr.balance-main-row {
+        transition: background-color .18s ease, box-shadow .18s ease;
+    }
+    #headerTable tbody tr.balance-main-row:hover {
+        background: #eef7ff;
+        box-shadow: inset 3px 0 0 #2f80ed;
+    }
+    .balance-amount {
+        font-weight: 700;
+        color: #8a3b12;
+    }
+    .total-amount {
+        font-weight: 700;
+        color: #17456d;
+    }
+    .paid-amount {
+        color: #147a3c;
+        font-weight: 600;
+    }
+    .due-toggle-btn {
+        width: 26px;
+        height: 24px;
         padding: 0;
-        background-color: #ffffff;
-        min-height: 150px;
-        border: 1px solid #e7e7e7;
+        border: 1px solid #c8d6e5;
+        background: #fff;
+        color: #0e4f85;
+        transition: all .18s ease;
+    }
+    .due-toggle-btn:hover,
+    .due-toggle-btn.active {
+        background: #0e4f85;
+        color: #fff;
+        border-color: #0e4f85;
+    }
+    .due-toggle-btn i {
+        transition: transform .18s ease;
+    }
+    .due-toggle-btn.active i {
+        transform: rotate(45deg);
+    }
+    .due-detail-cell {
+        padding: 0 !important;
+        background: #f8fbff;
+        border-left: 3px solid #2f80ed;
+        border-right: 1px solid #dbe7f3;
+    }
+    .due-detail-panel {
+        margin: 10px 12px 14px;
+        border: 1px solid #cfe0f2;
+        background: #fff;
+        border-radius: 4px;
         overflow: hidden;
-        height: auto;
-        position: relative;
+        box-shadow: 0 2px 8px rgba(31, 79, 130, .08);
     }
-    .slide-carousel {
-        width: 20%;
-        float: left;
+    .due-detail-title {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 12px;
+        background: #eaf4ff;
+        color: #17456d;
+        font-weight: 700;
+        border-bottom: 1px solid #cfe0f2;
+    }
+    .due-balance-pill {
         display: inline-block;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: #fff2e8;
+        color: #9a4b15;
+        border: 1px solid #ffd5b8;
+        font-weight: 700;
     }
-    .slide-carousel .carousel-indicators {
-        margin-bottom: 0;
-        bottom: 0;
-        background: rgba(0, 0, 0, .5);
+    .due-total-pill {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: #eaf4ff;
+        color: #17456d;
+        border: 1px solid #bad7f5;
+        font-weight: 700;
+        margin-right: 6px;
     }
-    .slide-carousel .carousel-indicators li {
-        border-radius: 0;
-        width: 20px;
-        height: 6px;
+    .due-detail-table {
+        margin: 0;
+        border: 0;
     }
-    .slide-carousel .carousel-indicators .active {
-        margin: 1px;
+    .due-detail-table th {
+        background: #f3f7fb;
+        color: #31465a;
+        border-bottom: 1px solid #dce7f2;
     }
-    .slide-content {
-        position: absolute;
-        top: 0;
-        left: 20%;
-        display: block;
-        float: left;
-        width: 80%;
-        max-height: 76%;
-        padding: 1.5% 2% 2% 2%;
-        overflow-y: auto;
+    .due-detail-table tbody tr:hover {
+        background: #fff9ed;
     }
-    .slide-content h4 {
-        margin-bottom: 3px;
-        margin-top: 0;
+    .due-popup-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,.45);
+        z-index: 9998;
     }
-    .slide-footer {
-        position: absolute;
-        bottom: 0;
-        left: 20%;
-        width: 78%;
-        height: 20%;
-        margin: 1%;
+    .due-popup {
+        display: none;
+        position: fixed;
+        left: 50%;
+        top: 8%;
+        transform: translateX(-50%);
+        width: min(980px, 92vw);
+        max-height: 82vh;
+        overflow: auto;
+        background: #fff;
+        border: 1px solid #999;
+        box-shadow: 0 6px 24px rgba(0,0,0,.25);
+        z-index: 9999;
     }
-    /* Scrollbars */
-    .slide-content::-webkit-scrollbar {
-        width: 5px;
+    .due-popup-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        border-bottom: 1px solid #ddd;
+        font-weight: 700;
+        font-size: 18px;
     }
-    .slide-content::-webkit-scrollbar-thumb:vertical {
-        margin: 5px;
-        background-color: #999;
-        -webkit-border-radius: 5px;
+    .due-popup-body {
+        padding: 12px;
     }
-    .slide-content::-webkit-scrollbar-button:start:decrement,
-    .slide-content::-webkit-scrollbar-button:end:increment {
-        height: 5px;
-        display: block;
+    .due-popup-close {
+        border: 0;
+        background: transparent;
+        font-size: 24px;
+        line-height: 1;
     }
-    table {
-  border-collapse: collapse;
-  border-spacing: 0;
-  width: 100%;
-  border: 1px solid #ddd;
-}
-
-th, td {
-  text-align: left;
-  padding: 8px;
-}
-
-tr:nth-child(even){background-color: #f2f2f2}
 </style>
 
 <div class="content-wrapper" style="min-height: 946px;">
     <section class="content-header">
-        <h1>
-            <i class="fa fa-money"></i> <?php echo $this->lang->line('fees_collection'); ?> <small> <?php echo $this->lang->line('filter_by_name1'); ?></small></h1>
+        <h1><i class="fa fa-money"></i> <?php echo $this->lang->line('fees_collection'); ?> <small> <?php echo $this->lang->line('filter_by_name1'); ?></small></h1>
     </section>
-    <!-- Main content -->
+
     <section class="content">
         <?php $this->load->view('reports/_finance'); ?>
         <div class="row">
             <div class="col-md-12">
                 <div class="box removeboxmius">
-                    <div class="box-header ptbnull"></div>
-                      <div class="box-header with-border">
+                    <div class="box-header with-border">
                         <h3 class="box-title"><i class="fa fa-search"></i> <?php echo $this->lang->line('select_criteria'); ?></h3>
                     </div>
-                    <form action="<?php echo site_url('admin/transaction/studentacademicreport') ?>"  method="post" accept-charset="utf-8">
+                    <form action="<?php echo site_url('admin/transaction/studentacademicreport') ?>" method="post" accept-charset="utf-8">
                         <div class="box-body">
                             <?php echo $this->customlib->getCSRF(); ?>
                             <div class="row">
-                                <div class="col-md-6">
+                                <div class="col-md-4">
                                     <div class="form-group">
-                                        <label for="exampleInputEmail1"><?php echo $this->lang->line('class'); ?><small class="req"> *</small></label>
-                                        <select autofocus="" id="class_id" name="class_id" class="form-control" >
+                                        <label><?php echo $this->lang->line('class'); ?><small class="req"> *</small></label>
+                                        <select autofocus="" id="class_id" name="class_id" class="form-control" onchange="loadSectionsForClass(this.value)">
                                             <option value=""><?php echo $this->lang->line('select'); ?></option>
-                                            <?php
-                                            foreach ($classlist as $class) {
-                                                ?>
+                                            <?php foreach ($classlist as $class) { ?>
                                                 <option value="<?php echo $class['id'] ?>" <?php if (set_value('class_id') == $class['id']) echo "selected=selected" ?>><?php echo $class['class'] ?></option>
-                                                <?php
-                                                $count++;
-                                            }
-                                            ?>
+                                            <?php } ?>
                                         </select>
                                         <span class="text-danger"><?php echo form_error('class_id'); ?></span>
                                     </div>
                                 </div>
-                                <div class="col-md-6">
+                                <div class="col-md-4">
                                     <div class="form-group">
-                                        <label for="exampleInputEmail1"><?php echo $this->lang->line('section'); ?></label>
-                                        <select  id="section_id" name="section_id" class="form-control" >
-                                             <option value=""><?php echo $this->lang->line('select'); ?></option>
-                                            <?php 
-                                            foreach($section_list as $value){
-                                                ?>
-                                                <option  <?php  if($value['section_id']==$section_id){ echo "selected";}?> value="<?php echo $value['section_id']; ?>"><?php echo $value['section'];?></option>
-                                            <?php
-
-                                            }
-                                            ?>
+                                        <label><?php echo $this->lang->line('section'); ?></label>
+                                        <select id="section_id" name="section_id" class="form-control">
+                                            <option value=""><?php echo $this->lang->line('select'); ?></option>
+                                            <?php foreach($section_list as $value){ ?>
+                                                <option <?php if($value['section_id']==$section_id){ echo "selected";}?> value="<?php echo $value['section_id']; ?>"><?php echo $value['section'];?></option>
+                                            <?php } ?>
                                         </select>
                                         <span class="text-danger"><?php echo form_error('section_id'); ?></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label>Due Date Upto</label>
+                                        <input type="text" name="as_of_date" class="form-control date" value="<?php echo isset($as_of_date) ? $as_of_date : date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat(date('Y-m-d'))); ?>" readonly="readonly" autocomplete="off">
+                                        <span class="text-danger"><?php echo form_error('as_of_date'); ?></span>
                                     </div>
                                 </div>
                             </div>
                         </div>
                         <div class="box-footer">
-
-                            <button type="submit" class="btn btn-primary btn-sm pull-right"><i class="fa fa-search"></i> <?php echo $this->lang->line('search'); ?></button>   </div>
+                            <button type="submit" class="btn btn-primary btn-sm pull-right"><i class="fa fa-search"></i> <?php echo $this->lang->line('search'); ?></button>
+                        </div>
                     </form>
-                  <div class="box-header ptbnull"></div>  
-                
-                <?php
-                if (isset($student_due_fee)) {
-                    ?>
-                    <div class="row">
-                        <div class="col-xs-12">
-                            <div class="" id="transfee">
-                                <div class="box-header ptbnull">
-                                    <h3 class="box-title titlefix"><i class="fa fa-users"></i> <?php echo $this->lang->line('balance_fees_report'); ?></h3>
-                                </div>                              
-                                <div class="box-body table-responsive">
-                                    <div style="overflow-x:auto;"><?php echo $this->lang->line('balance_fees_report')."<br>";
-                                    $this->customlib->get_postmessage(); ?></div> 
-                                    <a class="btn btn-default btn-xs pull-right" id="print" onclick="printDiv()" ><i class="fa fa-print"></i></a> <button class="btn btn-default btn-xs pull-right" id="btnExport" onclick="fnExcelReport();"> <i class="fa fa-file-excel-o"></i> </button>  
-                                    <table class="table table-striped table-hover " id="headerTable">
-                                        <thead>
-                                            <tr>
-                                               <th> Sr No.</th>
-                                               <th class="text text-left"><?php echo $this->lang->line('admission_no'); ?></th>
-                                                <th class="text text-left"><?php echo $this->lang->line('student_name'); ?></th>
-                                              
-												
-                                                  <?php if ($sch_setting->father_name) {  ?>
-                                                <th class="text text-left"><?php echo $this->lang->line('father_name'); ?></th>
-												<?php } ?>
-                                                <th class="text-right"><?php echo $this->lang->line('total_fees'); ?> <span><?php echo "(" . $currency_symbol . ")"; ?></span></th>
-                                                <th class="text-right"><?php echo $this->lang->line('paid_fees'); ?> <span><?php echo "(" . $currency_symbol . ")"; ?></span></th>
 
-                                                <th class="text text-right"><?php echo $this->lang->line('discount'); ?> <span><?php echo "(" . $currency_symbol . ")"; ?></span></th>
-                                                <th class="text text-right"><?php echo $this->lang->line('fine'); ?> <span><?php echo "(" . $currency_symbol . ")"; ?></span></th>
-                                                
-                                                
-
-                                                <th class="text-right"><?php echo $this->lang->line('balance'); ?> <span><?php echo "(" . $currency_symbol . ")"; ?></span></th>
-                                            </tr>
-                                        </thead>  
-                                        <tbody> 
-                                            <?php 
-                                            $grand_total=array();
-                                            $grand_depositfee=array();
-                                            $grand_discount=array();
-                                            $grand_fine=array();
-                                            $grand_balance=array();
-                                           // $grand_total=array();
-                                            foreach ($resultarray as $key => $value) {
-                                                                   
-                                                  
- $class= $value[0]['class_name'];
-                                             foreach($value as $key=>$section){
-                                             
-                                                     $name=array();
-                                                    $admission_no=array();
-                                                    $roll_no=array();
-                                                    $father_name=array();
-                                                    $totalfeelabel=array();
-                                                    $depositfeelabel=array();
-                                                    $discountlabel=array();
-                                                    $finelabel=array();
-                                                    $balancelabel=array();
+                    <?php if (isset($student_due_fee)) { ?>
+                    <div class="box-body" id="transfee">
+                        <div class="box-header ptbnull">
+                            <h3 class="box-title titlefix"><i class="fa fa-users"></i> <?php echo $this->lang->line('balance_fees_report'); ?></h3>
+                        </div>
+                        <div class="table-responsive">
+                            <div class="dt-buttons pull-right" style="margin-bottom:10px;">
+                                <a class="btn btn-default btn-xs" id="print" onclick="printDiv()"><i class="fa fa-print"></i></a>
+                                <button class="btn btn-default btn-xs" id="btnExport" onclick="fnExcelReport();"><i class="fa fa-file-excel-o"></i></button>
+                            </div>
+                            
+                            <table class="table table-striped table-hover" id="headerTable">
+                                <thead>
+                                    <tr>
+                                        <th>Sr No.</th>
+                                        <th onclick="sortBalanceTableByColumn(1)"><?php echo $this->lang->line('admission_no'); ?></th>
+                                        <th onclick="sortBalanceTableByColumn(2)"><?php echo $this->lang->line('student_name'); ?></th>
+                                        <?php if ($sch_setting->father_name) { ?>
+                                        <th onclick="sortBalanceTableByColumn(3)"><?php echo $this->lang->line('father_name'); ?></th>
+                                        <?php } ?>
+                                        <th class="text-right" onclick="sortBalanceTableByColumn(<?php echo ($sch_setting->father_name) ? 4 : 3; ?>)">Total Fees (<?php echo $currency_symbol; ?>)</th>
+                                        <th class="text-right" onclick="sortBalanceTableByColumn(<?php echo ($sch_setting->father_name) ? 5 : 4; ?>)">Paid Fees (<?php echo $currency_symbol; ?>)</th>
+                                        <th class="text-right" onclick="sortBalanceTableByColumn(<?php echo ($sch_setting->father_name) ? 6 : 5; ?>)">Discount (<?php echo $currency_symbol; ?>)</th>
+                                        <th class="text-right" onclick="sortBalanceTableByColumn(<?php echo ($sch_setting->father_name) ? 7 : 6; ?>)">Fine (<?php echo $currency_symbol; ?>)</th>
+                                        <th class="text-right" onclick="sortBalanceTableByColumn(<?php echo ($sch_setting->father_name) ? 8 : 7; ?>)">Balance (<?php echo $currency_symbol; ?>)</th>
+                                        <th class="text-center">Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php 
+                                    $g_total = $g_deposit = $g_discount = $g_fine = $g_balance = 0;
+                                    $serial_no = 0;
+                                    if (!empty($resultarray)) {
+                                        foreach ($resultarray as $key => $value) {
+                                            foreach($value as $section){
                                                 foreach($section['result'] as $students){
-                                                  
-                                                    $name[]=$students->name;
-                                                    $admission_no[]=$students->admission_no;
-                                                    $roll_no[]=$students->roll_no;
-                                                    $father_name[]=$students->father_name;
-
-                                                        $totalfeelabel[]=number_format($students->totalfee,2,'.','');
-
-                                                        $depositfeelabel[]=number_format($students->deposit,2,'.','');
-
-                                                        $discountlabel[]=number_format($students->discount,2,'.','');
-
-                                                        $finelabel[]=number_format($students->fine,2,'.','');
-
-                                                        $balancelabel[]=$students->balance;
-                                                   
-
+                                                    $g_total += $students->totalfee;
+                                                    $g_deposit += $students->deposit;
+                                                    $g_discount += $students->discount;
+                                                    $g_fine += $students->fine;
+                                                    $g_balance += $students->balance;
+                                    ?>
+                                    <tr class="balance-main-row">
+                                        <td><?php echo ++$serial_no; ?></td>
+                                        <td><?php echo $students->admission_no; ?></td>
+                                        <td><?php echo $students->name; ?></td>
+                                        <?php if ($sch_setting->father_name) { ?>
+                                        <td><?php echo $students->father_name; ?></td>
+                                        <?php } ?>
+                                        <td class="text-right total-amount"><?php echo number_format($students->totalfee, 2, '.', ''); ?></td>
+                                        <td class="text-right paid-amount"><?php echo number_format($students->deposit, 2, '.', ''); ?></td>
+                                        <td class="text-right"><?php echo number_format($students->discount, 2, '.', ''); ?></td>
+                                        <td class="text-right"><?php echo number_format($students->fine, 2, '.', ''); ?></td>
+                                        <td class="text-right balance-amount"><?php echo number_format($students->balance, 2, '.', ''); ?></td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-default btn-xs show-due-breakup due-toggle-btn" onclick="toggleDueBreakupRow('due_row_<?php echo $students->admission_no; ?>', this); return false;">
+                                                <i class="fa fa-plus"></i>
+                                            </button>
+                                            <div id="due_breakup_<?php echo $students->admission_no; ?>" class="hide due-breakup-content">
+                                                <table class="table table-bordered table-condensed">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Fees Group</th>
+                                                            <th>Fees Head</th>
+                                                            <th>Due Date</th>
+                                                            <th class="text-right">Amount</th>
+                                                            <th class="text-right">Paid</th>
+                                                            <th class="text-right">Discount</th>
+                                                            <th class="text-right">Fine</th>
+                                                            <th class="text-right">Balance</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <?php if (!empty($students->due_breakup)) { ?>
+                                                            <?php foreach ($students->due_breakup as $due_head) { ?>
+                                                                <tr>
+                                                                    <td><?php echo $due_head['group']; ?></td>
+                                                                    <td><?php echo $due_head['type']; ?></td>
+                                                                    <td><?php echo date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat($due_head['due_date'])); ?></td>
+                                                                    <td class="text-right"><?php echo number_format($due_head['amount'], 2, '.', ''); ?></td>
+                                                                    <td class="text-right"><?php echo number_format($due_head['paid'], 2, '.', ''); ?></td>
+                                                                    <td class="text-right"><?php echo number_format($due_head['discount'], 2, '.', ''); ?></td>
+                                                                    <td class="text-right"><?php echo number_format($due_head['fine'], 2, '.', ''); ?></td>
+                                                                    <td class="text-right"><?php echo number_format($due_head['balance'], 2, '.', ''); ?></td>
+                                                                </tr>
+                                                            <?php } ?>
+                                                        <?php } else { ?>
+                                                            <tr><td colspan="8" class="text-center">No due heads found.</td></tr>
+                                                        <?php } ?>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr id="due_row_<?php echo $students->admission_no; ?>" class="due-detail-row" style="display:none;background:#fff;">
+                                        <td colspan="<?php echo ($sch_setting->father_name) ? 10 : 9; ?>" class="due-detail-cell">
+                                            <div class="due-detail-panel">
+                                                <div class="due-detail-title">
+                                                    <span><?php echo $students->name . " - " . $students->admission_no; ?> Due Heads</span>
+                                                    <span>
+                                                        <span class="due-total-pill">Total: <?php echo $currency_symbol . number_format($students->totalfee, 2, '.', ''); ?></span>
+                                                        <span class="due-balance-pill">Balance: <?php echo $currency_symbol . number_format($students->balance, 2, '.', ''); ?></span>
+                                                    </span>
+                                                </div>
+                                                <table class="table table-bordered table-condensed due-detail-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Fees Group</th>
+                                                            <th>Fees Head</th>
+                                                            <th>Due Date</th>
+                                                            <th class="text-right">Amount</th>
+                                                            <th class="text-right">Paid</th>
+                                                            <th class="text-right">Discount</th>
+                                                            <th class="text-right">Fine</th>
+                                                            <th class="text-right">Balance</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <?php if (!empty($students->due_breakup)) { ?>
+                                                            <?php foreach ($students->due_breakup as $due_head) { ?>
+                                                                <tr>
+                                                                    <td><?php echo $due_head['group']; ?></td>
+                                                                    <td><?php echo $due_head['type']; ?></td>
+                                                                    <td><?php echo date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat($due_head['due_date'])); ?></td>
+                                                                    <td class="text-right total-amount"><?php echo number_format($due_head['amount'], 2, '.', ''); ?></td>
+                                                                    <td class="text-right paid-amount"><?php echo number_format($due_head['paid'], 2, '.', ''); ?></td>
+                                                                    <td class="text-right"><?php echo number_format($due_head['discount'], 2, '.', ''); ?></td>
+                                                                    <td class="text-right"><?php echo number_format($due_head['fine'], 2, '.', ''); ?></td>
+                                                                    <td class="text-right balance-amount"><?php echo number_format($due_head['balance'], 2, '.', ''); ?></td>
+                                                                </tr>
+                                                            <?php } ?>
+                                                        <?php } else { ?>
+                                                            <tr><td colspan="8" class="text-center">No due heads found.</td></tr>
+                                                        <?php } ?>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <?php 
                                                 }
-
-                                            if(!empty($balancelabel)){ 
-                                              
-?>
-                                               <tr>
-                                               	<td >
-                                                        <table><?php foreach($name as $detail){
-                                                        	?>
-                                                        	<tr><td><?php echo ++$counter; ?></td></tr>
-                                                        	<?php
-                                                        }?></table>
-                                                        </td>
-                                                        
-                                                         <td >
-                                                        <table width=100px><?php foreach($admission_no as $admission_detail){
-                                                        	?>
-                                                        	<tr><td><?php echo $admission_detail; ?></td></tr>
-                                                        	<?php
-                                                        }?></table>
-                                                        </td>
-                                                        
-                                                        <td >
-                                                        <table width=200px><?php foreach($name as $detail){
-                                                        	?>
-                                                        	<tr><td><?php echo $detail; ?></td></tr>
-                                                        	<?php
-                                                        }?></table>
-                                                        </td>
-                                                        
-                                                       
-                                                         
-                                                        <td >
-                                                        <table width=200px><?php foreach($father_name as $father_name_detail){
-                                                        	?>
-                                                        	<tr><td><?php echo $father_name_detail; ?></td></tr>
-                                                        	<?php
-                                                        }?></table>
-                                                        </td>
-                                                         
-                                                        <td class="text-right">
-                                                        <table  width="100%"><?php foreach($totalfeelabel as $totalfeelabel_detail){
-                                                        	?>
-                                                        	<tr><td><?php echo $totalfeelabel_detail; ?></td></tr>
-                                                        	<?php
-                                                        }?></table>
-                                                        </td>
-                                                         
-                                                        <td class="text-right">
-                                                        <table  width="100%"><?php foreach($depositfeelabel as $depositfeelabel_detail){
-                                                        	?>
-                                                        	<tr><td><?php echo $depositfeelabel_detail; ?></td></tr>
-                                                        	<?php
-                                                        }?></table>
-                                                        </td>
-                                                         
-                                                        <td class="text-right">
-                                                        <table  width="100%"><?php foreach($discountlabel as $discountlabel_detail){
-                                                        	?>
-                                                        	<tr><td><?php echo $discountlabel_detail; ?></td></tr>
-                                                        	<?php
-                                                        }?></table>
-                                                        </td>
-                                                         
-                                                        <td class="text-right">
-                                                        <table  width="100%"><?php foreach($finelabel as $finelabel_detail){
-                                                        	?>
-                                                        	<tr><td><?php echo $finelabel_detail; ?></td></tr>
-                                                        	<?php
-                                                        }?></table>
-                                                        </td>
-                                                         
-                                                        <td class="text-right">
-                                                        <table  width="100%"><?php foreach($balancelabel as $balancelabel_detail){
-                                                        	?>
-                                                        	<tr><td><?php echo $balancelabel_detail; ?></td></tr>
-                                                        	<?php
-                                                        }?></table>
-                                                        </td>
-                                                        
-                                                    
-                                               </tr>
-                                       <tr class="box box-solid total-bg">
-                                               	<td></td>
-                                               	<td></td>
-                                               	<td></td>
-                                               	<td><?php echo $this->lang->line('total'); ?></td>
-                                               	<td class="text-right"><?php echo array_sum($totalfeelabel);?></td>
-                                               	<td class="text-right"><?php echo array_sum($depositfeelabel);?></td>
-                                               	<td class="text-right"><?php echo array_sum($discountlabel);?></td>
-                                               	<td class="text-right"><?php echo array_sum($finelabel);?></td>
-                                               	<td class="text-right"><?php echo array_sum($balancelabel);?></td>
-                                               </tr>
-                                              <?php
-                                              $class=''; 
-                                              $grand_total[]=array_sum($totalfeelabel);
-                                              $grand_depositfee[]=array_sum($depositfeelabel);
-                                              $grand_discount[]=array_sum($discountlabel);
-                                              $grand_fine[]=array_sum($finelabel);
-                                               $grand_balance[]=array_sum($balancelabel);
-                                                 }
-
-                                               
-                                             
-
-                                                
                                             }
+                                        }
+                                    } ?>
+                                </tbody>
+                                <tfoot>
+                                <tr class="box box-solid total-bg" style="font-weight:bold;background:#222;color:#fff;">
+    <td colspan="<?php echo ($sch_setting->father_name) ? 4 : 3; ?>" class="text-right">
+        <?php echo $this->lang->line('grand_total'); ?>
+    </td>
+    <td class="text-right"><?php echo number_format($g_total,2,'.',''); ?></td>
+    <td class="text-right"><?php echo number_format($g_deposit,2,'.',''); ?></td>
+    <td class="text-right"><?php echo number_format($g_discount,2,'.',''); ?></td>
+    <td class="text-right"><?php echo number_format($g_fine,2,'.',''); ?></td>
+    <td class="text-right"><?php echo number_format($g_balance,2,'.',''); ?></td>
+    <td></td>
+</tr>
+</tfoot>
 
-                                            ?>
-                                            
-                                            <?php
-                                            ?>
-                                       <tr class="box box-solid total-bg">
-                                               	<td></td>
-                                               	<td></td>
-                                               	<td></td>
-                                               	<td><?php echo $this->lang->line('grand_total'); ?></td>
-                                               	<td class="text-right"><?php echo array_sum($grand_total);?></td>
-                                               	<td class="text-right"><?php echo array_sum($grand_depositfee);?></td>
-                                               	<td class="text-right"><?php echo array_sum($grand_discount);?></td>
-                                               	<td class="text-right"><?php echo array_sum($grand_fine);?></td>
-                                               	<td class="text-right"><?php echo array_sum($grand_balance);?></td>
-                                               </tr>
-
-                                        </tbody> 
-                                    </table>
-                                </div>                            
-                            </div>                       
+                            </table>
                         </div>
                     </div>
-                 </div><!--./box box-primary-->
-                    <?php
-
-                }}
-
-                ?>
+                    <?php } ?>
+                </div>
             </div>
         </div>
-                </section>
-            </div>
+    </section>
+</div>
 
-            <script type="text/javascript">
-              function removeElement() {
-  document.getElementById("imgbox1").style.display = "block";
-}
-                function getSectionByClass(class_id, section_id) {
-                    if (class_id != "" && section_id != "") {
-                        $('#section_id').html("");
-                        var base_url = '<?php echo base_url() ?>';
-                        var div_data = '<option value=""><?php echo $this->lang->line('select'); ?></option>';
-                        $.ajax({
-                            type: "GET",
-                            url: base_url + "sections/getByClass",
-                            data: {'class_id': class_id},
-                            dataType: "json",
-                            success: function (data) {
-                                $.each(data, function (i, obj)
-                                {
-                                    var sel = "";
-                                    if (section_id == obj.section_id) {
-                                        sel = "selected";
-                                    }
-                                    div_data += "<option value=" + obj.section_id + " " + sel + ">" + obj.section + "</option>";
-                                });
-                                $('#section_id').html(div_data);
-                            }
-                        });
-                    }
-                }
-                $(document).ready(function () {
-                    $(document).on('change', '#class_id', function (e) {
-                        $('#section_id').html("");
-                        var class_id = $(this).val();
-                        var base_url = '<?php echo base_url() ?>';
-                        var div_data = '<option value=""><?php echo $this->lang->line('select'); ?></option>';
-                        $.ajax({
-                            type: "GET",
-                            url: base_url + "sections/getByClass",
-                            data: {'class_id': class_id},
-                            dataType: "json",
-                            success: function (data) {
-                                $.each(data, function (i, obj)
-                                {
-                                    div_data += "<option value=" + obj.section_id + ">" + obj.section + "</option>";
-                                });
+<div class="due-popup-backdrop"></div>
+<div class="due-popup" id="dueBreakupPopup">
+    <div class="due-popup-header">
+        <span id="dueBreakupPopupLabel">Due Heads</span>
+        <button type="button" class="due-popup-close" onclick="closeDueBreakup()" aria-label="Close">&times;</button>
+    </div>
+    <div class="due-popup-body" id="dueBreakupPopupBody"></div>
+</div>
 
-                                $('#section_id').html(div_data);
-                            }
-                        });
-                    });
-                    $(document).on('change', '#section_id', function (e) {
-                        getStudentsByClassAndSection();
-                    });
-                    var class_id = $('#class_id').val();
-                    var section_id = '<?php echo set_value('section_id') ?>';
-                    getSectionByClass(class_id, section_id);
-                });
-                function getStudentsByClassAndSection() {
-                    $('#student_id').html("");
-                    var class_id = $('#class_id').val();
-                    var section_id = $('#section_id').val();
-                    var base_url = '<?php echo base_url() ?>';
-                    var div_data = '<option value=""><?php echo $this->lang->line('select'); ?></option>';
-                    $.ajax({
-                        type: "GET",
-                        url: base_url + "student/getByClassAndSection",
-                        data: {'class_id': class_id, 'section_id': section_id},
-                        dataType: "json",
-                        success: function (data) {
-                            $.each(data, function (i, obj)
-                            {
-                                div_data += "<option value=" + obj.id + ">" + obj.firstname + " " + obj.lastname + "</option>";
-                            });
-                            $('#student_id').append(div_data);
-                        }
-                    });
-                }
+<script type="text/javascript">
+var balanceSortState = {};
 
-                $(document).ready(function () {
-                    $("ul.type_dropdown input[type=checkbox]").each(function () {
-                        $(this).change(function () {
-                            var line = "";
-                            $("ul.type_dropdown input[type=checkbox]").each(function () {
-                                if ($(this).is(":checked")) {
-                                    line += $("+ span", this).text() + ";";
-                                }
-                            });
-                            $("input.form-control").val(line);
-                        });
-                    });
-                });
-                $(document).ready(function () {
-                    $.extend($.fn.dataTable.defaults, {
-                        ordering: false,
-                        paging: false,
-                        bSort: false,
-                        info: false
-                    });
-                });
-            </script>
-            <script> 
-
-  document.getElementById("print").style.display = "block";
-  document.getElementById("btnExport").style.display = "block";
-
-        function printDiv() { 
-            document.getElementById("print").style.display = "none";
-             document.getElementById("btnExport").style.display = "none";
-            var divElements = document.getElementById('transfee').innerHTML;
-            var oldPage = document.body.innerHTML;
-            document.body.innerHTML = 
-              "<html><head><title></title></head><body>" + 
-              divElements + "</body>";
-            window.print();
-            document.body.innerHTML = oldPage;
-
-            location.reload(true);
-        }
-    
- function fnExcelReport()
-{
-    var tab_text="<table border='2px'><tr >";
-    var textRange; var j=0;
-    tab = document.getElementById('headerTable'); // id of table
-
-    for(j = 0 ; j < tab.rows.length ; j++) 
-    {     
-        tab_text=tab_text+tab.rows[j].innerHTML+"</tr>";
-        //tab_text=tab_text+"</tr>";
+function loadSectionsForClass(classId) {
+    var sectionSelect = document.getElementById('section_id');
+    if (!sectionSelect) {
+        return;
     }
 
+    sectionSelect.innerHTML = '<option value=""><?php echo $this->lang->line('select'); ?></option>';
+    if (!classId) {
+        return;
+    }
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '<?php echo base_url(); ?>sections/getByClass?class_id=' + encodeURIComponent(classId), true);
+    xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4 && xhr.status === 200) {
+            try {
+                var data = JSON.parse(xhr.responseText);
+                data.forEach(function (obj) {
+                    var option = document.createElement('option');
+                    option.value = obj.section_id;
+                    option.textContent = obj.section;
+                    sectionSelect.appendChild(option);
+                });
+            } catch (e) {}
+        }
+    };
+    xhr.send();
+}
+
+function openDueBreakup(button) {
+    var targetId = button.getAttribute('data-target');
+    var target = document.getElementById(targetId);
+    document.getElementById('dueBreakupPopupLabel').textContent = button.getAttribute('data-title') || 'Due Heads';
+    document.getElementById('dueBreakupPopupBody').innerHTML = target ? target.innerHTML : 'No due heads found.';
+    document.querySelector('.due-popup-backdrop').style.display = 'block';
+    document.getElementById('dueBreakupPopup').style.display = 'block';
+}
+
+function closeDueBreakup() {
+    document.querySelector('.due-popup-backdrop').style.display = 'none';
+    document.getElementById('dueBreakupPopup').style.display = 'none';
+    document.getElementById('dueBreakupPopupBody').innerHTML = '';
+}
+
+function sortBalanceTableByColumn(columnIndex) {
+    var table = document.getElementById('headerTable');
+    if (!table || !table.tBodies.length) {
+        return;
+    }
+    var asc = balanceSortState[columnIndex] !== 'asc';
+    balanceSortState = {};
+    balanceSortState[columnIndex] = asc ? 'asc' : 'desc';
+    sortBalanceTable(table, columnIndex, asc);
+    refreshSerialNumbers(table);
+}
+
+function toggleDueBreakupRow(rowId, button) {
+    var row = document.getElementById(rowId);
+    if (!row) {
+        return;
+    }
+    var open = row.style.display === 'none' || row.style.display === '';
+    row.style.display = open ? 'table-row' : 'none';
+    if (button) {
+        if (open) {
+            button.classList.add('active');
+        } else {
+            button.classList.remove('active');
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    if (window.jQuery && jQuery.fn.datepicker) {
+        jQuery('.date').datepicker({
+            format: date_format,
+            autoclose: true,
+            todayHighlight: true
+        });
+    }
+
+    document.addEventListener('click', function (event) {
+        if (event.target.classList.contains('due-popup-backdrop')) {
+            closeDueBreakup();
+        }
+    });
+
+    var table = document.getElementById('headerTable');
+    if (table && table.tHead && table.tBodies.length) {
+        var headers = table.tHead.rows[0].cells;
+        Array.prototype.forEach.call(headers, function (header, index) {
+            if (index === 0 || index === headers.length - 1) {
+                return;
+            }
+            header.classList.add('sortable');
+        });
+        refreshSerialNumbers(table);
+    }
+});
+
+function sortBalanceTable(table, columnIndex, asc) {
+    var tbody = table.tBodies[0];
+    var rows = Array.prototype.slice.call(tbody.rows).filter(function (row) {
+        return row.className.indexOf('balance-main-row') !== -1;
+    });
+    rows.sort(function (a, b) {
+        var aText = (a.cells[columnIndex] ? a.cells[columnIndex].innerText : '').trim();
+        var bText = (b.cells[columnIndex] ? b.cells[columnIndex].innerText : '').trim();
+        var aNum = parseFloat(aText.replace(/,/g, ''));
+        var bNum = parseFloat(bText.replace(/,/g, ''));
+        var result;
+        if (!isNaN(aNum) && !isNaN(bNum)) {
+            result = aNum - bNum;
+        } else {
+            result = aText.localeCompare(bText);
+        }
+        return asc ? result : -result;
+    });
+    rows.forEach(function (row) {
+        var detailRow = row.nextElementSibling && row.nextElementSibling.className.indexOf('due-detail-row') !== -1 ? row.nextElementSibling : null;
+        tbody.appendChild(row);
+        if (detailRow) {
+            tbody.appendChild(detailRow);
+        }
+    });
+}
+
+function refreshSerialNumbers(table) {
+    var serial = 1;
+    Array.prototype.forEach.call(table.tBodies[0].rows, function (row) {
+        if (row.className.indexOf('balance-main-row') === -1) {
+            return;
+        }
+        if (row.cells[0]) {
+            row.cells[0].innerText = serial++;
+        }
+    });
+}
+
+function printDiv() {
+    var divElements = document.getElementById('transfee').innerHTML;
+    var oldPage = document.body.innerHTML;
+    document.body.innerHTML = "<html><head><title></title></head><body>" + divElements + "</body>";
+    window.print();
+    document.body.innerHTML = oldPage;
+    location.reload(true);
+}
+
+function fnExcelReport() {
+    var tab_text="<table border='2px'><tr>";
+    var tab = document.getElementById('headerTable'); 
+    for(var j = 0 ; j < tab.rows.length ; j++) {     
+        tab_text=tab_text+tab.rows[j].innerHTML+"</tr>";
+    }
     tab_text=tab_text+"</table>";
-    tab_text= tab_text.replace(/<A[^>]*>|<\/A>/g, "");//remove if u want links in your table
-    tab_text= tab_text.replace(/<img[^>]*>/gi,""); // remove if u want images in your table
-    tab_text= tab_text.replace(/<input[^>]*>|<\/input>/gi, ""); // reomves input params
-
-    var ua = window.navigator.userAgent;
-    var msie = ua.indexOf("MSIE "); 
-
-    if (msie > 0 || !!navigator.userAgent.match(/Trident.*rv\:11\./))      // If Internet Explorer
-    {
-        txtArea1.document.open("txt/html","replace");
-        txtArea1.document.write(tab_text);
-        txtArea1.document.close();
-        txtArea1.focus(); 
-        sa=txtArea1.document.execCommand("SaveAs",true,"Say Thanks to Sumit.xls");
-    }  
-    else                 //other browser not tested on IE 11
-        sa = window.open('data:application/vnd.ms-excel,' + encodeURIComponent(tab_text));  
-
+    var sa = window.open('data:application/vnd.ms-excel,' + encodeURIComponent(tab_text));  
     return (sa);
 }
-    </script>
-
-
+</script>

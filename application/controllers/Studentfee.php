@@ -33,6 +33,40 @@ class Studentfee extends Admin_Controller
 
     }
 
+    public function feecard()
+    {
+        if (!$this->rbac->hasPrivilege('fees_card', 'can_view')) {
+            access_denied();
+        }
+
+        $this->session->set_userdata('top_menu', 'Fees Collection');
+        $this->session->set_userdata('sub_menu', 'studentfee/feecard');
+
+        $admission_no = trim($this->input->get('admission_no'));
+        $data['title']        = 'Fees Card';
+        $data['admission_no'] = $admission_no;
+        $data['student']      = array();
+        $data['fee_card']     = array();
+        $data['amount_words'] = '';
+        $data['setting']      = $this->setting_model->getSetting();
+
+        if ($admission_no !== '') {
+            $student = $this->studentfeemaster_model->getFeeCardStudentByAdmissionNo($admission_no);
+            if (!empty($student)) {
+                $this->studentfeemaster_model->syncTransportFee($student['student_session_id']);
+                $data['student']      = $student;
+                $data['fee_card']     = $this->studentfeemaster_model->getStudentFeeCard($student['student_session_id']);
+                $data['amount_words'] = $this->amountInWords((int) round($data['fee_card']['totals']['received']));
+            } else {
+                $this->session->set_flashdata('msg', '<div class="alert alert-danger">Student not found for this Scholar / Admission No.</div>');
+            }
+        }
+
+        $this->load->view('layout/header', $data);
+        $this->load->view('studentfee/fees_card', $data);
+        $this->load->view('layout/footer', $data);
+    }
+
      public function collection_report()
     {
 
@@ -90,7 +124,7 @@ class Studentfee extends Admin_Controller
         
 
         $this->form_validation->set_rules('search_type', $this->lang->line('search')." ".$this->lang->line('type'), 'trim|required|xss_clean');
-        $this->form_validation->set_rules('collect_by', $this->lang->line('collect')." ".$this->lang->line('by'), 'trim|required|xss_clean');
+        $this->form_validation->set_rules('collect_by', $this->lang->line('collect')." ".$this->lang->line('by'), 'trim|xss_clean');
         $this->form_validation->set_rules('group', $this->lang->line('group')." ".$this->lang->line('by'), 'trim|required|xss_clean');
   
        
@@ -101,7 +135,7 @@ class Studentfee extends Admin_Controller
 
         }else{
 
-       $data['results']=$this->studentfeemaster_model->getFeeCollectionReport($start_date,$end_date,$received_by,$group);  
+       $data['results']=$this->aggregateCollectionByReceipt($this->studentfeemaster_model->getFeeCollectionReport($start_date,$end_date,$received_by,$group));  
 
         if($group!=''){
 
@@ -148,6 +182,45 @@ class Studentfee extends Admin_Controller
         $this->load->view('layout/header', $data);
         $this->load->view('studentfee/collection_report', $data);
         $this->load->view('layout/footer', $data);
+    }
+
+    private function aggregateCollectionByReceipt($results)
+    {
+        $collection = array();
+
+        if (empty($results)) {
+            return $collection;
+        }
+
+        foreach ($results as $row) {
+            $detail_row = $row;
+            $receipt_no = !empty($row['receipt_number']) ? $row['receipt_number'] : ($row['id'] . "/" . $row['inv_no']);
+            $amount = isset($row['amount']) ? (float) $row['amount'] : 0;
+            $discount = isset($row['amount_discount']) ? (float) $row['amount_discount'] : 0;
+            $fine = isset($row['amount_fine']) ? (float) $row['amount_fine'] : 0;
+
+            if (!empty($row['receipt_number'])) {
+                $key = 'receipt|' . $receipt_no . '|' . $row['payment_mode'] . '|' . $row['date'] . '|' . $row['student_id'];
+            } else {
+                $key = 'legacy|' . $row['student_id'] . '|' . $row['date'] . '|' . $row['payment_mode'] . '|' . $row['description'] . '|' . $row['received_by'];
+            }
+
+            if (!isset($collection[$key])) {
+                $row['receipt_no'] = $receipt_no;
+                $row['amount'] = 0;
+                $row['amount_discount'] = 0;
+                $row['amount_fine'] = 0;
+                $row['items'] = array();
+                $collection[$key] = $row;
+            }
+
+            $collection[$key]['amount'] += $amount;
+            $collection[$key]['amount_discount'] += $discount;
+            $collection[$key]['amount_fine'] += $fine;
+            $collection[$key]['items'][] = $detail_row;
+        }
+
+        return array_values($collection);
     }
 
     public function pdf()
@@ -370,47 +443,20 @@ class Studentfee extends Admin_Controller
         $this->load->view('layout/footer', $data);
     }
 
-  
-    public function deleteFee() {
-        $main_invoice = $this->input->post('main_invoice');
+    public function deleteFee()
+    {
+
+        if (!$this->rbac->hasPrivilege('collect_fees', 'can_delete')) {
+            access_denied();
+        }
+        $invoice_id  = $this->input->post('main_invoice');
         $sub_invoice = $this->input->post('sub_invoice');
-        $staff_record=$this->staff_model->get($this->customlib->getStaffID());
-        $user_id = $staff_record['id'];
-
-        echo "User ID: " . $user_id;
-
-        if (empty($main_invoice)) {
-            echo json_encode(['status' => 'error', 'message' => 'Invoice ID is required']);
-            return;
+        if (!empty($invoice_id)) {
+            $this->studentfee_model->remove($invoice_id, $sub_invoice);
         }
-
-        $this->db->where('id', $main_invoice);
-        $record = $this->db->get('student_fees_deposite')->row_array();
-
-        if (!$record) {
-            echo json_encode(['status' => 'error', 'message' => 'Record not found']);
-            return;
-        }
-
-        $this->db->where('id', $main_invoice);
-        $deleted = $this->db->delete('student_fees_deposite');
-
-        if ($deleted) {
-            $this->db->where('student_fees_deposite_id', $main_invoice);
-            $this->db->order_by('deleted_at', 'DESC');
-            $this->db->limit(1);
-            $this->db->update('student_fees_deposite_deleted', [
-                'deleted_by' => $user_id
-            ]);
-
-            log_message('info', 'Fee deleted by staff ID: ' . $user_id . ' for invoice ' . $main_invoice);
-            echo json_encode(['status' => 'success']);
-        } else {
-            echo json_encode(['status' => 'error', 'message' => 'Failed to delete record']);
-        }
+        $array = array('status' => 'success', 'result' => 'success');
+       echo json_encode($array);
     }
-
-
 
     public function deleteStudentDiscount()
     {
@@ -428,6 +474,7 @@ class Studentfee extends Admin_Controller
     {
         $setting_result      = $this->setting_model->get();
         $data['settinglist'] = $setting_result;
+        $data['account_bank_ledgers'] = $this->getAccountBankLedgers();
         $record              = $this->input->post('data');
         $record_array        = json_decode($record);
 
@@ -455,6 +502,7 @@ class Studentfee extends Admin_Controller
         }
         $data['title']   = 'Student Detail';
 
+        $this->studentfeemaster_model->syncTransportFee($id);
         $student         = $this->student_model->getByStudentSession($id);
         $data['student'] = $student;
 
@@ -471,10 +519,73 @@ class Studentfee extends Admin_Controller
         $session                      = $this->setting_model->getCurrentSession();
         $studentlistbysection         = $this->student_model->getStudentClassSection($student["class_id"], $session);
         $data["studentlistbysection"] = $studentlistbysection;
+        $data['account_bank_ledgers'] = $this->getAccountBankLedgers();
   
         $this->load->view('layout/header', $data);
         $this->load->view('studentfee/studentAddfee', $data);
         $this->load->view('layout/footer', $data);
+    }
+
+    private function amountInWords($number)
+    {
+        $number = (int) $number;
+        if ($number === 0) {
+            return 'Zero Only';
+        }
+
+        $words = array(
+            0 => '', 1 => 'One', 2 => 'Two', 3 => 'Three', 4 => 'Four', 5 => 'Five',
+            6 => 'Six', 7 => 'Seven', 8 => 'Eight', 9 => 'Nine', 10 => 'Ten',
+            11 => 'Eleven', 12 => 'Twelve', 13 => 'Thirteen', 14 => 'Fourteen',
+            15 => 'Fifteen', 16 => 'Sixteen', 17 => 'Seventeen', 18 => 'Eighteen',
+            19 => 'Nineteen', 20 => 'Twenty', 30 => 'Thirty', 40 => 'Forty',
+            50 => 'Fifty', 60 => 'Sixty', 70 => 'Seventy', 80 => 'Eighty', 90 => 'Ninety',
+        );
+
+        $convert_two_digits = function ($num) use ($words) {
+            if ($num < 21) {
+                return $words[$num];
+            }
+
+            $ten = ((int) ($num / 10)) * 10;
+            $unit = $num % 10;
+            return trim($words[$ten] . ' ' . $words[$unit]);
+        };
+
+        $convert_three_digits = function ($num) use ($words, $convert_two_digits) {
+            $result = '';
+            if ($num >= 100) {
+                $result .= $words[(int) ($num / 100)] . ' Hundred ';
+                $num = $num % 100;
+            }
+            if ($num > 0) {
+                $result .= $convert_two_digits($num);
+            }
+
+            return trim($result);
+        };
+
+        $parts = array();
+        $crore = (int) ($number / 10000000);
+        if ($crore > 0) {
+            $parts[] = $convert_three_digits($crore) . ' Crore';
+            $number = $number % 10000000;
+        }
+        $lakh = (int) ($number / 100000);
+        if ($lakh > 0) {
+            $parts[] = $convert_three_digits($lakh) . ' Lakh';
+            $number = $number % 100000;
+        }
+        $thousand = (int) ($number / 1000);
+        if ($thousand > 0) {
+            $parts[] = $convert_three_digits($thousand) . ' Thousand';
+            $number = $number % 1000;
+        }
+        if ($number > 0) {
+            $parts[] = $convert_three_digits($number);
+        }
+
+        return trim(implode(' ', $parts)) . ' Only';
     }
 
     public function deleteTransportFee()
@@ -560,24 +671,64 @@ class Studentfee extends Admin_Controller
             echo json_encode($array);
         } else {
             $staff_record=$this->staff_model->get($this->customlib->getStaffID());
-          
+           
             $collected_by             = " Collected By: " . $this->customlib->getAdminSessionUserName()."(". $staff_record['employee_id'].")";
             $student_fees_discount_id = $this->input->post('student_fees_discount_id');
+            $payment_mode = $this->input->post('payment_mode');
+
+            if ($payment_mode == 'OnlinePay' && (trim((string) $this->input->post('transaction_id')) == '' || trim((string) $this->input->post('bank_details')) == '')) {
+                $array = array(
+                    'status' => 'fail',
+                    'error'  => array(
+                        'transaction_id' => trim((string) $this->input->post('transaction_id')) == '' ? 'Transaction ID is required for online payment.' : '',
+                        'bank_details'   => trim((string) $this->input->post('bank_details')) == '' ? 'Bank details are required for online payment.' : '',
+                    ),
+                );
+                echo json_encode($array);
+                return;
+            }
+
+            $account_bank_ledger_id = (int) $this->input->post('account_bank_ledger_id');
+            if (!$this->isCashPaymentMode($payment_mode) && !$this->isValidAccountBankLedger($account_bank_ledger_id)) {
+                $array = array(
+                    'status' => 'fail',
+                    'error'  => array(
+                        'account_bank_ledger_id' => 'Please select school bank account for cheque/online payment.',
+                    ),
+                );
+                echo json_encode($array);
+                return;
+            }
+             
             $json_array               = array(
                 'amount'          => $this->input->post('amount'),
                 'date'            => date('Y-m-d', $this->customlib->datetostrtotime($this->input->post('date'))),
                 'amount_discount' => $this->input->post('amount_discount'),
                 'amount_fine'     => $this->input->post('amount_fine'),
                 'description'     => $this->input->post('description') . $collected_by,
-                'payment_mode'    => $this->input->post('payment_mode'),
+                'payment_mode'    => $payment_mode,
                 'received_by'    => $staff_record['id'],
             );
+            
+            // Add transaction ID and bank details when provided
+            if ($this->input->post('transaction_id')) {
+                $json_array['transaction_id'] = $this->input->post('transaction_id');
+            }
+            if ($this->input->post('bank_details')) {
+                $json_array['bank_details'] = $this->input->post('bank_details');
+            }
+            if (!$this->isCashPaymentMode($payment_mode) && $account_bank_ledger_id > 0) {
+                $json_array['account_bank_ledger_id'] = $account_bank_ledger_id;
+            }
+            
             $data = array(
                 'student_fees_master_id' => $this->input->post('student_fees_master_id'),
                 'fee_groups_feetype_id'  => $this->input->post('fee_groups_feetype_id'),
                 'amount_detail'          => $json_array,
+                'transaction_id'         => $this->input->post('transaction_id'),
+                'bank_details'           => $this->input->post('bank_details'),
             );
- 
+
             $send_to     = $this->input->post('guardian_phone');
             $email       = $this->input->post('guardian_email');
             $parent_app_key       = $this->input->post('parent_app_key');
@@ -596,7 +747,7 @@ class Studentfee extends Admin_Controller
         }
     }
 
-    public function printFeesByName()
+     public function printFeesByName()
     {
         $data = array('payment' => "0");
         $record              = $this->input->post('data');
@@ -604,15 +755,47 @@ class Studentfee extends Admin_Controller
         $sub_invoice_id      = $this->input->post('sub_invoice');
         $student_session_id  = $this->input->post('student_session_id');
         $total_balance_amount = $this->input->post('total_balance_amount');
+        $mobileno             = $this->input->post('mobileno');
+        $father_phone         = $this->input->post('father_phone');
+       
         $setting_result      = $this->setting_model->get();
         $data['settinglist'] = $setting_result;
         $student             = $this->studentsession_model->searchStudentsBySession($student_session_id);
+        if (empty($father_phone) && !empty($student)) {
+            if (is_array($student) && !empty($student['father_phone'])) {
+                $father_phone = $student['father_phone'];
+            } elseif (is_object($student) && !empty($student->father_phone)) {
+                $father_phone = $student->father_phone;
+            }
+        }
 
         $fee_record             = $this->studentfeemaster_model->getFeeByInvoice($invoice_id, $sub_invoice_id);
         $data['total_balance_amount'] = $total_balance_amount;
+        $data['mobileno']      = $mobileno;
+        $data['father_phone']  = $father_phone;
         $data['student']        = $student;
         $data['sub_invoice_id'] = $sub_invoice_id;
         $data['feeList']        = $fee_record;
+
+        if (!empty($fee_record) && !empty($fee_record->amount_detail)) {
+            $amount_detail = json_decode($fee_record->amount_detail);
+            $record = isset($amount_detail->{$sub_invoice_id}) ? $amount_detail->{$sub_invoice_id} : null;
+            if ($record) {
+                $data['receipt_number'] = !empty($record->receipt_number) ? $record->receipt_number : ($invoice_id . '/' . $sub_invoice_id);
+                $data['transaction_id'] = isset($record->transaction_id) ? $record->transaction_id : '';
+                $data['bank_details']   = isset($record->bank_details) ? $record->bank_details : '';
+                $data['payment_mode']   = isset($record->payment_mode) ? $record->payment_mode : '';
+                if (!empty($record->description)) {
+                    $data['payment_remark'] = trim(strtok($record->description, '('));
+                }
+            }
+        }
+
+        if ($total_balance_amount === null || $total_balance_amount === '') {
+            $total_balance_amount = $this->studentfeemaster_model->getStudentTotalFeeBalance($student_session_id);
+        }
+        $data['total_balance_amount'] = (float) $total_balance_amount;
+
         $this->load->view('print/printFeesByName', $data);
     }
 
@@ -621,9 +804,15 @@ class Studentfee extends Admin_Controller
         $fee_groups_feetype_id = $this->input->post('fee_groups_feetype_id');
         $fee_master_id         = $this->input->post('fee_master_id');
         $fee_session_group_id  = $this->input->post('fee_session_group_id');
+        $total_balance_amount = $this->input->post('total_balance_amount');
+        $mobileno             = $this->input->post('mobileno');
+        $father_phone         = $this->input->post('father_phone');
         $setting_result        = $this->setting_model->get();
         $data['settinglist']   = $setting_result;
         $data['feeList']       = $this->studentfeemaster_model->getDueFeeByFeeSessionGroupFeetype($fee_session_group_id, $fee_master_id, $fee_groups_feetype_id);
+        $data['total_balance_amount'] = $total_balance_amount;
+        $data['mobileno']      = $mobileno;
+        $data['father_phone']  = $father_phone;
 
         $this->load->view('print/printFeesByGroup', $data);
     }
@@ -631,11 +820,11 @@ class Studentfee extends Admin_Controller
     public function printFeesByGroupArray()
     {
         $setting_result      = $this->setting_model->get();
-       
         $data['settinglist'] = $setting_result;
         $record              = $this->input->post('data');
         $record_array        = json_decode($record);
         $fees_array          = array();
+
         foreach ($record_array as $key => $value) {
             $fee_groups_feetype_id = $value->fee_groups_feetype_id;
             $fee_master_id         = $value->fee_master_id;
@@ -643,7 +832,22 @@ class Studentfee extends Admin_Controller
             $feeList               = $this->studentfeemaster_model->getDueFeeByFeeSessionGroupFeetype($fee_session_group_id, $fee_master_id, $fee_groups_feetype_id);
             $fees_array[]          = $feeList;
         }
-        $data['feearray'] = $fees_array;
+
+        $data['feearray']        = $fees_array;
+        $data['receipt_groups']  = $this->studentfeemaster_model->getReceiptGroupsFromFeeArray($fees_array);
+        $data['mobileno']        = $this->input->post('mobileno');
+        $data['father_phone']    = $this->input->post('father_phone');
+
+        $total_balance_amount = $this->input->post('total_balance_amount');
+        if ($total_balance_amount === null || $total_balance_amount === '') {
+            if (!empty($fees_array[0]) && !empty($fees_array[0]->student_session_id)) {
+                $total_balance_amount = $this->studentfeemaster_model->getStudentTotalFeeBalance($fees_array[0]->student_session_id);
+            } else {
+                $total_balance_amount = 0;
+            }
+        }
+
+        $data['total_balance_amount'] = (float) $total_balance_amount;
         $this->load->view('print/printFeesByGroupArray', $data);
     }
 
@@ -655,22 +859,35 @@ class Studentfee extends Admin_Controller
         $this->session->set_userdata('top_menu', 'Fees Collection');
         $this->session->set_userdata('sub_menu', 'studentfee/searchpayment');
         $data['title'] = 'Edit studentfees';
+        $data['feeResults'] = array();
 
         $this->form_validation->set_rules('paymentid', $this->lang->line('payment_id'),'trim|required|xss_clean');
         if ($this->form_validation->run() == false) {
 
         } else {
-            $paymentid = $this->input->post('paymentid');
-            $invoice   = explode("/", $paymentid);
+            $paymentid = trim($this->input->post('paymentid'));
 
-            if (array_key_exists(0, $invoice) && array_key_exists(1, $invoice)) {
-                $invoice_id             = $invoice[0];
-                $sub_invoice_id         = $invoice[1];
-                $feeList                = $this->studentfeemaster_model->getFeeByInvoice($invoice_id, $sub_invoice_id);
-                $data['feeList']        = $feeList;
-                $data['sub_invoice_id'] = $sub_invoice_id;
+            if (strpos($paymentid, '/') !== false) {
+                $invoice   = explode("/", $paymentid);
+                if (array_key_exists(0, $invoice) && array_key_exists(1, $invoice)) {
+                    $invoice_id             = $invoice[0];
+                    $sub_invoice_id         = $invoice[1];
+                    $feeList                = $this->studentfeemaster_model->getFeeByInvoice($invoice_id, $sub_invoice_id);
+                    $data['feeList']        = $feeList;
+                    $data['sub_invoice_id'] = $sub_invoice_id;
+                    $data['feeResults']     = array();
+                } else {
+                    $data['feeList']    = array();
+                    $data['feeResults'] = array();
+                }
             } else {
-                $data['feeList'] = array();
+                $feeResults = $this->studentfeemaster_model->getFeesByReceiptNumber($paymentid);
+                $data['feeResults'] = $feeResults;
+                $data['feeList']    = array();
+                if (!empty($feeResults)) {
+                    $data['feeList']        = $feeResults[0]['fee_record'];
+                    $data['sub_invoice_id'] = $feeResults[0]['sub_invoice_id'];
+                }
             }
         }
         $this->load->view('layout/header', $data);
@@ -784,13 +1001,16 @@ class Studentfee extends Admin_Controller
     public function check_deposit($amount)
     {
         if ($this->input->post('amount') != "" && $this->input->post('amount_discount') != "") {
-            if ($this->input->post('amount') < 0) {
+            $amount          = (float) $this->input->post('amount');
+            $amount_discount = (float) $this->input->post('amount_discount');
+            $amount_fine     = (float) $this->input->post('amount_fine');
+            if ($amount < 0 || $amount_discount < 0 || $amount_fine < 0) {
                 $this->form_validation->set_message('check_deposit', $this->lang->line('deposit_amount_can_not_be_less_than_zero'));
                 return false;
             } else {
                 $student_fees_master_id = $this->input->post('student_fees_master_id');
                 $fee_groups_feetype_id  = $this->input->post('fee_groups_feetype_id');
-                $deposit_amount         = $this->input->post('amount') + $this->input->post('amount_discount');
+                $deposit_amount         = $amount + $amount_discount;
                 $remain_amount          = $this->getStuFeetypeBalance($fee_groups_feetype_id, $student_fees_master_id);
                 $remain_amount          = json_decode($remain_amount)->balance;
                 if ($remain_amount < $deposit_amount) {
@@ -829,6 +1049,20 @@ class Studentfee extends Admin_Controller
         } else {
             $collected_array = array();
             $collected_by    = " Collected By: " . $this->customlib->getAdminSessionUserName();
+            $payment_mode = $this->input->post('payment_mode_fee');
+            $collected_date = date('Y-m-d', $this->customlib->datetostrtotime($this->input->post('collected_date')));
+            $account_bank_ledger_id = (int) $this->input->post('account_bank_ledger_id_collect');
+
+            if (!$this->isCashPaymentMode($payment_mode) && !$this->isValidAccountBankLedger($account_bank_ledger_id)) {
+                $array = array(
+                    'status' => 0,
+                    'error'  => array(
+                        'account_bank_ledger_id_collect' => 'Please select school bank account for cheque/online payment.',
+                    ),
+                );
+                echo json_encode($array);
+                return;
+            }
 
             $total_row = $this->input->post('row_counter');
             foreach ($total_row as $total_row_key => $total_row_value) {
@@ -838,17 +1072,31 @@ class Studentfee extends Admin_Controller
 
                 $json_array = array(
                     'amount'          => $this->input->post('fee_amount_' . $total_row_value),
-                    'date'            => date('Y-m-d'),
+                    'date'            => $collected_date,
                     'description'     => $this->input->post('fee_gupcollected_note') . $collected_by,
-                    'amount_discount' => 0,
-                    'amount_fine'     => 0,
-                    'payment_mode'    => $this->input->post('payment_mode_fee'),
+                    'amount_discount' => $this->input->post('fee_discount_' . $total_row_value) ? $this->input->post('fee_discount_' . $total_row_value) : 0,
+                    'amount_fine'     => $this->input->post('fee_fine_' . $total_row_value) ? $this->input->post('fee_fine_' . $total_row_value) : 0,
+                    'payment_mode'    => $payment_mode,
                     'received_by'    => $staff_record['id'],
                 );
+                
+                // Add transaction ID and bank details when provided
+                if ($this->input->post('transaction_id_collect')) {
+                    $json_array['transaction_id'] = $this->input->post('transaction_id_collect');
+                }
+                if ($this->input->post('bank_details_collect')) {
+                    $json_array['bank_details'] = $this->input->post('bank_details_collect');
+                }
+                if (!$this->isCashPaymentMode($payment_mode) && $account_bank_ledger_id > 0) {
+                    $json_array['account_bank_ledger_id'] = $account_bank_ledger_id;
+                }
+                
                 $collected_array[] = array(
                     'student_fees_master_id' => $this->input->post('student_fees_master_id_' . $total_row_value),
                     'fee_groups_feetype_id'  => $this->input->post('fee_groups_feetype_id_' . $total_row_value),
                     'amount_detail'          => $json_array,
+                    'transaction_id'         => $this->input->post('transaction_id_collect'),
+                    'bank_details'           => $this->input->post('bank_details_collect'),
                 );
 
             }
@@ -859,6 +1107,39 @@ class Studentfee extends Admin_Controller
         }
     }
 
-    
+    private function getAccountBankLedgers()
+    {
+        if (!$this->db->table_exists('account_ledgers')) {
+            return array();
+        }
+
+        $this->load->model('accounting_model');
+        if (!$this->accounting_model->isInstalled()) {
+            return array();
+        }
+
+        return $this->accounting_model->getLedgers(array('ledger_type' => 'bank'));
+    }
+
+    private function isValidAccountBankLedger($ledger_id)
+    {
+        $ledger_id = (int) $ledger_id;
+        if ($ledger_id <= 0) {
+            return false;
+        }
+
+        foreach ($this->getAccountBankLedgers() as $ledger) {
+            if ((int) $ledger['id'] === $ledger_id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isCashPaymentMode($payment_mode)
+    {
+        return strtolower(trim((string) $payment_mode)) === 'cash';
+    }
 
 }

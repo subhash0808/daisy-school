@@ -106,13 +106,76 @@ class Examgroupstudent_model extends CI_Model
         }
     }
 
-    public function examGroupSubjectResult($exam_subject_id, $class_id, $section_id, $session_id)
-    {
-        $sql = "SELECT IFNULL(exam_group_exam_results.id, 0) as exam_group_exam_result_id,IFNULL(exam_group_exam_results.attendence,'') as `exam_group_exam_result_attendance`,IFNULL(exam_group_exam_results.get_marks,'') as `exam_group_exam_result_get_marks`,IFNULL(exam_group_exam_results.note,'') as `exam_group_exam_result_note`,exam_group_class_batch_exam_students.id as `exam_group_class_batch_exam_students_id`,student_session.roll_no as `exam_roll_no`,exam_group_class_batch_exam_subjects.*,subjects.name,subjects.code,subjects.type,students.admission_no , students.id as `student_id`, student_session.roll_no,students.admission_date,students.firstname, students.lastname,students.image, students.mobileno, students.email ,students.state , students.city , students.pincode , students.religion,students.dob ,students.current_address, students.permanent_address,students.category_id, IFNULL(categories.category, '') as `category`, students.adhar_no,students.samagra_id,students.bank_account_no,students.bank_name, students.ifsc_code , students.guardian_name, students.guardian_relation,students.guardian_phone,students.guardian_address,students.is_active,`students`.`father_name`,`students`.`gender` FROM `exam_group_class_batch_exam_subjects` INNER JOIN exam_group_class_batch_exams on exam_group_class_batch_exams.id=exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id INNER JOIN subjects on subjects.id=exam_group_class_batch_exam_subjects.subject_id INNER JOIN exam_group_class_batch_exam_students on exam_group_class_batch_exam_students.exam_group_class_batch_exam_id=exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id INNER join student_session on student_session.id=exam_group_class_batch_exam_students.student_session_id LEFT join exam_group_exam_results on exam_group_exam_results.exam_group_class_batch_exam_subject_id=exam_group_class_batch_exam_subjects.id and exam_group_exam_results.exam_group_class_batch_exam_student_id=exam_group_class_batch_exam_students.id  INNER JOIN students on students.id=student_session.student_id LEFT JOIN `categories` ON `students`.`category_id` = `categories`.`id`  WHERE exam_group_class_batch_exam_subjects.id=" . $this->db->escape($exam_subject_id) . " and  student_session.class_id=" . $this->db->escape($class_id) . " and student_session.section_id=" . $this->db->escape($section_id) . " and student_session.session_id=" . $this->db->escape($session_id) . " ORDER BY students.id asc";
+ public function examGroupSubjectResult($exam_subject_id, $class_id, $section_id, $session_id)
+{
+    $sql = "
+    SELECT 
+        IFNULL(exam_group_exam_results.id, 0) as exam_group_exam_result_id,
+        IFNULL(exam_group_exam_results.attendence,'') as exam_group_exam_result_attendance,
+        IFNULL(exam_group_exam_results.get_marks,'') as exam_group_exam_result_get_marks,
+        IFNULL(exam_group_exam_results.note,'') as exam_group_exam_result_note,
+        exam_group_class_batch_exam_students.id as exam_group_class_batch_exam_students_id,
+        student_session.roll_no as exam_roll_no,
+        exam_group_class_batch_exam_subjects.*,
+        subjects.name,subjects.code,subjects.type,
+        students.admission_no,
+        students.id as student_id,
+        student_session.roll_no,
+        students.admission_date,
+        students.firstname,
+        students.lastname,
+        students.image,
+        students.mobileno,
+        students.email,
+        students.state,
+        students.city,
+        students.pincode,
+        students.religion,
+        students.dob,
+        students.current_address,
+        students.permanent_address,
+        students.category_id,
+        IFNULL(categories.category, '') as category,
+        students.adhar_no,
+        students.samagra_id,
+        students.bank_account_no,
+        students.bank_name,
+        students.ifsc_code,
+        students.guardian_name,
+        students.guardian_relation,
+        students.guardian_phone,
+        students.guardian_address,
+        students.is_active,
+        students.father_name,
+        students.gender
+    FROM exam_group_class_batch_exam_subjects
+    INNER JOIN exam_group_class_batch_exams 
+        ON exam_group_class_batch_exams.id = exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id
+    INNER JOIN subjects 
+        ON subjects.id = exam_group_class_batch_exam_subjects.subject_id
+    INNER JOIN exam_group_class_batch_exam_students 
+        ON exam_group_class_batch_exam_students.exam_group_class_batch_exam_id = exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id
+    INNER JOIN student_session 
+        ON student_session.id = exam_group_class_batch_exam_students.student_session_id
+    LEFT JOIN exam_group_exam_results 
+        ON exam_group_exam_results.exam_group_class_batch_exam_subject_id = exam_group_class_batch_exam_subjects.id 
+        AND exam_group_exam_results.exam_group_class_batch_exam_student_id = exam_group_class_batch_exam_students.id
+    INNER JOIN students 
+        ON students.id = student_session.student_id
+    LEFT JOIN categories 
+        ON students.category_id = categories.id
+    WHERE 
+        exam_group_class_batch_exam_subjects.id = " . $this->db->escape($exam_subject_id) . "
+        AND student_session.class_id = " . $this->db->escape($class_id) . "
+        AND student_session.section_id = " . $this->db->escape($section_id) . "
+        AND student_session.session_id = " . $this->db->escape($session_id) . "
+    ORDER BY students.firstname ASC, students.lastname ASC
+    ";
 
-        $query = $this->db->query($sql);
-        return $query->result_array();
-    }
+    $query = $this->db->query($sql);
+    return $query->result_array();
+}
+
 
     public function add_result($insert_array)
     {

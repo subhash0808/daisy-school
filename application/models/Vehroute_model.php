@@ -72,7 +72,7 @@ class Vehroute_model extends MY_Model {
     }
 
     public function getVechileDetailByVecRouteID($id) {
-        $this->db->select('vehicle_routes.id as vec_route_id,vehicles.*,transport_route.route_title')->from('vehicle_routes');
+        $this->db->select('vehicle_routes.id as vec_route_id,vehicle_routes.route_id,vehicles.*,transport_route.route_title,transport_route.fare')->from('vehicle_routes');
         $this->db->join('vehicles', 'vehicles.id = vehicle_routes.vehicle_id');
         $this->db->join('transport_route', 'transport_route.id = vehicle_routes.route_id');
         $this->db->where('vehicle_routes.id', $id);

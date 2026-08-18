@@ -18,6 +18,7 @@
             if ($this->module_lib->hasActive('front_office')) {
                 if (($this->rbac->hasPrivilege('admission_enquiry', 'can_view') ||
                         $this->rbac->hasPrivilege('visitor_book', 'can_view') ||
+                        $this->rbac->hasPrivilege('visitor_gate_pass', 'can_view') ||
                         $this->rbac->hasPrivilege('phon_call_log', 'can_view') ||
                         $this->rbac->hasPrivilege('postal_dispatch', 'can_view') ||
                         $this->rbac->hasPrivilege('postal_receive', 'can_view') ||
@@ -42,6 +43,9 @@
 
                                 <?php
                             }
+                            if ($this->rbac->hasPrivilege('visitor_gate_pass', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('admin/visitorgate'); ?>"><a href="<?php echo base_url(); ?>admin/visitorgate"><i class="fa fa-angle-double-right"></i> QR Visitor Gate Pass</a></li>
+                            <?php }
                             if ($this->rbac->hasPrivilege('phone_call_log', 'can_view')) {
                                 ?>
 
@@ -88,7 +92,9 @@
                         $this->rbac->hasPrivilege('student_history', 'can_view') ||
                         $this->rbac->hasPrivilege('student_categories', 'can_view') ||
                         $this->rbac->hasPrivilege('student_houses', 'can_view') ||
-                        $this->rbac->hasPrivilege('disable_student', 'can_view') || $this->rbac->hasPrivilege('disable_reason','can_view') || $this->rbac->hasPrivilege('online_admission', 'can_view') || $this->rbac->hasPrivilege('multiclass_student','can_view') || $this->rbac->hasPrivilege('disable_reason','can_view'))) {
+                        $this->rbac->hasPrivilege('disable_student', 'can_view') || $this->rbac->hasPrivilege('disable_reason','can_view') || $this->rbac->hasPrivilege('online_admission', 'can_view') || $this->rbac->hasPrivilege('multiclass_student','can_view') ||
+                        $this->rbac->hasPrivilege('scholar_register', 'can_view') ||
+                        $this->rbac->hasPrivilege('student_bulk_edit', 'can_view'))) {
                     ?>
 
 
@@ -107,6 +113,12 @@
                                 <li class="<?php echo set_Submenu('student/attendance'); ?>"><a href="<?php echo base_url(); ?>student/attendance"><i class="fa fa-angle-double-right"></i> Student Attendence</a></li>
                                 <?php
                             }
+                            if ($this->rbac->hasPrivilege('scholar_register', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('student/scholarregister'); ?>"><a href="<?php echo base_url(); ?>student/scholarregister"><i class="fa fa-angle-double-right"></i> Scholar Register</a></li>
+                            <?php }
+                            if ($this->rbac->hasPrivilege('student_bulk_edit', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('student/bulkedit'); ?>"><a href="<?php echo base_url(); ?>student/bulkedit"><i class="fa fa-angle-double-right"></i> Bulk Edit</a></li>
+                            <?php }
 
                             if ($this->rbac->hasPrivilege('student', 'can_add')) {
                                 ?>
@@ -179,7 +191,8 @@
                         $this->rbac->hasPrivilege('fees_group', 'can_view') ||
                         $this->rbac->hasPrivilege('fees_type', 'can_view') ||
                         $this->rbac->hasPrivilege('fees_discount', 'can_view') ||
-                        $this->rbac->hasPrivilege('accountants', 'can_view'))) {
+                        $this->rbac->hasPrivilege('accountants', 'can_view') ||
+                        $this->rbac->hasPrivilege('fees_card', 'can_view'))) {
                     ?>
                     <li class="treeview <?php echo set_Topmenu('Fees Collection'); ?>">
                         <a href="#">
@@ -190,6 +203,9 @@
                                 <li class="<?php echo set_Submenu('studentfee/index'); ?>"><a href="<?php echo base_url(); ?>studentfee"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('collect_fees'); ?></a></li>
                                 <?php
                             }
+                            if ($this->rbac->hasPrivilege('fees_card', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('studentfee/feecard'); ?>"><a href="<?php echo base_url(); ?>studentfee/feecard"><i class="fa fa-angle-double-right"></i> Fees Card</a></li>
+                            <?php }
                             if ($this->rbac->hasPrivilege('search_fees_payment', 'can_view')) {
                                 ?>
                                 <li class="<?php echo set_Submenu('studentfee/searchpayment'); ?>"><a href="<?php echo base_url(); ?>studentfee/searchpayment"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('search_fees_payment'); ?></a></li>
@@ -236,6 +252,110 @@
                             }
                             ?>
                             
+                        </ul>
+                    </li>
+                    <?php
+                }
+            }
+            if ($this->module_lib->hasActive('fees_collection')) {
+                if ($this->rbac->hasPrivilege('smart_fee_transport', 'can_view') ||
+                    $this->rbac->hasPrivilege('ai_parent_summary', 'can_view') ||
+                    $this->rbac->hasPrivilege('exam_attendance_risk', 'can_view') ||
+                    $this->rbac->hasPrivilege('government_reports', 'can_view')) {
+                    ?>
+                    <li class="treeview <?php echo set_Topmenu('Advanced System'); ?>">
+                        <a href="#">
+                            <i class="fa fa-bolt ftlayer"></i> <span>Advanced System</span> <i class="fa fa-angle-left pull-right"></i>
+                        </a>
+                        <ul class="treeview-menu">
+                            <?php if ($this->rbac->hasPrivilege('smart_fee_transport', 'can_view')) { ?><li class="<?php echo set_Submenu('advancedfee/index'); ?>">
+                                <a href="<?php echo base_url(); ?>advancedfee"><i class="fa fa-angle-double-right"></i> Smart Fee + Transport Due</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('ai_parent_summary', 'can_view')) { ?><li class="<?php echo set_Submenu('advancedparent/index'); ?>">
+                                <a href="<?php echo base_url(); ?>advancedparent"><i class="fa fa-angle-double-right"></i> AI Parent Summary</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('exam_attendance_risk', 'can_view')) { ?><li class="<?php echo set_Submenu('advancedrisk/index'); ?>">
+                                <a href="<?php echo base_url(); ?>advancedrisk"><i class="fa fa-angle-double-right"></i> Exam/Attendance Risk</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('government_reports', 'can_view')) { ?><li class="<?php echo set_Submenu('governmentreports/index'); ?>">
+                                <a href="<?php echo base_url(); ?>governmentreports"><i class="fa fa-angle-double-right"></i> Government Reports</a>
+                            </li><?php } ?>
+                        </ul>
+                    </li>
+                    <?php
+                }
+            }
+            if ($this->module_lib->hasActive('fees_collection')) {
+                if ($this->rbac->hasPrivilege('account_dashboard', 'can_view') ||
+                    $this->rbac->hasPrivilege('ai_finance_dashboard', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_master_setup', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_opening_balances', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_vouchers', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_bank', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_purchase', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_fee_sync', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_day_book', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_cash_book', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_bank_book', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_ledger', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_trial_balance', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_profit_loss', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_balance_sheet', 'can_view') ||
+                    $this->rbac->hasPrivilege('account_receipt_payment', 'can_view')) {
+                    ?>
+                    <li class="treeview <?php echo set_Topmenu('Account'); ?>">
+                        <a href="#">
+                            <i class="fa fa-calculator ftlayer"></i> <span>Account</span> <i class="fa fa-angle-left pull-right"></i>
+                        </a>
+                        <ul class="treeview-menu">
+                            <?php if ($this->rbac->hasPrivilege('account_dashboard', 'can_view')) { ?><li class="<?php echo set_Submenu('account/dashboard'); ?>">
+                                <a href="<?php echo base_url(); ?>account"><i class="fa fa-angle-double-right"></i> Accounting Dashboard</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('ai_finance_dashboard', 'can_view')) { ?><li class="<?php echo set_Submenu('account/ai_dashboard'); ?>">
+                                <a href="<?php echo base_url(); ?>advancedfinance"><i class="fa fa-angle-double-right"></i> AI Finance Dashboard</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_master_setup', 'can_view')) { ?><li class="<?php echo set_Submenu('account/masters'); ?>">
+                                <a href="<?php echo base_url(); ?>account/masters"><i class="fa fa-angle-double-right"></i> Master Setup</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_opening_balances', 'can_view')) { ?><li class="<?php echo set_Submenu('account/opening_balances'); ?>">
+                                <a href="<?php echo base_url(); ?>account/opening_balances"><i class="fa fa-angle-double-right"></i> Opening Balances</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_vouchers', 'can_view')) { ?><li class="<?php echo set_Submenu('account/vouchers'); ?>">
+                                <a href="<?php echo base_url(); ?>account/vouchers"><i class="fa fa-angle-double-right"></i> Voucher Entry</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_bank', 'can_view')) { ?><li class="<?php echo set_Submenu('account/bank'); ?>">
+                                <a href="<?php echo base_url(); ?>account/bank"><i class="fa fa-angle-double-right"></i> Bank Module</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_purchase', 'can_view')) { ?><li class="<?php echo set_Submenu('account/purchase'); ?>">
+                                <a href="<?php echo base_url(); ?>account/purchase"><i class="fa fa-angle-double-right"></i> Purchase & Vendor</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_fee_sync', 'can_view')) { ?><li class="<?php echo set_Submenu('account/fee_sync'); ?>">
+                                <a href="<?php echo base_url(); ?>account/fee_sync"><i class="fa fa-angle-double-right"></i> Fee Accounting Sync</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_day_book', 'can_view')) { ?><li class="<?php echo set_Submenu('account/reports'); ?>">
+                                <a href="<?php echo base_url(); ?>account/reports/day_book"><i class="fa fa-angle-double-right"></i> Day Book</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_cash_book', 'can_view')) { ?><li class="<?php echo set_Submenu('account/cash_book'); ?>">
+                                <a href="<?php echo base_url(); ?>account/reports/cash_book"><i class="fa fa-angle-double-right"></i> Cash Book</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_bank_book', 'can_view')) { ?><li class="<?php echo set_Submenu('account/bank_book'); ?>">
+                                <a href="<?php echo base_url(); ?>account/reports/bank_book"><i class="fa fa-angle-double-right"></i> Bank Book</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_ledger', 'can_view')) { ?><li class="<?php echo set_Submenu('account/ledger'); ?>">
+                                <a href="<?php echo base_url(); ?>account/reports/ledger"><i class="fa fa-angle-double-right"></i> Ledger</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_trial_balance', 'can_view')) { ?><li class="<?php echo set_Submenu('account/trial_balance'); ?>">
+                                <a href="<?php echo base_url(); ?>account/reports/trial_balance"><i class="fa fa-angle-double-right"></i> Trial Balance</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_profit_loss', 'can_view')) { ?><li class="<?php echo set_Submenu('account/profit_loss'); ?>">
+                                <a href="<?php echo base_url(); ?>account/reports/profit_loss"><i class="fa fa-angle-double-right"></i> Profit & Loss</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_balance_sheet', 'can_view')) { ?><li class="<?php echo set_Submenu('account/balance_sheet'); ?>">
+                                <a href="<?php echo base_url(); ?>account/reports/balance_sheet"><i class="fa fa-angle-double-right"></i> Balance Sheet</a>
+                            </li><?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('account_receipt_payment', 'can_view')) { ?><li class="<?php echo set_Submenu('account/receipt_payment'); ?>">
+                                <a href="<?php echo base_url(); ?>account/reports/receipt_payment"><i class="fa fa-angle-double-right"></i> Receipt & Payment</a>
+                            </li><?php } ?>
                         </ul>
                     </li>
                     <?php
@@ -356,7 +476,9 @@
                         $this->rbac->hasPrivilege('print_admit_card','can_view') ||
                         $this->rbac->hasPrivilege('design_marksheet','can_view') ||
                         $this->rbac->hasPrivilege('print_marksheet','can_view') ||
-                        $this->rbac->hasPrivilege('marks_grade', 'can_view')
+                        $this->rbac->hasPrivilege('marks_grade', 'can_view') ||
+                        $this->rbac->hasPrivilege('student', 'can_view') ||
+                        $this->rbac->hasPrivilege('homework', 'can_view')
                     )) {
                     ?>
                     <li class="treeview <?php echo set_Topmenu('Examinations'); ?>">
@@ -400,12 +522,46 @@
                                 ?>
                                 <li class="<?php echo set_Submenu('Examinations/grade'); ?>"><a href="<?php echo base_url(); ?>admin/grade"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('marks_grade'); ?></a></li> <?php } ?>
                             <li class="<?php echo set_Submenu('student/scholastic'); ?>"><a href="<?php echo base_url(); ?>student/scholastic"><i class="fa fa-angle-double-right"></i> Student Grade Entry</a></li>    
-                          
-
                          </ul>
                     </li>
                     <?php
                 } }
+                if ($this->rbac->hasPrivilege('reading_teacher_subject_setup', 'can_view')
+                    || $this->rbac->hasPrivilege('reading_student_assignment', 'can_view')
+                    || $this->rbac->hasPrivilege('reading_performance_entry', 'can_view')
+                    || $this->rbac->hasPrivilege('reading_progress_dashboard', 'can_view')
+                    || $this->rbac->hasPrivilege('reading_transfer_release', 'can_view')
+                    || $this->rbac->hasPrivilege('reading_reports_history', 'can_view')) {
+                    ?>
+                    <li class="treeview <?php echo set_Topmenu('Reading Performance'); ?>">
+                        <a href="#">
+                            <i class="fa fa-book ftlayer"></i>
+                            <span>Reading Performance</span>
+                            <i class="fa fa-angle-left pull-right"></i>
+                        </a>
+                        <ul class="treeview-menu">
+                            <?php if ($this->rbac->hasPrivilege('reading_teacher_subject_setup', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('readingperformance/mapping'); ?>"><a href="<?php echo base_url(); ?>readingperformance/mapping"><i class="fa fa-angle-double-right"></i> Teacher Subject Setup</a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('reading_student_assignment', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('readingperformance/assignment'); ?>"><a href="<?php echo base_url(); ?>readingperformance/assignment"><i class="fa fa-angle-double-right"></i> Assign / Current Students</a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('reading_performance_entry', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('readingperformance/entry'); ?>"><a href="<?php echo base_url(); ?>readingperformance/entry"><i class="fa fa-angle-double-right"></i> Performance Entry</a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('reading_progress_dashboard', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('readingperformance/progress'); ?>"><a href="<?php echo base_url(); ?>readingperformance/progress"><i class="fa fa-angle-double-right"></i> Progress Dashboard</a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('reading_transfer_release', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('readingperformance/promotion'); ?>"><a href="<?php echo base_url(); ?>readingperformance/promotion"><i class="fa fa-angle-double-right"></i> Transfer / Release</a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('reading_reports_history', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('readingperformance/reports'); ?>"><a href="<?php echo base_url(); ?>readingperformance/reports"><i class="fa fa-angle-double-right"></i> Reports &amp; History</a></li>
+                            <?php } ?>
+                        </ul>
+                    </li>
+                    <?php
+                }
                   if ($this->module_lib->hasActive('online_examination')) {
                     if(($this->rbac->hasPrivilege('online_examination','can_view') || $this->rbac->hasPrivilege('question_bank','can_view'))){
                  ?>
@@ -507,8 +663,10 @@
                 }
             }
             if ($this->module_lib->hasActive('human_resource')) {
-                if (($this->rbac->hasPrivilege('staff', 'can_view') ||
-                        
+                if (($this->rbac->hasPrivilege('hr_dashboard', 'can_view') ||
+                        $this->rbac->hasPrivilege('staff', 'can_view') ||
+                        $this->rbac->hasPrivilege('staff_attendance', 'can_view') ||
+                        $this->rbac->hasPrivilege('staff_payroll', 'can_view') ||
                         $this->rbac->hasPrivilege('approve_leave_request', 'can_view') ||
                         $this->rbac->hasPrivilege('apply_leave', 'can_view') ||
                         $this->rbac->hasPrivilege('leave_types', 'can_view') ||
@@ -522,6 +680,9 @@
                             <i class="fa fa-sitemap ftlayer"></i> <span><?php echo $this->lang->line('human_resource'); ?></span> <i class="fa fa-angle-left pull-right"></i>
                         </a>
                         <ul class="treeview-menu">
+                            <?php if ($this->rbac->hasPrivilege('hr_dashboard', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('admin/adminnew/human_resources'); ?>"><a href="<?php echo base_url(); ?>admin/adminnew/human_resources"><i class="fa fa-dashboard"></i> HR Dashboard</a></li>
+                            <?php } ?>
                             <?php if ($this->rbac->hasPrivilege('staff', 'can_view')) { ?>
                                 <li class="<?php echo set_Submenu('HR/staff'); ?>"><a href="<?php echo base_url(); ?>admin/staff"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('staff_directory'); ?></a></li>
 
@@ -1065,6 +1226,24 @@
                     <?php
                 }
             }
+            ?>
+            <?php if ($this->rbac->hasPrivilege('help_center', 'can_view') || $this->rbac->hasPrivilege('help_content_management', 'can_view')) { ?>
+            <li class="treeview <?php echo set_Topmenu('Help & Training'); ?>">
+                <a href="#">
+                    <i class="fa fa-life-ring ftlayer"></i> <span>Help & Training</span> <i class="fa fa-angle-left pull-right"></i>
+                </a>
+                <ul class="treeview-menu">
+                    <?php if ($this->rbac->hasPrivilege('help_center', 'can_view')) { ?>
+                        <li class="<?php echo set_Submenu('helpcenter/index'); ?>"><a href="<?php echo site_url('helpcenter'); ?>"><i class="fa fa-angle-double-right"></i> Help Center</a></li>
+                        <li><a href="<?php echo site_url('helpcenter?category=quick-start'); ?>"><i class="fa fa-angle-double-right"></i> Quick Start</a></li>
+                    <?php } ?>
+                    <?php if ($this->rbac->hasPrivilege('help_content_management', 'can_view')) { ?>
+                        <li class="<?php echo set_Submenu('helpcenter/manage'); ?>"><a href="<?php echo site_url('helpcenter/manage'); ?>"><i class="fa fa-angle-double-right"></i> Manage Help Content</a></li>
+                    <?php } ?>
+                </ul>
+            </li>
+            <?php } ?>
+            <?php
             if ($this->module_lib->hasActive('system_settings')) {
                 if (($this->rbac->hasPrivilege('general_setting', 'can_edit') ||
                         $this->rbac->hasPrivilege('session_setting', 'can_view') ||

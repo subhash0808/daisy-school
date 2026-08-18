@@ -1,4 +1,8 @@
-
+<style>
+    .exam-result-print-template {
+        display: none;
+    }
+</style>
 <div class="content-wrapper" style="min-height: 946px;">
     <section class="content-header">
         <h1>
@@ -57,7 +61,8 @@
                                             foreach ($sessionlist as $session) {
                                                 ?>
                                                 <option value="<?php echo $session['id'] ?>" <?php
-                                                if (set_value('session_id') == $session['id']) {
+                                                $selected_session_id = set_value('session_id', isset($current_session) ? $current_session : '');
+                                                if ($selected_session_id == $session['id']) {
                                                     echo "selected=selected";
                                                 }
                                                 ?>><?php echo $session['session'] ?></option>
@@ -129,7 +134,7 @@
                                     <input type="hidden" name="post_exam_group_id" value="<?php echo $exam_group_id; ?>">
                                     <div class="tab-pane active table-responsive no-padding" id="tab_1">
                                         <div class="download_label"> <?php echo $this->lang->line('exam') . " " . $this->lang->line('result'); ?></div>
-                                        <table class="table table-striped table-bordered table-hover example" cellspacing="0" width="100%">
+                                        <table class="table table-striped table-bordered table-hover exam-result-table" cellspacing="0" width="100%">
                                             <thead>
                                                 <tr>
 
@@ -138,6 +143,7 @@
                                                     <th><?php echo $this->lang->line('student_name'); ?></th>
                                                     <?php
                                                     if (!empty($subjectList)) {
+                                                        
                                                         foreach ($subjectList as $subject_key => $subject_value) {
                                                             ?>
                                                             <th>
@@ -212,7 +218,7 @@
                                                                 foreach ($subjectList as $subject_key => $subject_value) {
 
                                                                     $subject_status = 1;
-                                                                    $total_marks = $total_marks + $subject_value->max_marks;
+                                                                    
                                                                     ?>
                                                                     <td>
                                                                         <?php
@@ -246,7 +252,12 @@
                                                                                     $result_status = 0;
                                                                                     $subject_status = 0;
                                                                                 }
+                                                                                if ($result->get_marks >= 0 || $result->attendence == "absent") {
+                                                                                        $total_marks += $subject_value->max_marks;
+                                                                                    }
 
+
+                                                                                    
                                                                                 echo $result->get_marks;
 
                                                                                 //print_r($result)
@@ -275,6 +286,7 @@
                                                                         } else {
                                                                             
                                                                         }
+                                                                        
                                                                         ?>
 
                                                                     </td>
@@ -283,13 +295,22 @@
 
                                                                 if ($exam_details->exam_group_type == "school_grade_system" || $exam_details->exam_group_type == "basic_system" || $exam_details->exam_group_type == "coll_grade_system") {
                                                                     ?>
-                                                                    <td><?php echo number_format($get_marks, 2, '.', '') . "/" . number_format($total_marks, 2, '.', ''); ?></td>
                                                                     <td>
-                                                                        <?php
-                                                                        $total_percentage = ($get_marks * 100) / $total_marks;
-                                                                        echo number_format($total_percentage, 2, '.', '');
-                                                                        ?>
-                                                                    </td>
+    <?php
+    echo number_format($get_marks, 2, '.', '') . "/" . number_format($total_marks, 2, '.', '');
+    ?>
+</td>
+<td>
+    <?php
+    if ($total_marks > 0) {
+        $total_percentage = ($get_marks * 100) / $total_marks;
+        echo number_format($total_percentage, 2, '.', '');
+    } else {
+        echo "0.00";
+    }
+    ?>
+</td>
+
                                                                     <?php
                                                                 }
                                                                 ?>
@@ -332,6 +353,69 @@
                                             ?>
                                             </tbody>
                                         </table>
+                                        <?php
+                                        $print_school_name = !empty($sch_setting->name) ? $sch_setting->name : $this->customlib->getAppName();
+                                        $print_school_logo = !empty($sch_setting->image)
+                                            ? base_url('uploads/school_content/logo/' . $sch_setting->image)
+                                            : base_url('uploads/school_content/logo/images.png');
+                                        $print_class_name = !empty($selected_class['class']) ? $selected_class['class'] : '-';
+                                        $print_section_name = !empty($selected_section['section']) ? $selected_section['section'] : '-';
+                                        ?>
+                                        <div class="exam-result-print-template" id="examResultPrintTemplate">
+                                            <div class="exam-print-page">
+                                                <header class="exam-print-header">
+                                                    <div class="exam-print-brand">
+                                                        <img src="<?php echo html_escape($print_school_logo); ?>" alt="School Logo">
+                                                        <div>
+                                                            <h1><?php echo html_escape($print_school_name); ?></h1>
+                                                            <div class="exam-print-school-meta">
+                                                                <?php echo html_escape($sch_setting->address); ?>
+                                                                <?php if (!empty($sch_setting->dise_code)) { ?>
+                                                                    <span>DISE: <?php echo html_escape($sch_setting->dise_code); ?></span>
+                                                                <?php } ?>
+                                                            </div>
+                                                            <div class="exam-print-school-contact">
+                                                                <?php if (!empty($sch_setting->phone)) { ?>
+                                                                    <span>Phone: <?php echo html_escape($sch_setting->phone); ?></span>
+                                                                <?php } ?>
+                                                                <?php if (!empty($sch_setting->email)) { ?>
+                                                                    <span>Email: <?php echo html_escape($sch_setting->email); ?></span>
+                                                                <?php } ?>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="exam-print-document">
+                                                        <strong>EXAM RESULT REGISTER</strong>
+                                                        <span>Generated: <?php echo date('d-m-Y h:i A'); ?></span>
+                                                        <span>Session: <?php echo html_escape($exam_details->session); ?></span>
+                                                    </div>
+                                                </header>
+
+                                                <section class="exam-print-title">
+                                                    <h2><?php echo html_escape($exam_details->exam); ?></h2>
+                                                    <p><?php echo html_escape($exam_details->exam_group_name); ?></p>
+                                                </section>
+
+                                                <section class="exam-print-summary">
+                                                    <span>Class: <strong><?php echo html_escape($print_class_name); ?></strong></span>
+                                                    <span>Section: <strong><?php echo html_escape($print_section_name); ?></strong></span>
+                                                    <span>Students: <strong data-print-student-count><?php echo count($studentList); ?></strong></span>
+                                                    <span>Subjects: <strong><?php echo count($subjectList); ?></strong></span>
+                                                </section>
+
+                                                <div id="examResultPrintTable"></div>
+
+                                                <footer class="exam-print-footer">
+                                                    <div class="exam-print-signature"><span>Class Teacher</span></div>
+                                                    <div class="exam-print-signature"><span>Exam In-charge</span></div>
+                                                    <div class="exam-print-stamp">SCHOOL<br>SEAL</div>
+                                                    <div class="exam-print-signature"><span>Principal</span></div>
+                                                </footer>
+                                                <div class="exam-print-note">
+                                                    Computer-generated result register from the school database.
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -388,20 +472,344 @@ function findGradePoints($exam_grades, $percentage) {
 
 <script type="text/javascript">
     $(document).ready(function () {
-        $.extend($.fn.dataTable.defaults, {
-            searching: true,
-            ordering: true,
-            paging: false,
-            retrieve: true,
-            destroy: true,
-            info: false
-        });
+        if ($('.exam-result-table').length) {
+            var reportTitle = 'Exam Result - <?php echo isset($exam_details->exam) ? html_escape($exam_details->exam) : ''; ?>';
+
+            $('.exam-result-table').DataTable({
+                aaSorting: [],
+                paging: false,
+                info: false,
+                searching: true,
+                ordering: true,
+                autoWidth: false,
+                dom: 'Bfrtip',
+                buttons: [
+                    {
+                        extend: 'copyHtml5',
+                        text: '<i class="fa fa-files-o"></i>',
+                        titleAttr: 'Copy',
+                        title: reportTitle,
+                        exportOptions: {columns: ':visible'}
+                    },
+                    {
+                        extend: 'excelHtml5',
+                        text: '<i class="fa fa-file-excel-o"></i>',
+                        titleAttr: 'Excel',
+                        title: reportTitle,
+                        exportOptions: {columns: ':visible'}
+                    },
+                    {
+                        extend: 'csvHtml5',
+                        text: '<i class="fa fa-file-text-o"></i>',
+                        titleAttr: 'CSV',
+                        title: reportTitle,
+                        exportOptions: {columns: ':visible'}
+                    },
+                    {
+                        extend: 'pdfHtml5',
+                        text: '<i class="fa fa-file-pdf-o"></i>',
+                        titleAttr: 'PDF',
+                        title: reportTitle,
+                        orientation: 'landscape',
+                        pageSize: 'A4',
+                        exportOptions: {columns: ':visible'}
+                    },
+                    {
+                        text: '<i class="fa fa-print"></i>',
+                        titleAttr: 'Print',
+                        action: function () {
+                            printExamResultRegister();
+                        }
+                    },
+                    {
+                        extend: 'colvis',
+                        text: '<i class="fa fa-columns"></i>',
+                        titleAttr: 'Columns',
+                        postfixButtons: ['colvisRestore']
+                    }
+                ]
+            });
+        }
     });
+
+    function printExamResultRegister() {
+        var template = document.getElementById('examResultPrintTemplate');
+        if (!template || !$.fn.DataTable.isDataTable('.exam-result-table')) {
+            window.print();
+            return;
+        }
+
+        var dataTable = $('.exam-result-table').DataTable();
+        var visibleColumns = dataTable.columns(':visible').indexes().toArray();
+        var rows = dataTable.rows({search: 'applied', order: 'applied'}).data().toArray();
+        var headers = [];
+
+        visibleColumns.forEach(function (columnIndex) {
+            headers.push($(dataTable.column(columnIndex).header()).html());
+        });
+
+        var tableHtml = '<table class="exam-print-table"><thead><tr><th>Sr. No.</th>';
+        headers.forEach(function (header) {
+            tableHtml += '<th>' + header + '</th>';
+        });
+        tableHtml += '</tr></thead><tbody>';
+
+        rows.forEach(function (row, rowIndex) {
+            tableHtml += '<tr><td>' + (rowIndex + 1) + '</td>';
+            visibleColumns.forEach(function (columnIndex) {
+                tableHtml += '<td>' + (row[columnIndex] === null ? '' : row[columnIndex]) + '</td>';
+            });
+            tableHtml += '</tr>';
+        });
+        tableHtml += '</tbody></table>';
+
+        var report = template.cloneNode(true);
+        report.removeAttribute('id');
+        report.style.display = 'block';
+        report.querySelector('#examResultPrintTable').innerHTML = tableHtml;
+        report.querySelector('[data-print-student-count]').textContent = rows.length;
+
+        var columnCount = visibleColumns.length + 1;
+        var tableFontSize = columnCount > 14 ? '6.4pt' : (columnCount > 11 ? '7pt' : '7.8pt');
+        var cellPadding = columnCount > 14 ? '2.2px 2.5px' : '3px 3.5px';
+        var css = `
+            @page { size: A4 landscape; margin: 7mm; }
+            * {
+                box-sizing: border-box;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            html, body {
+                background: #ffffff;
+                color: #172033;
+                font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+                margin: 0;
+                padding: 0;
+                width: 100%;
+            }
+            .exam-print-page {
+                width: 100%;
+            }
+            .exam-print-header {
+                align-items: center;
+                border-bottom: 3px double #172033;
+                display: flex;
+                gap: 18px;
+                justify-content: space-between;
+                padding: 0 0 6px;
+            }
+            .exam-print-brand {
+                align-items: center;
+                display: flex;
+                flex: 1 1 auto;
+                gap: 10px;
+                min-width: 0;
+            }
+            .exam-print-brand img {
+                height: 48px;
+                object-fit: contain;
+                width: 48px;
+            }
+            .exam-print-brand h1 {
+                color: #101828;
+                font-size: 17pt;
+                font-weight: 800;
+                letter-spacing: 0;
+                line-height: 1.05;
+                margin: 0;
+                text-transform: uppercase;
+            }
+            .exam-print-school-meta,
+            .exam-print-school-contact {
+                color: #475467;
+                font-size: 7.8pt;
+                font-weight: 600;
+                line-height: 1.35;
+                margin-top: 2px;
+            }
+            .exam-print-school-meta span,
+            .exam-print-school-contact span + span {
+                border-left: 1px solid #98a2b3;
+                margin-left: 7px;
+                padding-left: 7px;
+            }
+            .exam-print-document {
+                color: #475467;
+                display: flex;
+                flex: 0 0 auto;
+                flex-direction: column;
+                font-size: 7.5pt;
+                font-weight: 700;
+                line-height: 1.4;
+                text-align: right;
+                text-transform: uppercase;
+            }
+            .exam-print-document strong {
+                color: #101828;
+                font-size: 9.5pt;
+            }
+            .exam-print-title {
+                margin: 7px 0 5px;
+                text-align: center;
+            }
+            .exam-print-title h2 {
+                color: #101828;
+                font-size: 12pt;
+                font-weight: 800;
+                margin: 0;
+                text-transform: uppercase;
+            }
+            .exam-print-title p {
+                color: #475467;
+                font-size: 8pt;
+                font-weight: 700;
+                margin: 1px 0 0;
+            }
+            .exam-print-summary {
+                background: #f2f4f7;
+                border: 1px solid #d0d5dd;
+                display: grid;
+                font-size: 7.8pt;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                margin-bottom: 6px;
+                padding: 4px 7px;
+            }
+            .exam-print-summary span {
+                text-align: center;
+            }
+            .exam-print-table {
+                border-collapse: collapse;
+                table-layout: fixed;
+                width: 100%;
+            }
+            .exam-print-table thead {
+                display: table-header-group;
+            }
+            .exam-print-table tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .exam-print-table th {
+                background: #e8edf4;
+                border: 1px solid #98a2b3;
+                color: #101828;
+                font-size: ${tableFontSize};
+                font-weight: 800;
+                line-height: 1.15;
+                overflow-wrap: anywhere;
+                padding: ${cellPadding};
+                text-align: center;
+                vertical-align: middle;
+            }
+            .exam-print-table td {
+                border: 1px solid #c7cdd6;
+                color: #1d2939;
+                font-size: ${tableFontSize};
+                font-weight: 600;
+                line-height: 1.2;
+                overflow-wrap: anywhere;
+                padding: ${cellPadding};
+                text-align: center;
+                vertical-align: middle;
+            }
+            .exam-print-table tbody tr:nth-child(even) td {
+                background: #f9fafb;
+            }
+            .exam-print-table th:first-child,
+            .exam-print-table td:first-child {
+                width: 25px;
+            }
+            .exam-print-table th:nth-child(2),
+            .exam-print-table td:nth-child(2),
+            .exam-print-table th:nth-child(3),
+            .exam-print-table td:nth-child(3) {
+                width: 52px;
+            }
+            .exam-print-table th:nth-child(4),
+            .exam-print-table td:nth-child(4) {
+                text-align: left;
+                width: 85px;
+            }
+            .exam-print-table a {
+                color: #1d2939;
+                text-decoration: none;
+            }
+            .exam-print-table p {
+                display: inline;
+                margin: 0 0 0 2px;
+            }
+            .exam-print-table .label {
+                background: transparent !important;
+                color: #1d2939 !important;
+                font-size: inherit;
+                padding: 0;
+            }
+            .exam-print-footer {
+                align-items: flex-end;
+                break-inside: avoid;
+                display: grid;
+                gap: 22px;
+                grid-template-columns: 1fr 1fr 65px 1fr;
+                margin-top: 18px;
+                page-break-inside: avoid;
+                padding: 18px 8px 0;
+            }
+            .exam-print-signature {
+                border-top: 1px solid #667085;
+                color: #344054;
+                font-size: 8pt;
+                font-weight: 700;
+                padding-top: 4px;
+                text-align: center;
+            }
+            .exam-print-stamp {
+                align-items: center;
+                border: 1px dashed #98a2b3;
+                border-radius: 50%;
+                color: #667085;
+                display: flex;
+                font-size: 6.8pt;
+                font-weight: 700;
+                height: 52px;
+                justify-content: center;
+                text-align: center;
+                width: 52px;
+            }
+            .exam-print-note {
+                border-top: 1px solid #e4e7ec;
+                color: #98a2b3;
+                font-size: 6.8pt;
+                margin-top: 8px;
+                padding-top: 3px;
+                text-align: center;
+            }
+        `;
+
+        var printWindow = window.open('', '_blank');
+        printWindow.document.open();
+        printWindow.document.write(
+            '<!doctype html><html><head><meta charset="utf-8"><title>Exam Result Register</title><style>' +
+            css +
+            '</style></head><body>' +
+            report.innerHTML +
+            '</body></html>'
+        );
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.onload = function () {
+            setTimeout(function () {
+                printWindow.print();
+            }, 250);
+        };
+        printWindow.onafterprint = function () {
+            printWindow.close();
+        };
+    }
 
     var date_format = '<?php echo $result = strtr($this->customlib->getSchoolDateFormat(), ['d' => 'dd', 'm' => 'mm', 'Y' => 'yyyy']) ?>';
     var class_id = '<?php echo set_value('class_id') ?>';
     var section_id = '<?php echo set_value('section_id') ?>';
-    var session_id = '<?php echo set_value('session_id') ?>';
+    var session_id = '<?php echo set_value('session_id', isset($current_session) ? $current_session : '') ?>';
     var exam_group_id = '<?php echo set_value('exam_group_id') ?>';
     var exam_id = '<?php echo set_value('exam_id') ?>';
     getSectionByClass(class_id, section_id);
@@ -412,6 +820,10 @@ function findGradePoints($exam_grades, $percentage) {
         $('#exam_id').html("");
         var exam_group_id = $(this).val();
         getExamByExamgroup(exam_group_id, 0);
+    });
+
+    $(document).on('change', '#session_id', function () {
+        getExamByExamgroup($('#exam_group_id').val(), 0);
     });
 
     $(document).on('change', '#class_id', function (e) {
@@ -466,7 +878,7 @@ function findGradePoints($exam_grades, $percentage) {
             $.ajax({
                 type: "POST",
                 url: base_url + "admin/examgroup/getExamByExamgroup",
-                data: {'exam_group_id': exam_group_id},
+                data: {'exam_group_id': exam_group_id, 'session_id': $('#session_id').val()},
                 dataType: "json",
                 beforeSend: function () {
                     $('#exam_id').addClass('dropdownloading');

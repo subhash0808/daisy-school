@@ -167,6 +167,18 @@ class Payroll_model extends MY_Model {
         return $query->row()->attendence;        
     }
 
+    function get_attendance_by_month($month, $year, $staff_id) {
+        return $this->db
+            ->select('date, staff_attendance_type_id')
+            ->where('staff_id', (int) $staff_id)
+            ->where('month(date)', (int) $month)
+            ->where('year(date)', (int) $year)
+            ->order_by('date', 'ASC')
+            ->order_by('id', 'ASC')
+            ->get('staff_attendance')
+            ->result_array();
+    }
+
     function updatePaymentStatus($status, $id) {
 
         $data = array('status' => $status);
@@ -187,6 +199,9 @@ class Payroll_model extends MY_Model {
     }
 
     function paymentSuccess($data, $payslipid) {
+        if (!$this->db->field_exists('account_bank_ledger_id', 'staff_payslip')) {
+            unset($data['account_bank_ledger_id']);
+        }
 		$this->db->trans_start(); # Starting Transaction
         $this->db->trans_strict(false); # See Note 01. If you wish can remove as well
         //=======================Code Start===========================

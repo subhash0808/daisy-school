@@ -476,9 +476,62 @@ class Staff_model extends MY_Model
 
     public function count_leave($month, $year, $staff_id)
     {
+        return array('tl' => array_sum($this->get_approved_leave_dates($month, $year, $staff_id)));
+    }
 
-        $query1 = $this->db->select('sum(leave_days) as tl')->where(array('month(date)' => $month, 'year(date)' => $year, 'staff_id' => $staff_id, 'status' => 'approve'))->get("staff_leave_request");
-        return $query1->row_array();
+    public function get_approved_leave_dates($month, $year, $staff_id)
+    {
+        $month = (int) $month;
+        $year = (int) $year;
+        $staff_id = (int) $staff_id;
+        if ($month < 1 || $month > 12 || $year < 1 || $staff_id < 1) {
+            return array();
+        }
+
+        $month_start = sprintf('%04d-%02d-01', $year, $month);
+        $month_end = date('Y-m-t', strtotime($month_start));
+        $sql = "SELECT leave_days, leave_from, leave_to, date
+                FROM staff_leave_request
+                WHERE staff_id = ? AND status = ?";
+        $requests = $this->db
+            ->query($sql, array($staff_id, 'approve'))
+            ->result_array();
+
+        $approved_dates = array();
+        $month_start_time = strtotime($month_start);
+        $month_end_time = strtotime($month_end);
+        foreach ($requests as $request) {
+            $from = !empty($request['leave_from']) && $request['leave_from'] !== '0000-00-00'
+                ? $request['leave_from'] : $request['date'];
+            $to = !empty($request['leave_to']) && $request['leave_to'] !== '0000-00-00'
+                ? $request['leave_to'] : $from;
+            $cursor = strtotime($from);
+            $last = strtotime($to);
+            $remaining = max(0, (float) $request['leave_days']);
+
+            if ($cursor === false || $last === false || $cursor > $last || $remaining <= 0) {
+                continue;
+            }
+
+            if ($last < $month_start_time || $cursor > $month_end_time) {
+                continue;
+            }
+
+            while ($cursor <= $last && $remaining > 0) {
+                $date = date('Y-m-d', $cursor);
+                $day_value = min(1, $remaining);
+                if ($date >= $month_start && $date <= $month_end) {
+                    $approved_dates[$date] = max(
+                        isset($approved_dates[$date]) ? $approved_dates[$date] : 0,
+                        $day_value
+                    );
+                }
+                $remaining -= $day_value;
+                $cursor = strtotime('+1 day', $cursor);
+            }
+        }
+
+        return $approved_dates;
     }
 
     public function alloted_leave($staff_id)
@@ -779,8 +832,28 @@ class Staff_model extends MY_Model
         $record = $this->getByEmail($data['email']);
         if ($record) {
             $pass_verify = $this->enc_lib->passHashDyc($data['password'], $record->password);
+            $legacy_hash = false;
+
+            if (!$pass_verify && preg_match('/^[a-f0-9]{32}$/i', $record->password)) {
+                $legacy_hash = hash_equals(strtolower($record->password), md5($data['password']));
+            } elseif (!$pass_verify && preg_match('/^[a-f0-9]{40}$/i', $record->password)) {
+                $legacy_hash = hash_equals(strtolower($record->password), sha1($data['password']));
+            }
+
+            $pass_verify = $pass_verify || $legacy_hash;
             if ($pass_verify) {
                 $roles = $this->staffroles_model->getStaffRoles($record->id);
+
+                if (empty($roles)) {
+                    log_message('error', 'SECURITY staff login has no assigned role; staff_id=' . (int) $record->id);
+                    return false;
+                }
+
+                if ($legacy_hash || password_needs_rehash($record->password, PASSWORD_DEFAULT)) {
+                    $new_password_hash = $this->enc_lib->passHashEnc($data['password']);
+                    $this->db->where('id', $record->id)->update('staff', array('password' => $new_password_hash));
+                    $record->password = $new_password_hash;
+                }
 
                 $record->roles = array($roles[0]->name => $roles[0]->role_id);
 
@@ -959,7 +1032,7 @@ class Staff_model extends MY_Model
         // $skkk=implode(',', $field_k_array);
         $field_var = count($field_k_array) > 0 ? "," . implode(',', $field_k_array) : "";
 
-        $query = "SELECT `staff`.*, `staff_designation`.`designation` as `designation`, `department`.`department_name` as `department`,`roles`.`name` as user_type " . $field_var . ",GROUP_CONCAT(leave_type_id,'@',alloted_leave) as leaves  FROM `staff` " . $join_array . " LEFT JOIN `staff_designation` ON `staff_designation`.`id` = `staff`.`designation` LEFT JOIN `staff_roles` ON `staff_roles`.`staff_id` = `staff`.`id` LEFT JOIN `roles` ON `staff_roles`.`role_id` = `roles`.`id` LEFT JOIN `department` ON `department`.`id` = `staff`.`department` left join staff_leave_details ON staff_leave_details.staff_id=staff.id WHERE 1 and staff.is_active=1 " . $condition . " group by staff.id";
+        $query = "SELECT `staff`.*, `staff_designation`.`designation` as `designation`, `department`.`department_name` as `department`, `staff_role_summary`.`user_type` " . $field_var . ", `staff_leave_summary`.`leaves` FROM `staff` " . $join_array . " LEFT JOIN `staff_designation` ON `staff_designation`.`id` = `staff`.`designation` LEFT JOIN (SELECT `staff_roles`.`staff_id`, GROUP_CONCAT(DISTINCT `roles`.`name` ORDER BY `roles`.`name` SEPARATOR ', ') AS `user_type` FROM `staff_roles` LEFT JOIN `roles` ON `staff_roles`.`role_id` = `roles`.`id` GROUP BY `staff_roles`.`staff_id`) AS `staff_role_summary` ON `staff_role_summary`.`staff_id` = `staff`.`id` LEFT JOIN `department` ON `department`.`id` = `staff`.`department` LEFT JOIN (SELECT `staff_id`, GROUP_CONCAT(CONCAT(`leave_type_id`, '@', `alloted_leave`) ORDER BY `leave_type_id`) AS `leaves` FROM `staff_leave_details` GROUP BY `staff_id`) AS `staff_leave_summary` ON `staff_leave_summary`.`staff_id` = `staff`.`id` WHERE 1 and staff.is_active=1 " . $condition;
 
         $query = $this->db->query($query);
 

@@ -12,6 +12,7 @@
                         	 if ($this->rbac->hasPrivilege('student_report', 'can_view')) {
                                 ?>
                                 <li class="col-lg-4 col-md-4 col-sm-6 <?php echo set_SubSubmenu('Reports/student_information/student_report'); ?>"><a href="<?php echo base_url(); ?>student/studentreport"><i class="fa fa-file-text-o"></i> <?php echo $this->lang->line('student_report'); ?></a></li>
+                                <li class="col-lg-4 col-md-4 col-sm-6 <?php echo set_SubSubmenu('Reports/student_information/student_blank_report'); ?>"><a href="<?php echo base_url(); ?>report/student_blank_report"><i class="fa fa-columns"></i> Student Blank Column Report</a></li>
                                 <?php
                             }
                              if ($this->rbac->hasPrivilege('guardian_report', 'can_view')) {
