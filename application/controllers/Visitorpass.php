@@ -24,6 +24,7 @@ class Visitorpass extends Public_Controller
         $data = array(
             'gate_token' => $token,
             'school' => $this->setting_model->getSetting(),
+            'classes' => $this->Visitor_gate_model->get_current_classes(),
             'allow_id_proof_upload' => (bool) $settings['allow_id_proof_upload'],
             'error' => '',
         );
@@ -60,6 +61,39 @@ class Visitorpass extends Public_Controller
         ));
     }
 
+    public function search_students($token = '')
+    {
+        if (!$this->input->is_ajax_request() || !$this->valid_gate($token)) {
+            return $this->json(array('success' => false, 'message' => 'Invalid request.'), 404);
+        }
+
+        if (!$this->rate_limit('student_search', 30, 300)) {
+            return $this->json(array('success' => false, 'message' => 'Too many searches. Please wait a few minutes.'), 429);
+        }
+
+        $class_id = (int) $this->input->post('class_id');
+        $student_name = trim((string) $this->input->post('student_name', true));
+        if ($class_id < 1 || strlen($student_name) < 2 || strlen($student_name) > 100) {
+            return $this->json(array('success' => false, 'message' => 'Select a class and enter at least 2 letters of the student name.'), 422);
+        }
+
+        $rows = $this->Visitor_gate_model->search_current_students($class_id, $student_name, 20);
+        $students = array();
+        foreach ($rows as $row) {
+            $students[] = array(
+                'admission_no' => $row['admission_no'],
+                'student_name' => $row['student_name'],
+                'class_section' => trim($row['class'] . ' - ' . $row['section'], ' -'),
+            );
+        }
+
+        return $this->json(array(
+            'success' => true,
+            'students' => $students,
+            'message' => empty($students) ? 'No matching active student found in this class.' : '',
+        ));
+    }
+
     public function submit($token = '')
     {
         $settings = $this->valid_gate($token);
@@ -71,12 +105,12 @@ class Visitorpass extends Public_Controller
             return $this->render_form_error($token, $settings, 'Submission limit reached. Please contact the school gate.');
         }
 
-        $this->form_validation->set_rules('admission_no', 'Admission No', 'trim|required|max_length[100]');
+        $this->form_validation->set_rules('admission_no', 'Student', 'trim|max_length[100]');
         $this->form_validation->set_rules('visitor_name', 'Visitor Name', 'trim|required|max_length[150]');
         $this->form_validation->set_rules('relation', 'Relation', 'trim|required|max_length[80]');
         $this->form_validation->set_rules('contact_no', 'Contact No', 'trim|required|regex_match[/^[0-9]{10,15}$/]');
-        $this->form_validation->set_rules('id_proof_type', 'ID Proof', 'trim|required|in_list[Aadhaar,Driving Licence,Voter ID,PAN Card,Passport,Other]');
-        $this->form_validation->set_rules('id_proof_number', 'ID Proof Number', 'trim|required|max_length[100]');
+        $this->form_validation->set_rules('id_proof_type', 'ID Proof', 'trim|max_length[50]');
+        $this->form_validation->set_rules('id_proof_number', 'ID Proof Number', 'trim|max_length[100]');
         $this->form_validation->set_rules('visit_reason', 'Visit Reason', 'trim|required|max_length[500]');
         $this->form_validation->set_rules('number_of_persons', 'Number of Persons', 'trim|required|integer|greater_than_equal_to[1]|less_than_equal_to[10]');
         $this->form_validation->set_rules('consent', 'Declaration', 'required');
@@ -85,9 +119,15 @@ class Visitorpass extends Public_Controller
             return $this->render_form_error($token, $settings, strip_tags(validation_errors(' ', ' ')));
         }
 
+        $id_proof_type = trim((string) $this->input->post('id_proof_type', true));
+        $allowed_id_proofs = array('', 'Aadhaar', 'Driving Licence', 'Voter ID', 'PAN Card', 'Passport', 'Other');
+        if (!in_array($id_proof_type, $allowed_id_proofs, true)) {
+            return $this->render_form_error($token, $settings, 'Select a valid ID proof type or leave it blank.');
+        }
+
         $student = $this->Visitor_gate_model->find_current_student($this->input->post('admission_no', true));
         if (!$student) {
-            return $this->render_form_error($token, $settings, 'No active student found in the current session.');
+            return $this->render_form_error($token, $settings, 'Verify the student using admission number or select the student by class and name.');
         }
 
         $signature = $this->save_signature((string) $this->input->post('signature_data'));
@@ -113,7 +153,7 @@ class Visitorpass extends Public_Controller
             'visitor_name' => $this->input->post('visitor_name', true),
             'relation' => $this->input->post('relation', true),
             'contact_no' => $this->input->post('contact_no', true),
-            'id_proof_type' => $this->input->post('id_proof_type', true),
+            'id_proof_type' => $id_proof_type,
             'id_proof_number' => $this->input->post('id_proof_number', true),
             'id_proof_file' => $id_file,
             'visit_reason' => $this->input->post('visit_reason', true),
@@ -224,6 +264,7 @@ class Visitorpass extends Public_Controller
         $this->load->view('visitor_gate/form', array(
             'gate_token' => $token,
             'school' => $this->setting_model->getSetting(),
+            'classes' => $this->Visitor_gate_model->get_current_classes(),
             'allow_id_proof_upload' => (bool) $settings['allow_id_proof_upload'],
             'error' => trim($message),
         ));

@@ -1,0 +1,11 @@
+<div class="content-wrapper">
+    <section class="content-header"><h1><i class="fa fa-bar-chart"></i> Class Result Summary</h1></section>
+    <section class="content">
+        <div class="box box-primary"><div class="box-header with-border"><h3 class="box-title"><?php echo $this->lang->line('select_criteria'); ?></h3></div><div class="box-body"><?php $show_exam=false;$form_action=site_url('admin/examworkspace/summary');$filter_button='Load Summary';include APPPATH.'views/admin/examworkspace/_filter.php'; ?></div></div>
+        <?php if ($summary !== null) { ?><div class="box box-primary"><div class="box-header with-border"><h3 class="box-title">Generated Performance Bands</h3><button class="btn btn-default btn-sm pull-right" onclick="window.print()" title="Print"><i class="fa fa-print"></i></button></div><div class="box-body">
+            <div class="row summary-totals"><div class="col-sm-3"><strong>Total Enrolled</strong><span><?php echo (int)$summary['total_enrolled']; ?></span></div><div class="col-sm-3"><strong>Result Generated</strong><span><?php echo (int)$summary['total_present']; ?></span></div><div class="col-sm-2 text-success"><strong>Pass</strong><span><?php echo (int)$summary['pass']; ?></span></div><div class="col-sm-2 text-warning"><strong>Supplementary</strong><span><?php echo (int)$summary['supplementary']; ?></span></div><div class="col-sm-2 text-danger"><strong>Fail</strong><span><?php echo (int)$summary['fail']; ?></span></div></div>
+            <div class="table-responsive"><table class="table table-bordered table-striped text-center"><thead><tr><th>85+</th><th>76-85</th><th>66-75</th><th>56-65</th><th>51-55</th><th>46-50</th><th>33-45</th><th>Below 33</th></tr></thead><tbody><tr><?php foreach(array('85_plus','76_85','66_75','56_65','51_55','46_50','33_45','below_33') as $key){ ?><td><?php echo (int)$summary[$key]; ?></td><?php } ?></tr></tbody></table></div>
+        </div></div><?php } ?>
+    </section>
+</div>
+<style>.summary-totals{margin-bottom:15px}.summary-totals>div{border-right:1px solid #ddd;min-height:54px}.summary-totals strong,.summary-totals span{display:block}.summary-totals span{font-size:22px;font-weight:700}@media print{.main-header,.main-sidebar,.content-header,.box:first-of-type,.main-footer,.btn{display:none!important}.content-wrapper{margin-left:0!important}}</style>

@@ -100,18 +100,18 @@
                                 </div>
                                <div class="col-sm-6 col-lg-4 col-md-4">
                                   <div class="form-group">
-                                    <label for="exampleInputEmail1"><?php echo $this->lang->line('admit')." ".$this->lang->line('card')." ".$this->lang->line('template'); ?><small class="req"> *</small></label>
+                                    <label for="admitcard"><?php echo $this->lang->line('admit')." ".$this->lang->line('card')." ".$this->lang->line('template'); ?><small class="req"> *</small></label>
                                     <select  id="admitcard" name="admitcard" class="form-control" >
                                         <option value=""><?php echo $this->lang->line('select'); ?></option>
                                           <?php
                                         foreach ($admitcardlist as $admitcard) {
+                                            foreach (array(4, 2, 6) as $layout_count) {
+                                                $layout_value = $admitcard->id . ':' . $layout_count;
+                                                $selected = (string) set_value('admitcard');
+                                                $is_selected = $selected === $layout_value || ($layout_count === 4 && $selected === (string) $admitcard->id);
                                             ?>
-                                            <option value="<?php echo $admitcard->id ?>" <?php
-                                            if (set_value('admitcard') == $admitcard->id) {
-                                                echo "selected=selected";
-                                            }
-                                            ?>><?php echo $admitcard->template; ?></option>
-                                                    <?php
+                                            <option value="<?php echo html_escape($layout_value); ?>" <?php echo $is_selected ? 'selected="selected"' : ''; ?>><?php echo html_escape($admitcard->template); ?> - A4 (<?php echo $layout_count; ?> cards)</option>
+                                            <?php }
                                                 }
                                                 ?>
                                     </select>
@@ -132,15 +132,27 @@
                 if (isset($studentList)) {
                     ?>
                     <form method="post" action="<?php echo base_url('admin/examresult/printCard') ?>" id="printCard">
-<input type="hidden" name="admitcard_template" value="<?php echo $admitcard_template;?>">
+<input type="hidden" name="admitcard_template" value="<?php echo html_escape($admitcard_template); ?>">
+<input type="hidden" name="cards_per_page" value="<?php echo isset($cards_per_page) && in_array((int) $cards_per_page, array(2, 4, 6), true) ? (int) $cards_per_page : 4; ?>">
                         <div  class="" >
                            <div class="box-header ptbnull"></div> 
                             <div class="box-header ptbnull">
                                 <h3 class="box-title titlefix"><i class="fa fa-users"></i> <?php echo $this->lang->line('student'); ?> <?php echo $this->lang->line('list'); ?></h3>
-                                <button  class="btn btn-info btn-sm printSelected pull-right" type="submit" name="generate" title="generate multiple certificate"><?php echo $this->lang->line('generate'); ?></button>
+                                <div class="pull-right" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%;">
+                                    <label for="exam_time" style="margin:0;">Exam Time</label>
+                                    <input type="text" id="exam_time" name="exam_time" class="form-control input-sm" maxlength="30" placeholder="e.g. 09:00 AM" style="width:145px;max-width:100%;">
+                                    <label for="card_order" style="margin:0;">Card Order</label>
+                                    <select id="card_order" name="card_order" class="form-control input-sm" style="width:145px;max-width:100%;">
+                                        <option value="roll_no">Roll No</option>
+                                        <option value="student_name">Student Name</option>
+                                        <option value="admission_no">Admission No</option>
+                                    </select>
+                                    <button class="btn btn-info btn-sm printSelected" type="submit" name="generate" title="Generate admit cards"><?php echo $this->lang->line('generate'); ?></button>
+                                </div>
                             </div>
                             <div class="box-body">
                                 <input type="hidden" name="post_exam_id" value="<?php echo $exam_id;?>">
+                                <input type="hidden" name="post_session_id" value="<?php echo (int) $session_id; ?>">
                                 <input type="hidden" name="post_exam_group_id" value="<?php echo $exam_group_id;?>">
                                 <input type="hidden" name="post_class_id" value="<?php echo set_value('class_id');?>">
                                 <input type="hidden" name="post_section_id" value="<?php echo set_value('section_id');?>">
@@ -151,6 +163,7 @@
                                             <tr>
                                                 <th><input type="checkbox" id="select_all" /></th>
                                                 <th><?php echo $this->lang->line('admission_no'); ?></th>
+                                                <th><?php echo $this->lang->line('roll_no'); ?></th>
                                                 <th><?php echo $this->lang->line('student_name'); ?></th>
 
                                                 <th><?php echo $this->lang->line('father_name'); ?></th>
@@ -173,6 +186,7 @@
 
                                                         </td>
                                                         <td><?php echo $student_value->admission_no; ?></td>
+                                                        <td><?php echo (int) $student_value->new_roll_no > 0 ? html_escape($student_value->new_roll_no) : 'Not assigned'; ?></td>
                                                         <td>
                                                             <a href="<?php echo base_url(); ?>student/view/<?php echo $student_value->student_id; ?>"><?php echo $student_value->firstname . " " . $student_value->lastname; ?>
                                                             </a>
@@ -192,7 +206,7 @@
                                             }else{
                                                 ?>
                                                    <tr>
-                                                    <td colspan="8"><div class="alert alert-danger text-center">
+                                                    <td colspan="9"><div class="alert alert-danger text-center">
                                     <?php echo $this->lang->line('no_record_found'); ?>
                                 </div></td>
                                                  
@@ -356,6 +370,12 @@
 
 <script>
 
+    $(document).on('change', '#admitcard', function () {
+        var selection = String($(this).val() || '').split(':');
+        $('#printCard input[name="admitcard_template"]').val(selection[0]);
+        $('#printCard input[name="cards_per_page"]').val(['2', '4', '6'].indexOf(selection[1]) !== -1 ? selection[1] : '4');
+    });
+
     $(document).on('submit', 'form#printCard', function (e) {
 
 
@@ -374,7 +394,12 @@
             },
             success: function (response)
             {
-      Popup(response.page);
+                if (response && String(response.status) === '1' && response.page) {
+                    Popup(response.page);
+                } else {
+                    var errors = response && response.error ? Object.values(response.error).join(' ') : 'Unable to generate admit cards.';
+                    errorMsg($('<div>').html(errors).text());
+                }
                 // $('.rrrrrr').html(response.page);
 
             },
@@ -412,7 +437,7 @@ $(document).on('click','#select_all', function(){
         var frameDoc = frame1[0].contentWindow ? frame1[0].contentWindow : frame1[0].contentDocument.document ? frame1[0].contentDocument.document : frame1[0].contentDocument;
         frameDoc.document.open();
 //Create a new HTML document.
-        frameDoc.document.write('<html>');
+        frameDoc.document.write('<!doctype html><html>');
         frameDoc.document.write('<head>');
         frameDoc.document.write('<title></title>');
 // frameDoc.document.write('<link rel="stylesheet" href="' + base_url + 'backend/dist/css/idcard.css">');
@@ -423,11 +448,15 @@ $(document).on('click','#select_all', function(){
         frameDoc.document.write('</body>');
         frameDoc.document.write('</html>');
         frameDoc.document.close();
-        setTimeout(function () {
-            window.frames["frame1"].focus();
-            window.frames["frame1"].print();
-            frame1.remove();
-        }, 500);
+        var imageLoads = Array.prototype.map.call(frameDoc.document.images, function (img) {
+            if (img.complete) return Promise.resolve();
+            return new Promise(function (resolve) { img.onload = resolve; img.onerror = resolve; });
+        });
+        Promise.all(imageLoads).then(function () {
+            frameDoc.onafterprint = function () { frame1.remove(); };
+            frameDoc.focus();
+            frameDoc.print();
+        });
 
 
         return true;

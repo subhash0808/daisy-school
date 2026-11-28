@@ -11,7 +11,7 @@ if (empty($batch_subjects)) {
     if (!empty($batch_subjects)) {
         foreach ($batch_subjects as $subject_key => $subject_value) {
             ?>
-          <option value="<?php echo $subject_value['id'] ?>"><?php echo $subject_value['name']." (".$subject_value['code'].")"; ?></option>
+          <option value="<?php echo $subject_value['id'] ?>" data-order="<?php echo (int) $subject_value['display_order']; ?>"><?php echo $subject_value['name']." (".$subject_value['code'].")"; ?></option>
 
           <?php
 }

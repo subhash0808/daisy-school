@@ -19,6 +19,7 @@ class Examgroup extends Admin_Controller
         $this->sch_current_session = $this->setting_model->getCurrentSession();
         $this->attendence_exam     = $this->config->item('attendence_exam');
         $this->sch_setting_detail  = $this->setting_model->getSetting();
+        $this->load->model('examroster_model');
     }
 
     public function exportformat()
@@ -143,6 +144,11 @@ class Examgroup extends Admin_Controller
         } else {
             $is_active = 0;
 
+            if ($this->examgroup_model->groupNameExists($this->input->post('name'), $this->input->post('exam_type'))) {
+                $this->session->set_flashdata('msg', '<div class="alert alert-danger text-left">An exam group with this name and type already exists.</div>');
+                redirect('admin/examgroup/index');
+            }
+
             $data = array(
                 'name'        => $this->input->post('name'),
                 'exam_type'   => $this->input->post('exam_type'),
@@ -173,6 +179,9 @@ class Examgroup extends Admin_Controller
 
     public function deleteExam()
     {
+        if (!$this->rbac->hasPrivilege('exam', 'can_delete')) {
+            access_denied();
+        }
 
         $data['title'] = 'deleteExam';
         $id            = $this->input->post('id');
@@ -264,7 +273,11 @@ class Examgroup extends Admin_Controller
             access_denied();
         }
         $data['title'] = 'Delete Batch';
-        $this->examgroup_model->remove($id);
+        if (!$this->examgroup_model->remove($id)) {
+            $this->session->set_flashdata('msg', '<div class="alert alert-danger text-left">This exam group is in use and cannot be deleted.</div>');
+        } else {
+            $this->session->set_flashdata('msg', '<div class="alert alert-success text-left">Record deleted successfully.</div>');
+        }
         redirect('admin/examgroup');
     }
 
@@ -289,6 +302,11 @@ class Examgroup extends Admin_Controller
             $this->load->view('layout/footer', $data);
         } else {
             $is_active = 0;
+
+            if ($this->examgroup_model->groupNameExists($this->input->post('name'), $this->input->post('exam_type'), $this->input->post('id'))) {
+                $this->session->set_flashdata('msg', '<div class="alert alert-danger text-left">An exam group with this name and type already exists.</div>');
+                redirect('admin/examgroup/edit/' . $id);
+            }
 
             $data = array(
                 'id'          => $this->input->post('id'),
@@ -386,6 +404,17 @@ class Examgroup extends Admin_Controller
                 return;
             }
 
+            $roster = $this->examroster_model->openMarksEntry(
+                $exam_detail->id,
+                $class_id,
+                $section_id,
+                (int) $this->customlib->getStaffID()
+            );
+            if (empty($roster['status'])) {
+                echo json_encode(array('status' => 0, 'error' => array('roster' => $roster['message'])));
+                return;
+            }
+
             $resultlist = $this->examgroupstudent_model->examGroupSubjectResult($exam_subject_id, $class_id, $section_id, $session_id);
 
             $data['subject_detail']  = $subject_detail;
@@ -401,17 +430,20 @@ class Examgroup extends Admin_Controller
 
     public function examstudent()
     {
+        if (!$this->rbac->hasPrivilege('exam_assign_view_student', 'can_view')) {
+            access_denied();
+        }
         $this->form_validation->set_error_delimiters('', '');
         $this->form_validation->set_rules('class_id', $this->lang->line('class'), 'required|trim|xss_clean');
         $this->form_validation->set_rules('section_id', $this->lang->line('section'), 'required|trim|xss_clean');
-       // $this->form_validation->set_rules('exam_id', $this->lang->line('exam'), 'required|trim|xss_clean');
+        $this->form_validation->set_rules('exam_id', $this->lang->line('exam'), 'required|trim|xss_clean');
         $data['adm_auto_insert'] = $this->sch_setting_detail->adm_auto_insert;
         $data['sch_setting']     = $this->sch_setting_detail;
         if ($this->form_validation->run() == false) {
             $msg = array(
                 'class_id'   => form_error('class_id'),
                 'section_id' => form_error('section_id'),
-               // 'exam_id'    => form_error('exam_id'),
+                'exam_id'    => form_error('exam_id'),
             );
             $array = array('status' => 0, 'error' => $msg);
             echo json_encode($array);
@@ -420,28 +452,116 @@ class Examgroup extends Admin_Controller
             $class_id   = $this->input->post('class_id');
             $section_id = $this->input->post('section_id');
 
-            $data['class_id']   = $this->input->post('class_id');
-            $data['section_id'] = $this->input->post('section_id');
-            $data['exam_id']    = $this->input->post('exam_id');
-            $resultlist         = $this->examstudent_model->searchExamStudents($data['class_id'], $data['section_id'], $data['exam_id']);
-
-            $data['resultlist'] = $resultlist;
-            $student_exam_page  = $this->load->view('admin/examgroup/_partialexamstudent', $data, true);
+            $data['class_id']   = (int) $this->input->post('class_id');
+            $data['section_id'] = (int) $this->input->post('section_id');
+            $data['exam_id']    = (int) $this->input->post('exam_id');
+            $sync = $this->examroster_model->sync($data['exam_id'], $data['class_id'], $data['section_id'], (int) $this->customlib->getStaffID());
+            if (empty($sync['status'])) {
+                echo json_encode(array('status' => 0, 'error' => array('roster' => $sync['message'])));
+                return;
+            }
+            $data['roster'] = $this->examroster_model->getRoster($data['exam_id'], $data['class_id'], $data['section_id']);
+            $student_exam_page = $this->load->view('admin/examgroup/_partialexamRoster', $data, true);
             $array              = array('status' => '1', 'error' => '', 'page' => $student_exam_page);
             echo json_encode($array);
         }
     }
+
+    public function saverosterexclusions()
+    {
+        if (!$this->rbac->hasPrivilege('exam_assign_view_student', 'can_edit')) {
+            access_denied();
+        }
+        $exam_id = (int) $this->input->post('exam_id');
+        $class_id = (int) $this->input->post('class_id');
+        $section_id = (int) $this->input->post('section_id');
+        if ($exam_id < 1 || $class_id < 1 || $section_id < 1) {
+            echo json_encode(array('status' => 0, 'error' => array('roster' => 'Select an exam, class and section.')));
+            return;
+        }
+        $result = $this->examroster_model->saveExclusions(
+            $exam_id,
+            $class_id,
+            $section_id,
+            (array) $this->input->post('excluded_student_session_id'),
+            (array) $this->input->post('exclusion_reason'),
+            (int) $this->customlib->getStaffID()
+        );
+        if (empty($result['status'])) {
+            echo json_encode(array('status' => 0, 'error' => array('roster' => $result['message'])));
+            return;
+        }
+        $data = array(
+            'class_id' => $class_id,
+            'section_id' => $section_id,
+            'exam_id' => $exam_id,
+            'roster' => $this->examroster_model->getRoster($exam_id, $class_id, $section_id),
+        );
+        echo json_encode(array(
+            'status' => 1,
+            'message' => 'Roster exclusions saved.',
+            'page' => $this->load->view('admin/examgroup/_partialexamRoster', $data, true),
+        ));
+    }
+
+    public function syncroster()
+    {
+        if (!$this->rbac->hasPrivilege('exam_assign_view_student', 'can_edit')) {
+            access_denied();
+        }
+        $exam_id = (int) $this->input->post('exam_id');
+        $class_id = (int) $this->input->post('class_id');
+        $section_id = (int) $this->input->post('section_id');
+        $result = $this->examroster_model->sync($exam_id, $class_id, $section_id, (int) $this->customlib->getStaffID());
+        if (empty($result['status'])) {
+            echo json_encode(array('status' => 0, 'error' => array('roster' => $result['message'])));
+            return;
+        }
+        $data = array('class_id' => $class_id, 'section_id' => $section_id, 'exam_id' => $exam_id,
+            'roster' => $this->examroster_model->getRoster($exam_id, $class_id, $section_id));
+        echo json_encode(array('status' => 1, 'message' => 'New active students have been synced.',
+            'page' => $this->load->view('admin/examgroup/_partialexamRoster', $data, true)));
+    }
+
+    public function updaterosterstate()
+    {
+        if (!$this->rbac->hasPrivilege('exam_assign_view_student', 'can_edit')) {
+            access_denied();
+        }
+        $exam_id = (int) $this->input->post('exam_id');
+        $class_id = (int) $this->input->post('class_id');
+        $section_id = (int) $this->input->post('section_id');
+        $result = $this->examroster_model->changeLifecycleState(
+            $exam_id, $class_id, $section_id, (string) $this->input->post('target_status'), (int) $this->customlib->getStaffID()
+        );
+        if (empty($result['status'])) {
+            echo json_encode(array('status' => 0, 'error' => array('roster' => $result['message'])));
+            return;
+        }
+        $data = array('class_id' => $class_id, 'section_id' => $section_id, 'exam_id' => $exam_id,
+            'roster' => $this->examroster_model->getRoster($exam_id, $class_id, $section_id));
+        echo json_encode(array('status' => 1, 'message' => $result['message'],
+            'page' => $this->load->view('admin/examgroup/_partialexamRoster', $data, true)));
+    }
  
     public function ajaxaddexam()
     {
+        $requested_exam_id = (int) $this->input->post('exam_id');
+        $required_action = $requested_exam_id > 0 ? 'can_edit' : 'can_add';
+        if (!$this->rbac->hasPrivilege('exam', $required_action)) {
+            access_denied();
+        }
+
         $this->form_validation->set_error_delimiters('', '');
         $this->form_validation->set_rules('exam', $this->lang->line('exam'), 'required|trim|xss_clean');
         $this->form_validation->set_rules('session_id', $this->lang->line('session'), 'required|trim|xss_clean');
+        $this->form_validation->set_rules('display_order', 'Display Order', 'required|integer|greater_than_equal_to[0]');
 
         if ($this->form_validation->run() == false) {
             $data = array(
                 'exam'       => form_error('exam'),
                 'session_id' => form_error('session_id'),
+                'display_order' => form_error('display_order'),
             );
             $array = array('status' => 0, 'error' => $data);
             echo json_encode($array);
@@ -470,16 +590,32 @@ class Examgroup extends Admin_Controller
                 'is_active'     => $is_active,
                 'is_publish'    => $is_publish,
                 'description'   => $this->input->post('description'),
+                'display_order' => (int) $this->input->post('display_order'),
             );
+
+            if ($this->examgroup_model->examNameExists(
+                $this->input->post('exam_group_id'),
+                $this->input->post('session_id'),
+                $this->input->post('exam'),
+                $exam_id
+            )) {
+                echo json_encode(array('status' => 0, 'error' => array('exam' => 'An exam with this name already exists in the selected group and session.')));
+                return;
+            }
 
             if ($exam_id != 0) {
                 $postarray['id'] = $exam_id;
             }
 
-            $inserted_id   = $this->examgroup_model->add_exam($postarray);
-            $exam_data     = $this->examgroup_model->getExamByID($exam_id);
+            $inserted_id = $this->examgroup_model->add_exam($postarray);
+            if ($inserted_id === false) {
+                echo json_encode(array('status' => 0, 'error' => array('save' => 'Exam could not be saved. Please try again.')));
+                return;
+            }
+            $saved_exam_id = (int) $inserted_id;
+            $exam_data     = $this->examgroup_model->getExamByID($saved_exam_id);
 
-            $exam_students = $this->examgroupstudent_model->searchExamStudentsByExam($exam_id);
+            $exam_students = $this->examgroupstudent_model->searchExamStudentsByExam($saved_exam_id);
             $student_exams = array('exam' => $exam_data, 'exam_result' => $exam_students);
             $s=$this->mailsmsconf->mailsms('exam_result', $student_exams);
          
@@ -504,6 +640,10 @@ class Examgroup extends Admin_Controller
 
     public function entrymarks()
     {
+        if (!$this->rbac->hasPrivilege('exam_marks', 'can_edit')) {
+            access_denied();
+        }
+
         $this->form_validation->set_error_delimiters('', '');
         $this->form_validation->set_rules('exam_group_class_batch_exam_subject_id', 'Subject', 'required|trim|xss_clean');
 
@@ -511,34 +651,89 @@ class Examgroup extends Admin_Controller
             $data = array(
                 'exam_group_class_batch_exam_subject_id' => form_error('exam_group_class_batch_exam_subject_id'),
             );
-            $array = array('status' => 0, 'error' => $data);
+            $array = array('status' => 'fail', 'error' => $data);
             echo json_encode($array);
         } else {
+            $subject_id    = (int) $this->input->post('exam_group_class_batch_exam_subject_id');
+            $subject       = $this->batchsubject_model->getExamSubject($subject_id);
+            $student_ids   = array_values(array_unique(array_map('intval', (array) $this->input->post('exam_group_student_id'))));
 
-            $exam_group_student_id = $this->input->post('exam_group_student_id');
-            $insert_array          = array();
-            $update_array          = array();
-            if (!empty($exam_group_student_id)) {
-                foreach ($exam_group_student_id as $exam_group_student_key => $exam_group_student_value) {
-                    $attendance_post = $this->input->post('exam_group_student_attendance_' . $exam_group_student_value);
-                    if (isset($attendance_post)) {
-                        $attendance = $this->input->post('exam_group_student_attendance_' . $exam_group_student_value);
-                    } else {
-                        $attendance = "present";
-                    }
-                    $array = array(
-                        'exam_group_class_batch_exam_subject_id' => $this->input->post('exam_group_class_batch_exam_subject_id'),
-                        'exam_group_class_batch_exam_student_id' => $exam_group_student_value,
-                        'attendence'                             => $attendance,
-                        'get_marks'                              => $this->input->post('exam_group_student_mark_' . $exam_group_student_value),
-                        'note'                                   => $this->input->post('exam_group_student_note_' . $exam_group_student_value),
-                    );
-                    $insert_array[] = $array;
-
-                }
+            if (empty($subject)) {
+                echo json_encode(array('status' => 'fail', 'error' => array('subject' => 'The selected exam subject does not exist.')));
+                return;
             }
 
-            $this->examgroupstudent_model->add_result($insert_array);
+            $exam = $this->examgroup_model->getExamByID($subject->exam_group_class_batch_exams_id);
+            if (empty($exam)) {
+                echo json_encode(array('status' => 'fail', 'error' => array('exam' => 'The selected exam does not exist.')));
+                return;
+            }
+            $roster_status = $this->examroster_model->getScopeStatus($exam->id, $subject->class_id, $subject->section_id);
+            if (in_array($roster_status, array('locked', 'published'), true)) {
+                echo json_encode(array('status' => 'fail', 'error' => array('roster' => 'This exam roster is ' . str_replace('_', ' ', $roster_status) . '.')));
+                return;
+            }
+
+            $allowed_students = $this->examgroupstudent_model->getAllowedExamStudents($student_ids, $exam->id, $exam->session_id);
+            if (count($allowed_students) !== count($student_ids)) {
+                echo json_encode(array('status' => 'fail', 'error' => array('students' => 'One or more students do not belong to the selected exam session.')));
+                return;
+            }
+
+            $insert_array = array();
+            $errors       = array();
+            $max_marks    = (float) $subject->max_marks;
+            $valid_attendance = array('present', 'absent');
+
+            foreach ($student_ids as $student_id) {
+                $attendance = strtolower(trim((string) $this->input->post('exam_group_student_attendance_' . $student_id)));
+                $attendance = $attendance === '' ? 'present' : $attendance;
+                if (!in_array($attendance, $valid_attendance, true)) {
+                    $errors[] = 'Invalid attendance value for student row ' . $student_id . '.';
+                    continue;
+                }
+
+                $posted_marks = trim((string) $this->input->post('exam_group_student_mark_' . $student_id));
+                if ($attendance === 'absent') {
+                    $marks = null;
+                } elseif ($posted_marks === '' || !is_numeric($posted_marks)) {
+                    $errors[] = 'Marks are required for every present student.';
+                    continue;
+                } else {
+                    $marks = (float) $posted_marks;
+                    if ($marks < 0 || $marks > $max_marks) {
+                        $errors[] = 'Marks must be between 0 and ' . number_format($max_marks, 2) . '.';
+                        continue;
+                    }
+                }
+
+                $insert_array[] = array(
+                    'exam_group_class_batch_exam_subject_id' => $subject_id,
+                    'exam_group_class_batch_exam_student_id' => $student_id,
+                    'attendence'                             => $attendance,
+                    'get_marks'                              => $marks,
+                    'theory_marks'                           => strtolower($subject->subject_type) === 'practical' ? null : $marks,
+                    'practical_marks'                        => strtolower($subject->subject_type) === 'practical' ? $marks : null,
+                    'grade_value'                            => null,
+                    'note'                                   => trim((string) $this->input->post('exam_group_student_note_' . $student_id)),
+                    'entered_by'                             => (int) $this->customlib->getStaffID(),
+                    'marks_updated_at'                       => date('Y-m-d H:i:s'),
+                    '_session_id'                            => (int) $exam->session_id,
+                    '_exam_id'                               => (int) $exam->id,
+                    '_student_session_id'                    => $allowed_students[$student_id],
+                );
+            }
+
+            if (!empty($errors)) {
+                echo json_encode(array('status' => 'fail', 'error' => array('marks' => implode('<br>', array_unique($errors)))));
+                return;
+            }
+
+            if (!$this->examgroupstudent_model->add_result($insert_array)) {
+                echo json_encode(array('status' => 'fail', 'error' => array('save' => 'Marks could not be saved. Please try again.')));
+                return;
+            }
+
             $array = array('status' => '1', 'error' => '', 'message' => $this->lang->line('success_message'));
             echo json_encode($array);
         }
@@ -584,11 +779,66 @@ class Examgroup extends Admin_Controller
         $class_id                       = $this->input->post('class_id');
         $section_id                     = $this->input->post('section_id');
         $data['examgroupDetail']        = $this->examgroup_model->getExamByID($exam_id);
-        $data['exam_subjects']          = (!empty($class_id) && !empty($section_id)) ? $this->batchsubject_model->getExamSubjects($exam_id, $class_id, $section_id) : array();
-        $data['batch_subjects']         = (!empty($class_id) && !empty($section_id)) ? $this->batchsubject_model->getClassSectionSubjects($class_id, $section_id) : array();
+        $all_sections = (string) $section_id === 'all';
+        $data['all_sections_mode'] = $all_sections;
+        $data['section_summary'] = '';
+        $data['section_conflicts'] = array();
+        $selected_section_ids = array_values(array_unique(array_filter(array_map('intval', (array) $this->input->post('section_ids')))));
+        if ($all_sections && !empty($class_id) && !empty($data['examgroupDetail'])) {
+            $scopes = $this->getClassScheduleScopes($class_id, $data['examgroupDetail']->session_id, $selected_section_ids);
+            $data['batch_subjects'] = $scopes['subjects'];
+            $data['section_summary'] = implode(', ', $scopes['section_names']);
+            $selected_subjects = array();
+            $subject_profiles = array();
+            $different_subjects = array();
+            foreach ($scopes['sections'] as $scope_section_id => $allowed) {
+                foreach ($this->batchsubject_model->getExamSubjects($exam_id, $class_id, $scope_section_id) as $exam_subject) {
+                    $subject_id = (int) $exam_subject->subject_id;
+                    if (!isset($allowed[$subject_id])) {
+                        continue;
+                    }
+                    $profile = array(
+                        $exam_subject->date_from, $exam_subject->time_from, $exam_subject->duration,
+                        $exam_subject->credit_hours, $exam_subject->max_marks, $exam_subject->min_marks,
+                        $exam_subject->theory_max_marks, $exam_subject->theory_min_marks,
+                        $exam_subject->practical_max_marks, $exam_subject->practical_min_marks,
+                        $exam_subject->is_grade_only,
+                    );
+                    if (isset($subject_profiles[$subject_id]) && $subject_profiles[$subject_id] != $profile) {
+                        $different_subjects[$subject_id] = true;
+                    }
+                    if (!isset($subject_profiles[$subject_id])) {
+                        $subject_profiles[$subject_id] = $profile;
+                        $selected_subjects[$subject_id] = $exam_subject;
+                    }
+                }
+            }
+            $data['exam_subjects'] = array();
+            foreach ($data['batch_subjects'] as $subject) {
+                if (isset($selected_subjects[(int) $subject['id']])) {
+                    $data['exam_subjects'][] = $selected_subjects[(int) $subject['id']];
+                }
+                if (isset($different_subjects[(int) $subject['id']])) {
+                    $data['section_conflicts'][] = $subject['name'];
+                }
+            }
+        } else {
+            $data['exam_subjects'] = (!empty($class_id) && !empty($section_id)) ? $this->batchsubject_model->getExamSubjects($exam_id, $class_id, $section_id) : array();
+            $data['batch_subjects'] = (!empty($class_id) && !empty($section_id) && !empty($data['examgroupDetail'])) ? $this->batchsubject_model->getClassSectionSubjects($class_id, $section_id, $data['examgroupDetail']->session_id) : array();
+        }
+        $class_subject_orders = array();
+        foreach ($data['batch_subjects'] as $class_subject) {
+            $class_subject_orders[(int) $class_subject['id']] = (int) $class_subject['display_order'];
+        }
+        foreach ($data['exam_subjects'] as $exam_subject) {
+            if (isset($class_subject_orders[(int) $exam_subject->subject_id])) {
+                $exam_subject->subject_order = $class_subject_orders[(int) $exam_subject->subject_id];
+            }
+        }
         $data['classlist']              = $this->class_model->get();
         $data['selected_class_id']      = $class_id;
         $data['selected_section_id']    = $section_id;
+        $data['selected_section_ids']   = $selected_section_ids;
         
         $data['exam_id']                = $exam_id;
         $data['exam_subjects_count']    = count($data['exam_subjects']);
@@ -598,6 +848,38 @@ class Examgroup extends Admin_Controller
         $data['subject_page']           = $this->load->view('admin/examgroup/_partialexamSubjects', $data, true);
 
         echo json_encode($data);
+    }
+
+    private function getClassScheduleScopes($class_id, $session_id, $selected_section_ids = array())
+    {
+        $sections = array();
+        $section_names = array();
+        $subjects = array();
+        foreach ($this->section_model->getClassBySection($class_id) as $section) {
+            $section_id = (int) $section['section_id'];
+            if (!empty($selected_section_ids) && !in_array($section_id, $selected_section_ids, true)) {
+                continue;
+            }
+            $assigned = $this->batchsubject_model->getClassSectionSubjects($class_id, $section_id, $session_id);
+            if (empty($assigned)) {
+                continue;
+            }
+            $sections[$section_id] = array();
+            $section_names[] = $section['section'];
+            foreach ($assigned as $subject) {
+                $subject_id = (int) $subject['id'];
+                $sections[$section_id][$subject_id] = (int) $subject['display_order'];
+                if (!isset($subjects[$subject_id]) || (int) $subject['display_order'] < (int) $subjects[$subject_id]['display_order']) {
+                    $subjects[$subject_id] = $subject;
+                }
+            }
+        }
+        $subjects = array_values($subjects);
+        usort($subjects, function ($left, $right) {
+            $order = (int) $left['display_order'] - (int) $right['display_order'];
+            return $order !== 0 ? $order : strcmp($left['name'], $right['name']);
+        });
+        return array('sections' => $sections, 'section_names' => $section_names, 'subjects' => $subjects);
     }
 
     public function getSubjectByExam()
@@ -628,6 +910,9 @@ class Examgroup extends Admin_Controller
 
     public function addexamsubject()
     {
+        if (!$this->rbac->hasPrivilege('exam_subject', 'can_add') && !$this->rbac->hasPrivilege('exam_subject', 'can_edit')) {
+            access_denied();
+        }
 
         $student_id = '';
         $this->form_validation->set_rules('examgroup_id', $this->lang->line('exam') . " " . $this->lang->line('group'), 'trim|required|xss_clean');
@@ -652,11 +937,48 @@ class Examgroup extends Admin_Controller
 
             $not_be_del = array();
 
-            $rows = $this->input->post('rows');
+            $exam_id = (int) $this->input->post('exam_group_class_batch_exam_id');
+            $class_id = (int) $this->input->post('class_id');
+            $all_sections = (string) $this->input->post('section_id') === 'all';
+            $section_id = $all_sections ? 0 : (int) $this->input->post('section_id');
+            $exam_detail = $this->examgroup_model->getExamByID($exam_id);
+            if (empty($exam_detail) || (int) $exam_detail->exam_group_id !== (int) $this->input->post('examgroup_id')) {
+                echo json_encode(array('status' => '0', 'error' => array('exam' => 'The selected exam is invalid.'), 'message' => ''));
+                return;
+            }
+
+            $selected_section_ids = array_values(array_unique(array_filter(array_map('intval', (array) $this->input->post('section_ids')))));
+            if ($all_sections && empty($selected_section_ids)) {
+                echo json_encode(array('status' => '0', 'error' => array('section' => 'Select at least one section.'), 'message' => ''));
+                return;
+            }
+            $scope_data = $all_sections ? $this->getClassScheduleScopes($class_id, $exam_detail->session_id, $selected_section_ids) : null;
+            if ($all_sections && count($scope_data['sections']) !== count($selected_section_ids)) {
+                echo json_encode(array('status' => '0', 'error' => array('section' => 'Every selected section needs an assigned subject group for this session.'), 'message' => ''));
+                return;
+            }
+            if ($all_sections && empty($scope_data['sections'])) {
+                echo json_encode(array('status' => '0', 'error' => array('section' => 'No section has assigned subjects for this class and session.'), 'message' => ''));
+                return;
+            }
+            $allowed_subject_rows = $all_sections ? $scope_data['subjects'] : $this->batchsubject_model->getClassSectionSubjects($class_id, $section_id, $exam_detail->session_id);
+            $allowed_subjects = array();
+            foreach ($allowed_subject_rows as $allowed_subject) {
+                $allowed_subjects[(int) $allowed_subject['id']] = array(
+                    'type' => strtolower($allowed_subject['type']),
+                    'display_order' => (int) $allowed_subject['display_order'],
+                );
+            }
+
+            $rows = (array) $this->input->post('rows');
             $seen_subjects = array();
             foreach ($rows as $row_key => $row_value) {
                 $posted_subject_id = trim((string) $this->input->post('subject_' . $row_value));
                 if ($posted_subject_id !== '') {
+                    if (!isset($allowed_subjects[(int) $posted_subject_id])) {
+                        echo json_encode(array('status' => '0', 'error' => array('subject' => 'A subject is not assigned to this class, section and session.'), 'message' => ''));
+                        return;
+                    }
                     if (isset($seen_subjects[$posted_subject_id])) {
                         $array = array(
                             'status'  => '0',
@@ -668,33 +990,63 @@ class Examgroup extends Admin_Controller
                     }
                     $seen_subjects[$posted_subject_id] = true;
                 }
+                if ($posted_subject_id === '') {
+                    continue;
+                }
 
-                $update_id = $this->input->post('prev_row[' . $row_value . ']');
+                $subject_order = (int) $allowed_subjects[(int) $posted_subject_id]['display_order'];
+
+                $theory_max = trim((string) $this->input->post('theory_max_marks_' . $row_value));
+                $theory_min = trim((string) $this->input->post('theory_min_marks_' . $row_value));
+                $practical_enabled = (int) $this->input->post('practical_enabled_' . $row_value) === 1;
+                $practical_max = $practical_enabled ? trim((string) $this->input->post('practical_max_marks_' . $row_value)) : '0';
+                $practical_min = $practical_enabled ? trim((string) $this->input->post('practical_min_marks_' . $row_value)) : '0';
+                $is_grade_only = (int) $this->input->post('is_grade_only_' . $row_value) === 1;
+                if (!$is_grade_only && (!is_numeric($theory_max) || !is_numeric($theory_min) || (float) $theory_max <= 0 || (float) $theory_min < 0 || (float) $theory_min > (float) $theory_max)) {
+                    echo json_encode(array('status' => '0', 'error' => array('marks' => 'Theory maximum must be greater than zero and theory minimum must be within the maximum.'), 'message' => ''));
+                    return;
+                }
+                if ($practical_enabled && !$is_grade_only && (!is_numeric($practical_max) || !is_numeric($practical_min) || (float) $practical_max <= 0 || (float) $practical_min < 0 || (float) $practical_min > (float) $practical_max)) {
+                    echo json_encode(array('status' => '0', 'error' => array('marks' => 'Practical maximum must be greater than zero and practical minimum must be within the maximum.'), 'message' => ''));
+                    return;
+                }
+                $max_marks = $is_grade_only ? 0 : ((float) $theory_max + (float) $practical_max);
+                $min_marks = $is_grade_only ? 0 : ((float) $theory_min + (float) $practical_min);
+
+                $update_id = $all_sections ? 0 : (int) $this->input->post('prev_row[' . $row_value . ']');
                 if ($update_id == 0) {
+                    $date_from = trim((string) $this->input->post('date_from_' . $row_value));
+                    $time_from = trim((string) $this->input->post('time_from' . $row_value));
+                    $duration = trim((string) $this->input->post('duration' . $row_value));
+                    if ($date_from === '' || $time_from === '' || $duration === '') {
+                        echo json_encode(array(
+                            'status' => '0',
+                            'error' => array('subject' => 'Date, time and duration are required for every selected subject.'),
+                            'message' => '',
+                        ));
+                        return;
+                    }
 
-                    if ($this->input->post('exam_group_class_batch_exam_id') != ""
-                        && $this->input->post('subject_' . $row_value) != ""
-                        && $this->input->post('date_from_' . $row_value) != ""
-                        && $this->input->post('time_from' . $row_value) != ""
-                        && $this->input->post('duration' . $row_value) != ""
-                        && $this->input->post('max_marks_' . $row_value) != ""
-                        && $this->input->post('min_marks_' . $row_value) != "") {
-
-                        $insert_array[] = array(
+                    $insert_array[] = array(
 
                             'exam_group_class_batch_exams_id' => $this->input->post('exam_group_class_batch_exam_id'),
                             'class_id'                        => $this->input->post('class_id'),
                             'section_id'                      => $this->input->post('section_id'),
                             'subject_id'                      => $this->input->post('subject_' . $row_value),
-                            'credit_hours'                    => $this->input->post('credit_hours' . $row_value),
+                            'credit_hours'                    => $this->input->post('credit_hours_' . $row_value),
                             'date_from'                       => date('Y-m-d', $this->customlib->datetostrtotime($this->input->post('date_from_' . $row_value))),
                             'time_from'                       => $this->input->post('time_from' . $row_value),
                             'duration'                        => $this->input->post('duration' . $row_value),
                             'room_no'                         => $this->input->post('room_no_' . $row_value),
-                            'max_marks'                       => $this->input->post('max_marks_' . $row_value),
-                            'min_marks'                       => $this->input->post('min_marks_' . $row_value),
-                        );
-                    }
+                            'max_marks'                       => $max_marks,
+                            'min_marks'                       => $min_marks,
+                            'theory_max_marks'                => $is_grade_only ? null : (float) $theory_max,
+                            'theory_min_marks'                => $is_grade_only ? null : (float) $theory_min,
+                            'practical_max_marks'             => $practical_enabled && !$is_grade_only ? (float) $practical_max : null,
+                            'practical_min_marks'             => $practical_enabled && !$is_grade_only ? (float) $practical_min : null,
+                            'subject_order'                   => $subject_order,
+                            'is_grade_only'                   => $is_grade_only ? 1 : 0,
+                    );
 
                 } else {
                     $not_be_del[]   = $update_id;
@@ -709,13 +1061,78 @@ class Examgroup extends Admin_Controller
                         'time_from'                       => $this->input->post('time_from' . $row_value),
                         'duration'                        => $this->input->post('duration' . $row_value),
                         'room_no'                         => $this->input->post('room_no_' . $row_value),
-                        'max_marks'                       => $this->input->post('max_marks_' . $row_value),
-                        'min_marks'                       => $this->input->post('min_marks_' . $row_value),
+                        'max_marks'                       => $max_marks,
+                        'min_marks'                       => $min_marks,
+                        'theory_max_marks'                => $is_grade_only ? null : (float) $theory_max,
+                        'theory_min_marks'                => $is_grade_only ? null : (float) $theory_min,
+                        'practical_max_marks'             => $practical_enabled && !$is_grade_only ? (float) $practical_max : null,
+                        'practical_min_marks'             => $practical_enabled && !$is_grade_only ? (float) $practical_min : null,
+                        'subject_order'                   => $subject_order,
+                        'is_grade_only'                   => $is_grade_only ? 1 : 0,
                     );
                 }
             }
 
-            $this->examsubject_model->add($insert_array, $update_array, $not_be_del, $this->input->post('exam_group_class_batch_exam_id'), $this->input->post('class_id'), $this->input->post('section_id'));
+            if (empty($insert_array) && empty($update_array)) {
+                echo json_encode(array('status' => '0', 'error' => array('subject' => 'No subjects were submitted. Existing subjects have not been changed.'), 'message' => ''));
+                return;
+            }
+            if ($all_sections) {
+                $managed_subject_ids = array();
+                foreach (array_keys($scope_data['sections']) as $scope_section_id) {
+                    $scope_status = $this->examroster_model->getScopeStatus($exam_id, $class_id, $scope_section_id);
+                    if (!in_array($scope_status, array('draft', 'schedule_ready'), true)) {
+                        echo json_encode(array('status' => '0', 'error' => array('roster' => 'A section has marks entry open or is locked/published. Use the section-specific editor for that section.'), 'message' => ''));
+                        return;
+                    }
+                    foreach ($this->batchsubject_model->getExamSubjects($exam_id, $class_id, $scope_section_id) as $scheduled_subject) {
+                        if (isset($scope_data['sections'][$scope_section_id][(int) $scheduled_subject->subject_id])) {
+                            $managed_subject_ids[(int) $scheduled_subject->subject_id] = true;
+                        }
+                    }
+                }
+                if ($this->db->trans_begin() === false) {
+                    echo json_encode(array('status' => '0', 'error' => array('subject' => 'Class schedule transaction could not start.'), 'message' => ''));
+                    return;
+                }
+                try {
+                    $save_result = $this->examsubject_model->saveClassSchedule($insert_array, $exam_id, $class_id, $scope_data['sections'], array_keys($managed_subject_ids));
+                    if (empty($save_result['status'])) {
+                        throw new RuntimeException($save_result['message']);
+                    }
+                    $this->load->model('examstream_model');
+                    foreach (array_keys($scope_data['sections']) as $scope_section_id) {
+                        $this->examstream_model->syncExamSubjectStreams($exam_id, $class_id, $scope_section_id);
+                        $roster = $this->examroster_model->markScheduleReady($exam_id, $class_id, $scope_section_id, (int) $this->customlib->getStaffID());
+                        if (empty($roster['status'])) {
+                            throw new RuntimeException($roster['message']);
+                        }
+                    }
+                    if ($this->db->trans_status() === false || $this->db->trans_commit() === false) {
+                        throw new RuntimeException('Class schedule and rosters could not be committed.');
+                    }
+                } catch (Throwable $error) {
+                    $this->db->trans_rollback();
+                    echo json_encode(array('status' => '0', 'error' => array('subject' => $error->getMessage()), 'message' => ''));
+                    return;
+                }
+                echo json_encode(array('status' => '1', 'error' => '', 'message' => 'Class schedule saved for ' . count($scope_data['sections']) . ' sections.'));
+                return;
+            }
+            $save_result = $this->examsubject_model->add($insert_array, $update_array, $not_be_del, $exam_id, $class_id, $section_id);
+            if (empty($save_result['status'])) {
+                echo json_encode(array('status' => '0', 'error' => array('subject' => $save_result['message']), 'message' => ''));
+                return;
+            }
+            $this->load->model('examstream_model');
+            $this->examstream_model->syncExamSubjectStreams($exam_id, $class_id, $section_id);
+
+            $roster = $this->examroster_model->sync($exam_id, $class_id, $section_id, (int) $this->customlib->getStaffID());
+            if (empty($roster['status'])) {
+                echo json_encode(array('status' => '0', 'error' => array('roster' => $roster['message']), 'message' => ''));
+                return;
+            }
+            $this->examroster_model->markScheduleReady($exam_id, $class_id, $section_id, (int) $this->customlib->getStaffID());
 
             $array = array('status' => '1', 'error' => '', 'message' => $this->lang->line('success_message'));
         }

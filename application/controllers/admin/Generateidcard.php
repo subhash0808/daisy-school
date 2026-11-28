@@ -12,6 +12,7 @@ class Generateidcard extends Admin_Controller {
         parent::__construct();
 
         $this->load->library('Customlib');
+		$this->load->library('Student_photo');
 		 $this->sch_setting_detail = $this->setting_model->getSetting();
     }
 
@@ -54,6 +55,9 @@ class Generateidcard extends Admin_Controller {
             $id_card = $this->input->post('id_card');
             $data['orientation'] = $this->input->post('orientation') ? $this->input->post('orientation') : 'landscape';
             $data['card_design'] = $this->input->post('card_design') ? $this->input->post('card_design') : 'design-1';
+            if ($data['card_design'] === 'design-5') {
+                $data['orientation'] = 'portrait';
+            }
             if (isset($search)) {
                 $this->form_validation->set_rules('class_id', $this->lang->line('class'), 'trim|required|xss_clean');
 
@@ -103,7 +107,10 @@ class Generateidcard extends Admin_Controller {
         $data['sch_setting'] = $this->setting_model->get();
         $data['id_card'] = !empty($idcard) ? $this->Generateidcard_model->getidcardbyid($idcard) : array();
         $data['orientation'] = in_array($orientation, array('portrait', 'landscape')) ? $orientation : 'landscape';
-        $data['card_design'] = in_array($card_design, array('design-1', 'design-2', 'design-3', 'design-4')) ? $card_design : 'design-1';
+        $data['card_design'] = in_array($card_design, array('design-1', 'design-2', 'design-3', 'design-4', 'design-5')) ? $card_design : 'design-1';
+        if ($data['card_design'] === 'design-5') {
+            $data['orientation'] = 'portrait';
+        }
 
         foreach ($student_array as $key => $value) {
             $std_arr[] = $value->student_id;

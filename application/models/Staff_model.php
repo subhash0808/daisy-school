@@ -202,10 +202,13 @@ class Staff_model extends MY_Model
 
     public function getByVerificationCode($ver_code)
     {
-        $condition = "verification_code =" . "'" . $ver_code . "'";
+        if (!is_string($ver_code) || $ver_code === '') {
+            return false;
+        }
+
         $this->db->select('*');
         $this->db->from('staff');
-        $this->db->where($condition);
+        $this->db->where('verification_code', $ver_code);
         $this->db->limit(1);
         $query = $this->db->get();
         if ($query->num_rows() == 1) {
@@ -213,6 +216,46 @@ class Staff_model extends MY_Model
         } else {
             return false;
         }
+    }
+
+    public function setPasswordResetCode($staff_id, $verification_code)
+    {
+        if ((int) $staff_id <= 0 || !is_string($verification_code) || $verification_code === '') {
+            return false;
+        }
+
+        return (bool) $this->db
+            ->where('id', (int) $staff_id)
+            ->update('staff', array('verification_code' => $verification_code));
+    }
+
+    public function clearPasswordResetCode($staff_id, $verification_code)
+    {
+        if ((int) $staff_id <= 0 || !is_string($verification_code) || $verification_code === '') {
+            return false;
+        }
+
+        return (bool) $this->db
+            ->where('id', (int) $staff_id)
+            ->where('verification_code', $verification_code)
+            ->update('staff', array('verification_code' => ''));
+    }
+
+    public function resetPasswordByVerificationCode($staff_id, $verification_code, $password_hash)
+    {
+        if ((int) $staff_id <= 0 || !is_string($verification_code) || $verification_code === '' || !is_string($password_hash) || $password_hash === '') {
+            return false;
+        }
+
+        $updated = $this->db
+            ->where('id', (int) $staff_id)
+            ->where('verification_code', $verification_code)
+            ->update('staff', array(
+                'password'          => $password_hash,
+                'verification_code' => '',
+            ));
+
+        return $updated && $this->db->affected_rows() === 1;
     }
 
     public function batchInsert($data, $roles = array(), $leave_array = array(), $data_setting = array())

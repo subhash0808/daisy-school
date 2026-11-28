@@ -141,6 +141,7 @@
                                         $student_array['exam_roll_no'] = ($student_value->exam_roll_no != 0) ? $student_value->exam_roll_no : "-";
                                         $student_array['student_id'] = $student_value->student_id;
                                         $student_array['name'] = $student_value->firstname . " " . $student_value->lastname;
+                                        $student_array['enterprise_summary'] = isset($student_value->result_summary) ? $student_value->result_summary : null;
                                         $total_subject = count($subjectList);
                                         $result_total_subject = 0;
 //                                        echo "<pre/>";
@@ -200,9 +201,14 @@
                                             $student_array['subjet_results'] = $subject_result_list;
                                             $student_array['get_marks'] = $get_marks;
                                             $student_array['total_marks'] = $total_marks;
-                                            $student_array['grand_total'] = number_format($get_marks, 2, '.', '') . "/" . number_format($total_marks, 2, '.', '');
-                                            $total_percentage = ($get_marks * 100) / $total_marks;
-                                            $student_array['percentage'] = number_format($total_percentage, 2, '.', '');
+                                            if (!empty($student_array['enterprise_summary'])) {
+                                                $student_array['grand_total'] = number_format($student_array['enterprise_summary']['obtained_marks'], 2, '.', '') . "/" . number_format($student_array['enterprise_summary']['maximum_marks'], 2, '.', '');
+                                                $student_array['percentage'] = number_format($student_array['enterprise_summary']['percentage'], 2, '.', '');
+                                            } else {
+                                                $student_array['grand_total'] = number_format($get_marks, 2, '.', '') . "/" . number_format($total_marks, 2, '.', '');
+                                                $total_percentage = $total_marks > 0 ? ($get_marks * 100) / $total_marks : 0;
+                                                $student_array['percentage'] = number_format($total_percentage, 2, '.', '');
+                                            }
 
                                             if ($total_quality_point > 0 && $total_credit_hour > 0) {
                                                 $exam_qulity_point = number_format($total_quality_point / $total_credit_hour, 2, '.', '');
@@ -355,7 +361,14 @@
                                                                 if ($exam_details->exam_group_type == "gpa") {
                                                                     echo $student_list_value['quality_points'];
                                                                 } else {
-                                                                    if ($student_list_value['result_status']) {
+                                                                    if (!empty($student_list_value['enterprise_summary'])) {
+                                                                        $summary_status = $student_list_value['enterprise_summary']['status'];
+                                                                        $summary_class = $summary_status === 'Pass' ? 'label-success' : ($summary_status === 'Supplementary' ? 'label-warning' : ($summary_status === 'Pending' ? 'label-default' : 'label-danger'));
+                                                                        echo '<label class="label ' . $summary_class . '">' . html_escape($summary_status) . '</label>';
+                                                                        if ($summary_status === 'Pass' && !empty($student_list_value['enterprise_summary']['division'])) {
+                                                                            echo '<br><small>' . html_escape($student_list_value['enterprise_summary']['division']) . ' Division</small>';
+                                                                        }
+                                                                    } elseif ($student_list_value['result_status']) {
                                                                         ?>
                                                                         <label class="label label-success"><?php echo $this->lang->line('pass'); ?><label>
                                                                                 <?php

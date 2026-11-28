@@ -18,6 +18,7 @@ $route['whatsapp/webhook'] = 'webhooks/whatsapp';
 
 // Public QR visitor gate pass. Keep the action routes before the token route.
 $route['visitor/gate/(:any)/lookup'] = 'visitorpass/lookup/$1';
+$route['visitor/gate/(:any)/students'] = 'visitorpass/search_students/$1';
 $route['visitor/gate/(:any)/submit'] = 'visitorpass/submit/$1';
 $route['visitor/gate/(:any)'] = 'visitorpass/gate/$1';
 $route['visitor/pass/(:any)'] = 'visitorpass/status/$1';

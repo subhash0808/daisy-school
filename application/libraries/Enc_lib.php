@@ -33,4 +33,23 @@ class Enc_lib {
         return $isPasswordCorrect;
     }
 
+    public function createPasswordResetToken() {
+        return time() . '.' . bin2hex(random_bytes(32));
+    }
+
+    public function passwordResetTokenHash($token) {
+        return hash('sha256', (string) $token);
+    }
+
+    public function isPasswordResetTokenValid($token, $ttl = 3600) {
+        if (!is_string($token) || !preg_match('/^(\d{10})\.([a-f0-9]{64})$/', $token, $matches)) {
+            return false;
+        }
+
+        $issued_at = (int) $matches[1];
+        $age       = time() - $issued_at;
+
+        return $age >= 0 && $age <= (int) $ttl;
+    }
+
 }

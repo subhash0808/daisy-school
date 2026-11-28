@@ -1,44 +1,54 @@
 <?php
+$CI =& get_instance();
+if (!isset($CI->student_photo)) {
+    $CI->load->library('Student_photo');
+}
+$student_photo = $CI->student_photo;
+
 $orientation = isset($orientation) && $orientation == 'portrait' ? 'portrait' : 'landscape';
-$card_design = isset($card_design) && in_array($card_design, array('design-1', 'design-2', 'design-3', 'design-4')) ? $card_design : 'design-1';
+$card_design = isset($card_design) && in_array($card_design, array('design-1', 'design-2', 'design-3', 'design-4', 'design-5')) ? $card_design : 'design-1';
+if ($card_design === 'design-5') {
+    $orientation = 'portrait';
+}
 $school      = !empty($sch_setting[0]) ? $sch_setting[0] : array();
 $school_name = !empty($school['name']) ? $school['name'] : 'E-COAL INTERNATIONAL SCHOOL';
 $school_address = !empty($school['address']) ? $school['address'] : 'BEHIND WAIDHAN COURT DISTT. SINGRAULI (M.P.)-486886';
 $phone       = !empty($school['phone']) ? $school['phone'] : '7610313116';
 $session     = !empty($school['current_session']['session']) ? $school['current_session']['session'] : '';
 $logo_url    = base_url('uploads/EcoalLogo.jpg');
+$signature_url = base_url('uploads/student_id_card/background/Sign.png');
+$classic_background_url = base_url('uploads/student_id_card/background/ecoal_student_id_background.png');
 
 function idcard_text($value)
 {
     return strtoupper(trim((string) $value));
 }
 
-function idcard_student_photo($student)
+function idcard_photo_attributes($urls)
 {
-    $admission_no = trim((string) $student->admission_no);
-
-    // Admission number ko safe filename me convert karega
-    $admission_no = preg_replace('/[^A-Za-z0-9_-]/', '', $admission_no);
-
-    $extensions = array('jpg', 'jpeg', 'png', 'JPG', 'JPEG', 'PNG');
-
-    if (!empty($admission_no)) {
-        foreach ($extensions as $extension) {
-
-            $relative_path = 'uploads/student_images/'
-                . $admission_no . '.' . $extension;
-
-            $physical_path = FCPATH . $relative_path;
-
-            if (file_exists($physical_path)) {
-                return base_url($relative_path);
-            }
-        }
-    }
-
-    return base_url('uploads/student_images/default.jpg');
+    $first = reset($urls);
+    $fallbacks = array_slice($urls, 1);
+    return 'src="' . html_escape($first) . '" data-photo-fallbacks="'
+        . html_escape(json_encode($fallbacks)) . '" onerror="idcardPhotoFallback(this)"';
 }
+
 ?>
+<script>
+function idcardPhotoFallback(image) {
+    var fallbacks = [];
+    try {
+        fallbacks = JSON.parse(image.getAttribute('data-photo-fallbacks') || '[]');
+    } catch (error) {
+        fallbacks = [];
+    }
+    if (!fallbacks.length) {
+        image.onerror = null;
+        return;
+    }
+    image.setAttribute('data-photo-fallbacks', JSON.stringify(fallbacks.slice(1)));
+    image.src = fallbacks[0];
+}
+</script>
 <style type="text/css">
     @page {
         size: <?php echo $orientation == 'portrait' ? 'A4 landscape' : 'A4 portrait'; ?>;
@@ -99,6 +109,10 @@ function idcard_student_photo($student)
     .id-card > * {
         position: relative;
         z-index: 1;
+    }
+
+    .design-5-background {
+        display: none;
     }
 
     .card-head {
@@ -204,6 +218,17 @@ function idcard_student_photo($student)
         color: #111;
         font-weight: 700;
         word-break: break-word;
+    }
+
+    .card-signature {
+        position: absolute;
+        right: <?php echo $orientation == 'portrait' ? '2mm' : '2.5mm'; ?>;
+        bottom: <?php echo $orientation == 'portrait' ? '5.8mm' : '5.3mm'; ?>;
+        width: <?php echo $orientation == 'portrait' ? '15mm' : '18mm'; ?>;
+        height: <?php echo $orientation == 'portrait' ? '8mm' : '7mm'; ?>;
+        object-fit: contain;
+        object-position: right bottom;
+        z-index: 3;
     }
 
     .card-foot {
@@ -383,6 +408,90 @@ function idcard_student_photo($student)
     .design-4 .photo {
         border-color: #047c69;
     }
+
+    .design-5 {
+        border: 0;
+        border-radius: 1.8mm;
+        background: #fff;
+        box-shadow: 0 .8mm 2.5mm rgba(17, 24, 39, .2);
+    }
+
+    .design-5 .design-5-background {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: fill;
+    }
+
+    .design-5 .card-head,
+    .design-5 .id-ribbon,
+    .design-5 .card-signature,
+    .design-5 .card-foot {
+        display: none;
+    }
+
+    .design-5 .card-body {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: block;
+        padding: 0;
+    }
+
+    .design-5 .photo {
+        position: absolute;
+        top: 18.5mm;
+        left: 50%;
+        width: 22.2mm;
+        height: 25mm;
+        margin: 0;
+        transform: translateX(-50%);
+        border: 0;
+        border-radius: 2.4mm;
+        background: #dce4ec;
+        box-shadow: none;
+        object-fit: cover;
+    }
+
+    .design-5 .student-details {
+        position: absolute;
+        top: 45.5mm;
+        left: 3.2mm;
+        right: 3.2mm;
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+
+    .design-5 .student-name {
+        margin-bottom: 1.2mm;
+        color: #17126f;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 9px;
+        line-height: 1.1;
+        text-shadow: 0 .25mm 0 #fff, .25mm 0 0 #fff, 0 -.25mm 0 #fff, -.25mm 0 0 #fff;
+    }
+
+    .design-5 .detail-row {
+        grid-template-columns: 12mm 1fr;
+        gap: .8mm;
+        margin-bottom: .65mm;
+        font-size: 6.5px;
+        line-height: 1.13;
+    }
+
+    .design-5 .detail-row span:first-child {
+        color: #17126f;
+        text-shadow: 0 .2mm 0 #fff, .2mm 0 0 #fff, 0 -.2mm 0 #fff, -.2mm 0 0 #fff;
+    }
+
+    .design-5 .detail-row span:last-child {
+        color: #111827;
+        text-shadow: 0 .2mm 0 #fff, .2mm 0 0 #fff, 0 -.2mm 0 #fff, -.2mm 0 0 #fff;
+    }
 </style>
 
 <?php
@@ -404,6 +513,7 @@ if (!empty($students)) {
         $address = !empty($student->current_address) ? $student->current_address : $student->permanent_address;
         ?>
         <div class="id-card <?php echo $card_design; ?>">
+            <img class="design-5-background" src="<?php echo $classic_background_url; ?>" alt="">
             <div class="card-head">
                 <img class="school-logo" src="<?php echo $logo_url; ?>" alt="School Logo">
                 <div class="school-title">
@@ -414,8 +524,8 @@ if (!empty($students)) {
             </div>
             <div class="id-ribbon">IDENTITY CARD<?php echo !empty($session) ? ' - ' . $session : ''; ?></div>
             <div class="card-body">
-                <img class="photo" src="<?php echo idcard_student_photo($student); ?>" alt="Student Photo">
-                <div>
+                <img class="photo" <?php echo idcard_photo_attributes($student_photo->candidates($student->image, $student->admission_no)); ?> alt="Student Photo">
+                <div class="student-details">
                     <div class="student-name"><?php echo idcard_text($name); ?></div>
                     <div class="detail-row"><span>Father</span><span><?php echo idcard_text($student->father_name); ?></span></div>
                     <div class="detail-row"><span>Mother</span><span><?php echo idcard_text($student->mother_name); ?></span></div>
@@ -425,6 +535,7 @@ if (!empty($students)) {
                     <div class="detail-row"><span>Address</span><span><?php echo idcard_text($address); ?></span></div>
                 </div>
             </div>
+            <img class="card-signature" src="<?php echo $signature_url; ?>" alt="Signature">
             <div class="card-foot">E-COAL INTERNATIONAL SCHOOL</div>
         </div>
         <?php

@@ -271,8 +271,8 @@
                                     <th  class="text text-center"><?php echo $this->lang->line('mode'); ?></th>
                                     <th  class=""><?php echo $this->lang->line('date'); ?></th>
                                     <th  class="text text-right"><?php echo $this->lang->line('paid'); ?></th>
-                                    <th  class="text text-right"><?php echo $this->lang->line('fine'); ?></th>
-                                    <th class="text text-right" ><?php echo $this->lang->line('discount'); ?></th>
+                                    <th class="text text-right fee-adjustment-column"><?php echo $this->lang->line('fine'); ?></th>
+                                    <th class="text text-right fee-adjustment-column"><?php echo $this->lang->line('discount'); ?></th>
                                     <th  class="text text-right"><?php echo $this->lang->line('balance'); ?></th>
                                     <th></th>
                                     </thead>
@@ -347,10 +347,10 @@
                                                 <td class="text text-right"><?php
                                                     echo ($currency_symbol . number_format($fee_paid, 2, '.', ''));
                                                     ?></td>
-                                                <td class="text text-right"><?php
+                                                <td class="text text-right fee-adjustment-column"><?php
                                                     echo ($currency_symbol . number_format($fee_fine, 2, '.', ''));
                                                     ?></td>
-                                                <td class="text text-right"><?php
+                                                <td class="text text-right fee-adjustment-column"><?php
                                                     echo ($currency_symbol . number_format($fee_discount, 2, '.', ''));
                                                     ?></td>
                                                 <td class="text text-right"><?php
@@ -392,8 +392,8 @@
                                                             <?php echo date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat($fee_deposits_value->date)); ?>
                                                         </td>
                                                         <td class="text text-right"><?php echo ($currency_symbol . number_format($fee_deposits_value->amount, 2, '.', '')); ?></td>
-                                                        <td class="text text-right"><?php echo ($currency_symbol . number_format($fee_deposits_value->amount_fine, 2, '.', '')); ?></td>
-                                                        <td class="text text-right"><?php echo ($currency_symbol . number_format($fee_deposits_value->amount_discount, 2, '.', '')); ?></td>
+                                                        <td class="text text-right fee-adjustment-column"><?php echo ($currency_symbol . number_format($fee_deposits_value->amount_fine, 2, '.', '')); ?></td>
+                                                        <td class="text text-right fee-adjustment-column"><?php echo ($currency_symbol . number_format($fee_deposits_value->amount_discount, 2, '.', '')); ?></td>
 
                                                     </tr>
                                                     <?php
@@ -428,9 +428,14 @@
         if ($settinglist[0]['is_duplicate_fees_invoice']) {
             ?>
             <div class="page-break"></div>
+            <style>
+                .student-copy-receipt .fee-adjustment-column {
+                    display: none !important;
+                }
+            </style>
                    <div class="row">
                 <div id="content" class="col-lg-12 col-sm-12 ">
-                    <div class="invoice">
+                    <div class="invoice student-copy-receipt">
                         <div class="row header ">
                             <div class="col-sm-12">
                                 <?php
@@ -494,8 +499,8 @@
                                     <th  class="text text-center"><?php echo $this->lang->line('mode'); ?></th>
                                     <th  class=""><?php echo $this->lang->line('date'); ?></th>
                                     <th  class="text text-right"><?php echo $this->lang->line('paid'); ?></th>
-                                    <th  class="text text-right"><?php echo $this->lang->line('fine'); ?></th>
-                                    <th class="text text-right" ><?php echo $this->lang->line('discount'); ?></th>
+                                    <th class="text text-right fee-adjustment-column"><?php echo $this->lang->line('fine'); ?></th>
+                                    <th class="text text-right fee-adjustment-column"><?php echo $this->lang->line('discount'); ?></th>
                                     <th  class="text text-right"><?php echo $this->lang->line('balance'); ?></th>
                                     <th></th>
                                     </thead>
@@ -570,10 +575,10 @@
                                                 <td class="text text-right"><?php
                                                     echo ($currency_symbol . number_format($fee_paid, 2, '.', ''));
                                                     ?></td>
-                                                <td class="text text-right"><?php
+                                                <td class="text text-right fee-adjustment-column"><?php
                                                     echo ($currency_symbol . number_format($fee_fine, 2, '.', ''));
                                                     ?></td>
-                                                <td class="text text-right"><?php
+                                                <td class="text text-right fee-adjustment-column"><?php
                                                     echo ($currency_symbol . number_format($fee_discount, 2, '.', ''));
                                                     ?></td>
                                                 <td class="text text-right"><?php
@@ -615,8 +620,8 @@
                                                             <?php echo date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat($fee_deposits_value->date)); ?>
                                                         </td>
                                                         <td class="text text-right"><?php echo ($currency_symbol . number_format($fee_deposits_value->amount, 2, '.', '')); ?></td>
-                                                        <td class="text text-right"><?php echo ($currency_symbol . number_format($fee_deposits_value->amount_fine, 2, '.', '')); ?></td>
-                                                        <td class="text text-right"><?php echo ($currency_symbol . number_format($fee_deposits_value->amount_discount, 2, '.', '')); ?></td>
+                                                        <td class="text text-right fee-adjustment-column"><?php echo ($currency_symbol . number_format($fee_deposits_value->amount_fine, 2, '.', '')); ?></td>
+                                                        <td class="text text-right fee-adjustment-column"><?php echo ($currency_symbol . number_format($fee_deposits_value->amount_discount, 2, '.', '')); ?></td>
 
                                                     </tr>
                                                     <?php

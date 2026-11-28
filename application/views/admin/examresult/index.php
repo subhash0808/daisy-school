@@ -6,7 +6,7 @@
 <div class="content-wrapper" style="min-height: 946px;">
     <section class="content-header">
         <h1>
-            <i class="fa fa-map-o"></i> <?php echo $this->lang->line('examinations'); ?> <small><?php echo $this->lang->line('student_fee1'); ?></small>  </h1>
+            <i class="fa fa-map-o"></i> <?php echo $this->lang->line('examinations'); ?></h1>
     </section>
     <!-- Main content -->
     <section class="content">
@@ -127,9 +127,27 @@
                                 <div class="box-header ptbnull"></div>  
                                 <div class="box-header ptbnull">
                                     <h3 class="box-title titlefix"><i class="fa fa-users"></i> <?php echo $this->lang->line('exam') . " " . $this->lang->line('result'); ?></h3>
-
+                                    <?php if ($this->rbac->hasPrivilege('exam_result_generate', 'can_add') || $this->rbac->hasPrivilege('exam_result_generate', 'can_edit')) { ?>
+                                        <button type="button" id="generateExamResult" class="btn btn-primary btn-sm pull-right"
+                                            data-exam-group-id="<?php echo (int) $exam_group_id; ?>"
+                                            data-exam-id="<?php echo (int) $exam_id; ?>"
+                                            data-session-id="<?php echo (int) $session_id; ?>"
+                                            data-class-id="<?php echo (int) $class_id; ?>"
+                                            data-section-id="<?php echo (int) $section_id; ?>">
+                                            <i class="fa fa-cogs"></i> Generate Result
+                                        </button>
+                                    <?php } ?>
                                 </div>
                                 <div class="box-body">
+                                    <?php if (isset($class_summary)) { ?>
+                                        <div class="row mb10 exam-result-summary" aria-label="Class result summary">
+                                            <div class="col-sm-2 col-xs-6"><strong>Total</strong><span><?php echo (int) $class_summary['total']; ?></span></div>
+                                            <div class="col-sm-2 col-xs-6 text-success"><strong>Pass</strong><span><?php echo (int) $class_summary['pass']; ?></span></div>
+                                            <div class="col-sm-3 col-xs-6 text-warning"><strong>Supplementary</strong><span><?php echo (int) $class_summary['supplementary']; ?></span></div>
+                                            <div class="col-sm-2 col-xs-6 text-danger"><strong>Fail</strong><span><?php echo (int) $class_summary['fail']; ?></span></div>
+                                            <div class="col-sm-3 col-xs-6 text-muted"><strong>Pending</strong><span><?php echo (int) $class_summary['pending']; ?></span></div>
+                                        </div>
+                                    <?php } ?>
                                     <input type="hidden" name="post_exam_id" value="<?php echo $exam_id; ?>">
                                     <input type="hidden" name="post_exam_group_id" value="<?php echo $exam_group_id; ?>">
                                     <div class="tab-pane active table-responsive no-padding" id="tab_1">
@@ -148,10 +166,13 @@
                                                             ?>
                                                             <th>
                                                                 <?php
-                                                                echo $subject_value->subject_name;
+                                                                echo html_escape($subject_value->subject_name);
                                                                 echo "<br/>";
-                                                                echo "(" . $subject_value->min_marks . "/" . $subject_value->max_marks . " - " . $subject_value->subject_code . ")";
-                                                                if ($exam_details->exam_group_type == "gpa") {
+                                                                $is_grade_only = !empty($subject_value->is_grade_only) || (isset($subject_value->result_category) && $subject_value->result_category === 'elective');
+                                                                echo $is_grade_only
+                                                                    ? '(' . html_escape($this->lang->line('grade')) . ' - ' . html_escape($subject_value->subject_code) . ')'
+                                                                    : '(' . html_escape($subject_value->min_marks . '/' . $subject_value->max_marks . ' - ' . $subject_value->subject_code) . ')';
+                                                                if ($exam_details->exam_group_type == "gpa" && !$is_grade_only) {
                                                                     ?>
                                                                     <br/>
                                                                     (<?php echo $this->lang->line('grade') . " " . $this->lang->line('point'); ?>) * (<?php echo $this->lang->line('credit') . " " . $this->lang->line('hours') ?>)
@@ -198,6 +219,11 @@
 
                                                         $result_status = 1;
                                                         $no_subject_result = 0;
+                                                        $enterprise_summary = isset($student_value->result_summary) ? $student_value->result_summary : null;
+                                                        $total_marks = 0;
+                                                        $get_marks = 0;
+                                                        $total_credit_hour = 0;
+                                                        $total_quality_point = 0;
                                                         ?>
                                                         <tr>
 
@@ -210,11 +236,6 @@
 
                                                             <?php
                                                             if (!empty($subjectList)) {
-                                                                $total_marks = 0;
-                                                                $get_marks = 0;
-                                                                $get_percentage = 0;
-                                                                $total_credit_hour = 0;
-                                                                $total_quality_point = 0;
                                                                 foreach ($subjectList as $subject_key => $subject_value) {
 
                                                                     $subject_status = 1;
@@ -222,69 +243,52 @@
                                                                     ?>
                                                                     <td>
                                                                         <?php
-                                                                        $result = getSubjectMarks($student_value->subject_results, $subject_value->subject_id);
+                                                                        $result = getSubjectMarks($student_value->subject_results, $subject_value->subject_id, $subject_value->id);
                                                                         if ($result) {
-                                                                            $no_subject_result = 1;
-                                                                            if ($exam_details->exam_group_type == "gpa") {
-                                                                                $subject_credit_hour = $subject_value->credit_hours;
-                                                                                $total_credit_hour = $total_credit_hour + $subject_value->credit_hours;
+                                                                            $is_grade_only = !empty($subject_value->is_grade_only) || (isset($subject_value->result_category) && $subject_value->result_category === 'elective');
+                                                                            $is_absent = in_array(strtolower(trim((string) $result->attendence)), array('absent', 'abs', 'a'), true);
+                                                                            $maximum = is_numeric($subject_value->max_marks) ? (float) $subject_value->max_marks : 0;
+                                                                            $has_marks = isset($result->get_marks) && is_numeric($result->get_marks);
+                                                                            $marks = $is_absent || !$has_marks ? 0 : (float) $result->get_marks;
 
-                                                                                $percentage_grade = ($result->get_marks * 100) / $result->max_marks;
-                                                                                $point = findGradePoints($exam_grades, $percentage_grade);
-                                                                                // $total_points     = $total_points + $point;
-
-                                                                                $total_quality_point = $total_quality_point + ($point * $subject_credit_hour);
-                                                                                echo $point . " X " . $subject_credit_hour . " = " . number_format($point * $subject_credit_hour, 2, '.', '');
-                                                                                if ($result->attendence == "absent") {
-                                                                                    ?>  
-                                                                                    <p class="text">
-                                                                                        <?php echo $this->lang->line($result->attendence); ?>
-                                                                                    </p>        
-                                                                                    <?php
+                                                                            // Grade-only entries are display values, never percentage or GPA inputs.
+                                                                            if ($is_grade_only) {
+                                                                                $grade_value = isset($result->grade_value) ? trim((string) $result->grade_value) : '';
+                                                                                echo $is_absent ? html_escape($this->lang->line('absent')) : ($grade_value !== '' ? html_escape($grade_value) : '-');
+                                                                            } elseif ($maximum <= 0) {
+                                                                                echo '<span class="text-muted" title="Maximum marks not configured">-</span>';
+                                                                            } elseif (!$has_marks && !$is_absent) {
+                                                                                echo '-';
+                                                                            } elseif ($exam_details->exam_group_type == "gpa") {
+                                                                                $subject_credit_hour = is_numeric($subject_value->credit_hours) ? max(0, (float) $subject_value->credit_hours) : 0;
+                                                                                $point = $is_absent ? 0 : (float) findGradePoints($exam_grades, ($marks * 100) / $maximum);
+                                                                                $total_credit_hour += $subject_credit_hour;
+                                                                                $total_quality_point += $point * $subject_credit_hour;
+                                                                                echo $point . ' X ' . $subject_credit_hour . ' = ' . number_format($point * $subject_credit_hour, 2, '.', '');
+                                                                                if ($is_absent) {
+                                                                                    echo '<p class="text">' . html_escape($this->lang->line('absent')) . '</p>';
                                                                                 }
-                                                                                ?>
-                                                                                <p class="text"><?php echo $result->note; ?></p>
-                                                                                <?php
                                                                             } else {
-
-                                                                                $get_marks = $get_marks + $result->get_marks;
-                                                                                if ($result->get_marks < $subject_value->min_marks) {
+                                                                                $no_subject_result = 1;
+                                                                                $get_marks += $marks;
+                                                                                $total_marks += $maximum;
+                                                                                if ($is_absent || $marks < (float) $subject_value->min_marks) {
                                                                                     $result_status = 0;
                                                                                     $subject_status = 0;
                                                                                 }
-                                                                                if ($result->get_marks >= 0 || $result->attendence == "absent") {
-                                                                                        $total_marks += $subject_value->max_marks;
-                                                                                    }
-
-
-                                                                                    
-                                                                                echo $result->get_marks;
-
-                                                                                //print_r($result)
-
-
-                                                                                if ($exam_details->exam_group_type == "school_grade_system" || $exam_details->exam_group_type == "coll_grade_system") {
-                                                                                    $percentage_grade = ($result->get_marks * 100) / $subject_value->max_marks;
-                                                                                    echo " (" . get_ExamGrade($exam_grades, $percentage_grade) . ")";
+                                                                                echo $is_absent ? html_escape($this->lang->line('absent')) : html_escape($result->get_marks);
+                                                                                if (!$is_absent && ($exam_details->exam_group_type == "school_grade_system" || $exam_details->exam_group_type == "coll_grade_system")) {
+                                                                                    echo ' (' . html_escape(get_ExamGrade($exam_grades, ($marks * 100) / $maximum)) . ')';
                                                                                 }
-                                                                                if ($exam_details->exam_group_type == "basic_system") {
-
-                                                                                    echo ($subject_status == 0) ? " (F)" : "";
+                                                                                if ($exam_details->exam_group_type == "basic_system" && !$subject_status) {
+                                                                                    echo ' (F)';
                                                                                 }
-
-                                                                                if ($result->attendence == "absent") {
-                                                                                    ?>  
-                                                                                    <p class="text">
-                                                                                        <?php echo $this->lang->line($result->attendence); ?>
-                                                                                    </p>        
-                                                                                    <?php
-                                                                                }
-                                                                                ?>
-                                                                                <p class="text"><?php echo $result->note; ?></p>
-                                                                                <?php
+                                                                            }
+                                                                            if (!empty($result->note)) {
+                                                                                echo '<p class="text">' . html_escape($result->note) . '</p>';
                                                                             }
                                                                         } else {
-                                                                            
+                                                                            echo '-';
                                                                         }
                                                                         
                                                                         ?>
@@ -297,12 +301,18 @@
                                                                     ?>
                                                                     <td>
     <?php
-    echo number_format($get_marks, 2, '.', '') . "/" . number_format($total_marks, 2, '.', '');
+    if (!empty($enterprise_summary)) {
+        echo number_format($enterprise_summary['obtained_marks'], 2, '.', '') . "/" . number_format($enterprise_summary['maximum_marks'], 2, '.', '');
+    } else {
+        echo number_format($get_marks, 2, '.', '') . "/" . number_format($total_marks, 2, '.', '');
+    }
     ?>
 </td>
 <td>
     <?php
-    if ($total_marks > 0) {
+    if (!empty($enterprise_summary)) {
+        echo number_format($enterprise_summary['percentage'], 2, '.', '');
+    } elseif ($total_marks > 0) {
         $total_percentage = ($get_marks * 100) / $total_marks;
         echo number_format($total_percentage, 2, '.', '');
     } else {
@@ -323,22 +333,32 @@
                                                             <?php
                                                             if ($exam_details->exam_group_type == "gpa") {
                                                                 echo "<td>";
-                                                                $exam_qulity_point = number_format($total_quality_point / $total_credit_hour, 2, '.', '');
-                                                                echo $total_quality_point . "/" . $total_credit_hour . "=" . $exam_qulity_point;
+                                                                if ($total_credit_hour > 0) {
+                                                                    $exam_qulity_point = number_format($total_quality_point / $total_credit_hour, 2, '.', '');
+                                                                    echo $total_quality_point . "/" . $total_credit_hour . "=" . $exam_qulity_point;
+                                                                } else {
+                                                                    echo '-';
+                                                                }
                                                                 echo "</td>";
                                                             } elseif ($exam_details->exam_group_type == "school_grade_system" || $exam_details->exam_group_type == "basic_system" || $exam_details->exam_group_type == "coll_grade_system") {
                                                                 echo "<td>";
-                                                                if ($no_subject_result) {
+                                                                if (!empty($enterprise_summary)) {
+                                                                    $status_class = $enterprise_summary['status'] === 'Pass' ? 'label-success' : ($enterprise_summary['status'] === 'Supplementary' ? 'label-warning' : ($enterprise_summary['status'] === 'Pending' ? 'label-default' : 'label-danger'));
+                                                                    echo '<label class="label ' . $status_class . '">' . html_escape($enterprise_summary['status']) . '</label>';
+                                                                    if ($enterprise_summary['status'] === 'Pass' && !empty($enterprise_summary['division'])) {
+                                                                        echo '<br><small>' . html_escape($enterprise_summary['division']) . ' Division</small>';
+                                                                    }
+                                                                } elseif ($no_subject_result) {
                                                                     if ($result_status) {
                                                                         ?>
                                                                 <label class="label label-success" ><?php echo $this->lang->line('pass'); ?></label>
                                                                 <?php
-                                                            } else {
-                                                                ?>
+                                                                    } else {
+                                                                        ?>
                                                                 <label class="label label-danger"><?php echo $this->lang->line('fail'); ?></label>
                                                                 <?php
-                                                            }
-                                                        }
+                                                                    }
+                                                                }
 
                                                         echo "</td>";
                                                     }
@@ -428,13 +448,41 @@
         </div>
     </section>
 </div>
+<style>
+    .exam-result-summary {
+        border-top: 1px solid #e5e5e5;
+        border-bottom: 1px solid #e5e5e5;
+        padding: 10px 0;
+    }
+    .exam-result-summary > div {
+        min-height: 42px;
+        border-right: 1px solid #eeeeee;
+    }
+    .exam-result-summary > div:last-child {
+        border-right: 0;
+    }
+    .exam-result-summary strong,
+    .exam-result-summary span {
+        display: block;
+    }
+    .exam-result-summary span {
+        font-size: 18px;
+        line-height: 22px;
+    }
+</style>
 
 <?php
 
-function getSubjectMarks($subject_results, $subject_id) {
+function getSubjectMarks($subject_results, $subject_id, $mapping_id = null) {
     if (!empty($subject_results)) {
         foreach ($subject_results as $subject_result_key => $subject_result_value) {
             if ($subject_id == $subject_result_value->subject_id) {
+                $result_mapping_id = isset($subject_result_value->exam_group_class_batch_exam_subject_id)
+                    ? $subject_result_value->exam_group_class_batch_exam_subject_id
+                    : (isset($subject_result_value->id) ? $subject_result_value->id : null);
+                if ($mapping_id !== null && $result_mapping_id !== null && (int) $mapping_id !== (int) $result_mapping_id) {
+                    continue;
+                }
                 return $subject_result_value;
             }
         }
@@ -900,5 +948,41 @@ function findGradePoints($exam_grades, $percentage) {
             });
         }
     }
+
+    $(document).on('click', '#generateExamResult', function () {
+        var button = $(this);
+        if (!confirm('Generate the current calculated result snapshot?')) {
+            return;
+        }
+
+        $.ajax({
+            type: 'POST',
+            dataType: 'json',
+            url: '<?php echo site_url('admin/examresult/generate'); ?>',
+            data: {
+                exam_group_id: button.data('exam-group-id'),
+                exam_id: button.data('exam-id'),
+                session_id: button.data('session-id'),
+                class_id: button.data('class-id'),
+                section_id: button.data('section-id')
+            },
+            beforeSend: function () {
+                button.button('loading');
+            },
+            success: function (response) {
+                if (response.status == 1) {
+                    successMsg(response.message);
+                } else {
+                    errorMsg(response.message);
+                }
+            },
+            error: function () {
+                errorMsg('Result generation request failed. Please check the application log.');
+            },
+            complete: function () {
+                button.button('reset');
+            }
+        });
+    });
 </script>
 

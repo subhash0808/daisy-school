@@ -67,7 +67,7 @@
                     <div class="box-body">
                         <form action="#" method="post" accept-charset="utf-8" class="promote_form">
                             <div class="row">
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <div class="form-group">
                                         <label for="exampleInputEmail1"><?php echo $this->lang->line('promote_in_session'); ?> </label><small class="req"> *</small>
                                         <select  id="session_id" name="session_id" class="form-control" >
@@ -84,7 +84,7 @@
                                         <span class="text-danger" id="session_id_error"></span>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <div class="form-group">
                                         <label for="exampleInputEmail1"><?php echo $this->lang->line('class'); ?></label><small class="req"> *</small>
                                         <select  id="class_promote_id" name="class_promote_id" class="form-control" >
@@ -101,13 +101,22 @@
                                         <span class="text-danger" id="class_promote_id_error"></span>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <div class="form-group">
                                         <label for="exampleInputEmail1"><?php echo $this->lang->line('section'); ?></label><small class="req"> *</small>
                                         <select  id="section_promote_id" name="section_promote_id" class="form-control" >
                                             <option value=""><?php echo $this->lang->line('select'); ?></option>
                                         </select>
                                         <span class="text-danger" id="section_promote_id_error"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3" id="promote_stream_field" style="display:none;">
+                                    <div class="form-group">
+                                        <label for="stream_promote_id">Stream</label><small class="req"> *</small>
+                                        <select id="stream_promote_id" name="stream_promote_id" class="form-control">
+                                            <option value="">Keep current stream</option>
+                                        </select>
+                                        <span class="text-danger" id="stream_promote_id_error"></span>
                                     </div>
                                 </div>
                             </div>
@@ -224,6 +233,29 @@
 <!--===-->
 
 <script type="text/javascript">
+    function loadPromoteStreams() {
+        var sessionId = $('#session_id').val();
+        var classId = $('#class_promote_id').val();
+        var $field = $('#promote_stream_field');
+        var $select = $('#stream_promote_id');
+        $select.html('<option value="">Keep current stream</option>');
+        $('#stream_promote_id_error').empty();
+        if (!sessionId || !classId) {
+            $field.hide();
+            return;
+        }
+        $.getJSON('<?php echo site_url("admin/stdtransfer/classstreams"); ?>', {
+            session_id: sessionId,
+            class_id: classId,
+            section_id: $('#section_promote_id').val()
+        }, function (streams) {
+            $.each(streams, function (index, stream) {
+                $select.append($('<option>', {value: stream.id, text: stream.stream}));
+            });
+            $field.toggle(streams.length > 0);
+        });
+    }
+
     function getSectionByClass(class_id, section_id) {
         if (class_id != "" && section_id != "") {
             $('#section_id').html("");
@@ -327,9 +359,13 @@
                     div_data += "<option value=" + obj.section_id + ">" + obj.section + "</option>";
                 });
                 $('#section_promote_id').append(div_data);
+                loadPromoteStreams();
             }
         });
     });
+
+    $(document).on('change', '#session_id', loadPromoteStreams);
+    $(document).on('change', '#section_promote_id', loadPromoteStreams);
 </script>
 
 <script type="text/javascript">

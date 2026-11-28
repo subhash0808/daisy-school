@@ -1035,6 +1035,7 @@ $lang['duplicate_entry'] = "Duplicate entry";
 $lang['duration'] = "Duration";
 $lang['enrolled'] = "Enrolled";
 $lang['enter'] = "Enter";
+$lang['your'] = "Your";
 $lang['evaluation_completed_message'] = "Homework Evaluation completed Successfully.";
 $lang['exam_absent'] = "ABS";
 $lang['exam_connected_successfully'] = "Exam connected successfully";
@@ -1340,4 +1341,8 @@ $lang['edit_app_logo'] = "Edit App Logo";
 $lang['deposit_amount_can_not_be_less_than_zero'] = "Deposit amount can not be less than zero";
 $lang['deposit_amount_can_not_be_greater_than_remaining'] = "Deposit amount can not be greater than remaining";
 $lang['recipient'] = "Recipient";
+$lang['student1'] = "Student";
+$lang['detail'] = "Detail";
+$lang['file'] = "File";
+$lang['upload_documents1'] = "Upload Documents";
 ?>

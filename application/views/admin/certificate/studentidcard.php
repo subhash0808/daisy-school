@@ -1,3 +1,10 @@
+<?php
+$CI =& get_instance();
+if (!isset($CI->student_photo)) {
+    $CI->load->library('Student_photo');
+}
+$student_photo = $CI->student_photo;
+?>
 <!doctype html>
 <html lang="en">
     <head>
@@ -7,6 +14,22 @@
         <title>Smart School : School Management System by QDOCS</title>
         <meta content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0' name='viewport' />
         <meta name="theme-color" content="#424242" />
+        <script>
+            function idcardPhotoFallback(image) {
+                var fallbacks = [];
+                try {
+                    fallbacks = JSON.parse(image.getAttribute('data-photo-fallbacks') || '[]');
+                } catch (error) {
+                    fallbacks = [];
+                }
+                if (!fallbacks.length) {
+                    image.onerror = null;
+                    return;
+                }
+                image.setAttribute('data-photo-fallbacks', JSON.stringify(fallbacks.slice(1)));
+                image.src = fallbacks[0];
+            }
+        </script>
         <!-- <link rel="stylesheet" href="css/font-awesome.min.css" />
     <link href="css/bootstrap.min.css" rel="stylesheet" /> -->
         <!-- <link href="css/ss-main.css" rel="stylesheet"/> -->
@@ -99,7 +122,8 @@
                                 <div class="staround">
                                     <div class="cardleft">
                                         <div class="stimg">
-                                            <img src="<?php echo base_url() ?>/<?php echo $resultlist[0]['image']; ?>" class="img-responsive" />
+                                            <?php $photo_urls = $student_photo->candidates($resultlist[0]['image'], $resultlist[0]['admission_no']); ?>
+                                            <img src="<?php echo html_escape($photo_urls[0]); ?>" data-photo-fallbacks="<?php echo html_escape(json_encode(array_slice($photo_urls, 1))); ?>" onerror="idcardPhotoFallback(this)" class="img-responsive" alt="Student Photo" />
                                         </div>
                                     </div><!--./cardleft-->
                                     <div class="cardright">

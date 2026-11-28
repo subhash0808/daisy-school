@@ -122,6 +122,17 @@
             No subjects are assigned to the selected class and section for this exam.
         </div>
     <?php } else { ?>
+        <div class="text-right mb10">
+            <a class="btn btn-success" href="<?php echo site_url('admin/examworkspace/marks') . '?' . http_build_query(array(
+                'session_id' => (int) $examgroupDetail->session_id,
+                'exam_group_id' => (int) $examgroupDetail->exam_group_id,
+                'exam_id' => (int) $examgroupDetail->id,
+                'class_id' => (int) $selected_class_id,
+                'section_id' => (int) $selected_section_id,
+            )); ?>">
+                <i class="fa fa-th"></i> Open Bulk Marks Entry
+            </a>
+        </div>
         <div class="table-responsive">
             <table class="table table-bordered table-hover mb0" id="subjects_table">
                 <thead>
@@ -142,9 +153,15 @@
                             <td><?php echo html_escape($exam_subject->time_from); ?></td>
                             <td><?php echo html_escape($exam_subject->room_no ?: '-'); ?></td>
                             <td class="marks-range">
-                                Max: <?php echo number_format((float) $exam_subject->max_marks, 2); ?>
-                                <br>
-                                <small>Pass: <?php echo number_format((float) $exam_subject->min_marks, 2); ?></small>
+                                <?php if (!empty($exam_subject->is_grade_only)) { ?>
+                                    Grade only
+                                <?php } else { ?>
+                                    Theory: <?php echo number_format((float) ($exam_subject->theory_max_marks !== null ? $exam_subject->theory_max_marks : $exam_subject->max_marks), 2); ?>
+                                    / <?php echo number_format((float) ($exam_subject->theory_min_marks !== null ? $exam_subject->theory_min_marks : $exam_subject->min_marks), 2); ?>
+                                    <?php if ((float) $exam_subject->practical_max_marks > 0) { ?>
+                                        <br><small>Practical: <?php echo number_format((float) $exam_subject->practical_max_marks, 2); ?> / <?php echo number_format((float) $exam_subject->practical_min_marks, 2); ?></small>
+                                    <?php } ?>
+                                <?php } ?>
                             </td>
                             <td class="text-center">
                                 <button

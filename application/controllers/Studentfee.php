@@ -497,6 +497,25 @@ class Studentfee extends Admin_Controller
 
     public function addfee($id)
     {
+        $diagnose_fee_page = ((int) $id === 2070);
+        if ($diagnose_fee_page) {
+            $request_context = array(
+                'student_session_id' => (int) $id,
+                'uri'                => isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '',
+                'host'               => isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : '',
+                'https'              => isset($_SERVER['HTTPS']) ? $_SERVER['HTTPS'] : '',
+                'forwarded_proto'    => isset($_SERVER['HTTP_X_FORWARDED_PROTO']) ? $_SERVER['HTTP_X_FORWARDED_PROTO'] : '',
+                'base_url'           => base_url(),
+            );
+            log_message('error', '[FEE_PAGE_2070] request ' . json_encode($request_context));
+            register_shutdown_function(function () {
+                $last_error = error_get_last();
+                if ($last_error !== null && in_array($last_error['type'], array(E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR), true)) {
+                    log_message('error', '[FEE_PAGE_2070] fatal ' . json_encode($last_error));
+                }
+            });
+        }
+
         if (!$this->rbac->hasPrivilege('collect_fees', 'can_add')) {
             access_denied();
         }
@@ -520,10 +539,42 @@ class Studentfee extends Admin_Controller
         $studentlistbysection         = $this->student_model->getStudentClassSection($student["class_id"], $session);
         $data["studentlistbysection"] = $studentlistbysection;
         $data['account_bank_ledgers'] = $this->getAccountBankLedgers();
+
+        if ($diagnose_fee_page) {
+            $fee_item_count = 0;
+            foreach ($student_due_fee as $fee_group) {
+                $fee_item_count += isset($fee_group->fees) && is_array($fee_group->fees) ? count($fee_group->fees) : 0;
+            }
+            log_message('error', '[FEE_PAGE_2070] data_ready ' . json_encode(array(
+                'student_id'         => isset($student['student_id']) ? $student['student_id'] : (isset($student['id']) ? $student['id'] : null),
+                'admission_no'       => isset($student['admission_no']) ? $student['admission_no'] : '',
+                'class_id'           => isset($student['class_id']) ? $student['class_id'] : null,
+                'section_id'         => isset($student['section_id']) ? $student['section_id'] : null,
+                'fee_group_count'    => is_array($student_due_fee) ? count($student_due_fee) : 0,
+                'fee_item_count'     => $fee_item_count,
+                'class_section_count'=> is_array($class_section) ? count($class_section) : 0,
+                'sidebar_students'   => is_array($studentlistbysection) ? count($studentlistbysection) : 0,
+                'memory_bytes'       => memory_get_usage(true),
+            )));
+        }
   
+        if ($diagnose_fee_page) {
+            log_message('error', '[FEE_PAGE_2070] render_header_start');
+        }
         $this->load->view('layout/header', $data);
+        if ($diagnose_fee_page) {
+            log_message('error', '[FEE_PAGE_2070] render_header_done');
+            log_message('error', '[FEE_PAGE_2070] render_body_start');
+        }
         $this->load->view('studentfee/studentAddfee', $data);
+        if ($diagnose_fee_page) {
+            log_message('error', '[FEE_PAGE_2070] render_body_done');
+            log_message('error', '[FEE_PAGE_2070] render_footer_start');
+        }
         $this->load->view('layout/footer', $data);
+        if ($diagnose_fee_page) {
+            log_message('error', '[FEE_PAGE_2070] render_footer_done');
+        }
     }
 
     private function amountInWords($number)

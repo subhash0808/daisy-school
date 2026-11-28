@@ -84,12 +84,17 @@ class Studentsession_model extends CI_Model
 
     public function setStudentSessionStatus($student_id, $status, $reason_id = null, $note = null)
     {
-        $data = array(
-            'is_active'        => $status,
-            'disable_reason_id'=> $status === 'no' ? $reason_id : null,
-            'disable_note'     => $status === 'no' ? $note : null,
-            'disabled_at'      => $status === 'no' ? date('Y-m-d') : null,
+        $data = array('is_active' => $status);
+        $optional = array(
+            'disable_reason_id' => $status === 'no' ? $reason_id : null,
+            'disable_note'      => $status === 'no' ? $note : null,
+            'disabled_at'       => $status === 'no' ? date('Y-m-d') : null,
         );
+        foreach ($optional as $column => $value) {
+            if ($this->db->field_exists($column, 'student_session')) {
+                $data[$column] = $value;
+            }
+        }
 
         $this->db->where('student_id', $student_id);
         $this->db->where('session_id', $this->current_session);

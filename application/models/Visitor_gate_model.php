@@ -65,6 +65,48 @@ class Visitor_gate_model extends MY_Model
             ->row_array();
     }
 
+    public function get_current_classes()
+    {
+        $session_id = (int) $this->setting_model->getCurrentSession();
+
+        return $this->db
+            ->distinct()
+            ->select('classes.id, classes.class')
+            ->from('student_session')
+            ->join('students', 'students.id = student_session.student_id')
+            ->join('classes', 'classes.id = student_session.class_id')
+            ->where('student_session.session_id', $session_id)
+            ->where('students.is_active', 'yes')
+            ->order_by('classes.id', 'ASC')
+            ->get()
+            ->result_array();
+    }
+
+    public function search_current_students($class_id, $student_name, $limit = 20)
+    {
+        $session_id = (int) $this->setting_model->getCurrentSession();
+
+        return $this->db
+            ->select("students.admission_no, CONCAT_WS(' ', students.firstname, students.lastname) AS student_name, classes.class, sections.section", false)
+            ->from('students')
+            ->join('student_session', 'student_session.student_id = students.id')
+            ->join('classes', 'classes.id = student_session.class_id')
+            ->join('sections', 'sections.id = student_session.section_id')
+            ->where('student_session.session_id', $session_id)
+            ->where('student_session.class_id', (int) $class_id)
+            ->where('students.is_active', 'yes')
+            ->group_start()
+                ->like('students.firstname', $student_name)
+                ->or_like('students.lastname', $student_name)
+                ->or_like("CONCAT_WS(' ', students.firstname, students.lastname)", $student_name, 'both', false)
+            ->group_end()
+            ->order_by('students.firstname', 'ASC')
+            ->order_by('students.lastname', 'ASC')
+            ->limit((int) $limit)
+            ->get()
+            ->result_array();
+    }
+
     public function create_pass(array $data)
     {
         $now = date('Y-m-d H:i:s');

@@ -45,12 +45,16 @@
                                 if (isset($error_message)) {
                                     echo "<div class='alert alert-danger'>" . $error_message . "</div>";
                                 }
+                                $flash_error = $this->session->flashdata('error_message');
+                                if ($flash_error) {
+                                    echo "<div class='alert alert-danger'>" . $flash_error . "</div>";
+                                }
                                 ?>
                                 <form action="<?php echo site_url('site/forgotpassword') ?>" method="post">
                                     <?php echo $this->customlib->getCSRF(); ?>
                                     <div class="form-group has-feedback">
                                         <label class="sr-only" for="form-username"><?php echo $this->lang->line('email'); ?></label>
-                                        <input type="text" name="email" placeholder="<?php echo $this->lang->line('email'); ?>" class="form-username form-control" id="form-username">
+                                        <input type="email" name="email" value="<?php echo html_escape(set_value('email')); ?>" placeholder="<?php echo $this->lang->line('email'); ?>" class="form-username form-control" id="form-username" autocomplete="email" required>
                                         <span class="fa fa-envelope form-control-feedback"></span>
                                         <span class="text-danger"><?php echo form_error('email'); ?></span>
                                     </div>

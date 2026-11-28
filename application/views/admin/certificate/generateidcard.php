@@ -83,6 +83,7 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                             <option value="design-2" <?php echo set_select('card_design', 'design-2', (isset($card_design) && $card_design == 'design-2')); ?>>Design 2 - Green Gold</option>
                                             <option value="design-3" <?php echo set_select('card_design', 'design-3', (isset($card_design) && $card_design == 'design-3')); ?>>Design 3 - Blue Wave</option>
                                             <option value="design-4" <?php echo set_select('card_design', 'design-4', (isset($card_design) && $card_design == 'design-4')); ?>>Design 4 - Mint Modern</option>
+                                            <option value="design-5" <?php echo set_select('card_design', 'design-5', (isset($card_design) && $card_design == 'design-5')); ?>>Design 5 - Classic White Wave</option>
                                         </select>
                                     </div>
                                 </div>
@@ -261,12 +262,25 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
 </script>
 <script type="text/javascript">
     $(document).ready(function () {
+        function applyDesignLayout() {
+            if ($("#card_design").val() === "design-5") {
+                $("#orientation").val("portrait");
+            }
+        }
+
+        applyDesignLayout();
+        $(document).on("change", "#card_design, #orientation", applyDesignLayout);
+
         $(document).on('click', '.printSelected', function () {
             var array_to_print = [];
             var classId = $("input.student_class_id:first").val() || $("#class_id").val();
             var idCard = $("#id_card").val();
             var orientation = $("#orientation").val();
             var cardDesign = $("#card_design").val();
+            if (cardDesign === "design-5") {
+                orientation = "portrait";
+                $("#orientation").val("portrait");
+            }
             $.each($("input[name='check']:checked"), function () {
                 var studentId = $(this).data('student_id');
                 item = {}

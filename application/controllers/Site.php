@@ -149,43 +149,51 @@ $app_name=$app_name[0]['name'];
     }
 
     function forgotpassword() {
-
-$app_name=$this->setting_model->get();
-$data['name']=$app_name[0]['name'];
+        $app_name    = $this->setting_model->get();
+        $data['name'] = $app_name[0]['name'];
         $this->form_validation->set_rules('email', $this->lang->line('email'), 'trim|valid_email|required|xss_clean');
 
         if ($this->form_validation->run() == FALSE) {
-            $this->load->view('admin/forgotpassword',$data);
-        } else {
-            $email = $this->input->post('email');
-
-            $result = $this->staff_model->getByEmail($email);
-
-            if ($result && $result->email != "") {
-
-                $verification_code = $this->enc_lib->encrypt(uniqid(mt_rand()));
-                $update_record = array('id' => $result->id, 'verification_code' => $verification_code);
-                $this->staff_model->add($update_record);
-                $name = $result->name;
-
-                $resetPassLink = site_url('admin/resetpassword') . "/" . $verification_code;
-
-                $body = $this->forgotPasswordBody($name, $resetPassLink);
-                $body_array = json_decode($body);
-
-                if (!empty($this->mail_config)) {
-                    $result = $this->mailer->send_mail($result->email, $body_array->subject, $body_array->body);
-                }
-
-                $this->session->set_flashdata('message', $this->lang->line('please_check_your_email_to_recover_your_password'));
-
-                redirect('site/login', 'refresh');
-            } else {
-                $data = array(
-                    'error_message' => $this->lang->line('invalid_email')
-                );
-            }
             $this->load->view('admin/forgotpassword', $data);
+        } else {
+            $email = strtolower(trim($this->input->post('email', true)));
+            $staff = $this->staff_model->getByEmail($email);
+
+            if (!$staff || empty($staff->email) || empty($staff->is_active)) {
+                $data['error_message'] = $this->lang->line('invalid_email_or_user_type');
+                $this->load->view('admin/forgotpassword', $data);
+                return;
+            }
+
+            $reset_token = $this->enc_lib->createPasswordResetToken();
+            $verification_hash = $this->enc_lib->passwordResetTokenHash($reset_token);
+            $update_record = array(
+                'id'                => $staff->id,
+                'verification_code' => $verification_hash,
+            );
+
+            if (!$this->staff_model->setPasswordResetCode($update_record['id'], $update_record['verification_code'])) {
+                $data['error_message'] = $this->lang->line('something_went_wrong');
+                $this->load->view('admin/forgotpassword', $data);
+                return;
+            }
+
+            $resetPassLink = site_url('admin/resetpassword/' . rawurlencode($reset_token));
+            $body_array    = json_decode($this->forgotPasswordBody($staff->name, $resetPassLink));
+            $mail_sent     = !empty($this->mail_config)
+                && $this->mailer->send_mail($staff->email, $body_array->subject, $body_array->body);
+
+            if (!$mail_sent) {
+                $this->staff_model->clearPasswordResetCode($staff->id, $verification_hash);
+                log_message('error', 'PASSWORD_RESET mail_failed user=' . hash('sha256', $email));
+                $data['error_message'] = 'Email could not be sent. Please configure SMTP in System Settings > Email Setting and try again.';
+                $this->load->view('admin/forgotpassword', $data);
+                return;
+            }
+
+            log_message('info', 'PASSWORD_RESET link_sent user=' . hash('sha256', $email));
+            $this->session->set_flashdata('message', $this->lang->line('please_check_your_email_to_recover_your_password'));
+            redirect('site/login', 'refresh');
         }
     }
 
@@ -193,11 +201,14 @@ $data['name']=$app_name[0]['name'];
     public function admin_resetpassword($verification_code = null) {
         $app_name=$this->setting_model->get();
 $data['name']=$app_name[0]['name'];
-        if (!$verification_code) {
-            show_404();
+        if (!$verification_code || !$this->enc_lib->isPasswordResetTokenValid($verification_code)) {
+            $this->session->set_flashdata('error_message', $this->lang->line('invalid_link'));
+            redirect("site/forgotpassword", 'refresh');
+            return;
         }
 
-        $user = $this->staff_model->getByVerificationCode($verification_code);
+        $verification_hash = $this->enc_lib->passwordResetTokenHash($verification_code);
+        $user = $this->staff_model->getByVerificationCode($verification_hash);
 
         if ($user) {
             //if the code is valid then display the password reset form
@@ -213,25 +224,24 @@ $data['name']=$app_name[0]['name'];
 
                 // finally change the password
                 $password = $this->input->post('password');
-                $update_record = array(
-                    'id' => $user->id,
-                    'password' => $this->enc_lib->passHashEnc($password),
-                    'verification_code' => ""
+                $change = $this->staff_model->resetPasswordByVerificationCode(
+                    $user->id,
+                    $verification_hash,
+                    $this->enc_lib->passHashEnc($password)
                 );
-
-                $change = $this->staff_model->update($update_record);
                 if ($change) {
                     //if the password was successfully changed
+                    log_message('info', 'PASSWORD_RESET completed user=' . hash('sha256', strtolower($user->email)));
                     $this->session->set_flashdata('message', $this->lang->line("password_reset_successfully"));
                     redirect('site/login', 'refresh');
                 } else {
                     $this->session->set_flashdata('message', $this->lang->line("something_went_wrong"));
-                    redirect('admin_resetpassword/' . $verification_code, 'refresh');
+                    redirect('admin/resetpassword/' . $verification_code, 'refresh');
                 }
             }
         } else {
             //if the code is invalid then send them back to the forgot password page
-            $this->session->set_flashdata('message', $this->lang->line('invalid_link'));
+            $this->session->set_flashdata('error_message', $this->lang->line('invalid_link'));
             redirect("site/forgotpassword", 'refresh');
         }
     }
@@ -333,10 +343,12 @@ $data['name']=$app_name[0]['name'];
     function forgotPasswordBody($name, $resetPassLink) {
         //===============
         $subject = "Password Update Request";
-        $body = 'Dear ' . $name . ', 
-                <br/>Recently a request was submitted to reset password for your account. If you didn\'t make the request, just ignore this email. Otherwise you can reset your password using this link <a href="' . $resetPassLink . '"><button>Click here to reset your password</button></a>';
+        $safe_name = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
+        $safe_link = htmlspecialchars($resetPassLink, ENT_QUOTES, 'UTF-8');
+        $body = 'Dear ' . $safe_name . ','
+                . '<br/>Recently a request was submitted to reset password for your account. If you didn\'t make the request, just ignore this email. Otherwise you can reset your password using this link <a href="' . $safe_link . '"><button>Click here to reset your password</button></a>';
         $body .= '<br/><hr/>if you\'re having trouble clicking the password reset button, copy and paste the URL below into your web browser';
-        $body .= '<br/>' . $resetPassLink;
+        $body .= '<br/>' . $safe_link;
         $body .= '<br/><br/>Regards,
                 <br/>' . $this->customlib->getSchoolName();
 

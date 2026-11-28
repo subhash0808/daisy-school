@@ -6,6 +6,27 @@
             display: none !important;
         }
     }
+
+    .admitcard-current-asset {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 8px;
+    }
+
+    .admitcard-current-asset img {
+        width: 72px;
+        height: 48px;
+        padding: 3px;
+        object-fit: contain;
+        background: #fff;
+        border: 1px solid #d2d6de;
+    }
+
+    .admitcard-current-asset label {
+        margin: 0;
+        font-weight: normal;
+    }
 </style>
 <?php
 $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
@@ -81,21 +102,45 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                     <label><?php echo $this->lang->line('left')." ".$this->lang->line('logo')?></label>
                                     <input id="documents" name="left_logo" placeholder="" type="file" class="filestyle form-control" data-height="28">
                                     <span class="text-danger"><?php echo form_error('left_logo'); ?></span>
+                                    <?php if (!empty($admitcard->left_logo)) { ?>
+                                        <div class="admitcard-current-asset">
+                                            <img src="<?php echo base_url('uploads/admit_card/' . rawurlencode($admitcard->left_logo)); ?>" alt="Current left logo">
+                                            <label><input type="checkbox" name="remove_left_logo" value="1"> Remove current left logo</label>
+                                        </div>
+                                    <?php } ?>
                                 </div>
                                 <div class="form-group">
                                     <label><?php echo $this->lang->line('right')." ".$this->lang->line('logo'); ?></label>
                                     <input id="documents" name="right_logo" placeholder="" type="file" class="filestyle form-control" data-height="28">
                                     <span class="text-danger"><?php echo form_error('right_logo'); ?></span>
+                                    <?php if (!empty($admitcard->right_logo)) { ?>
+                                        <div class="admitcard-current-asset">
+                                            <img src="<?php echo base_url('uploads/admit_card/' . rawurlencode($admitcard->right_logo)); ?>" alt="Current right logo">
+                                            <label><input type="checkbox" name="remove_right_logo" value="1"> Remove current right logo</label>
+                                        </div>
+                                    <?php } ?>
                                 </div>
                                 <div class="form-group">
                                     <label><?php echo $this->lang->line('sign'); ?></label>
                                     <input id="documents" name="sign" placeholder="" type="file" class="filestyle form-control" data-height="28"  name="sign">
                                     <span class="text-danger"><?php echo form_error('sign'); ?></span>
+                                    <?php if (!empty($admitcard->sign)) { ?>
+                                        <div class="admitcard-current-asset">
+                                            <img src="<?php echo base_url('uploads/admit_card/' . rawurlencode($admitcard->sign)); ?>" alt="Current sign">
+                                            <label><input type="checkbox" name="remove_sign" value="1"> Remove current sign</label>
+                                        </div>
+                                    <?php } ?>
                                 </div>
                                 <div class="form-group">
                                     <label><?php echo $this->lang->line('background')." ".$this->lang->line('image'); ?></label>
                                     <input id="documents" name="background_img" placeholder="" type="file" class="filestyle form-control" data-height="28"  name="background_image">
                                     <span class="text-danger"><?php echo form_error('background_img'); ?></span>
+                                    <?php if (!empty($admitcard->background_img)) { ?>
+                                        <div class="admitcard-current-asset">
+                                            <img src="<?php echo base_url('uploads/admit_card/' . rawurlencode($admitcard->background_img)); ?>" alt="Current background image">
+                                            <label><input type="checkbox" name="remove_background_img" value="1"> Remove current background image</label>
+                                        </div>
+                                    <?php } ?>
                                 </div>
 
                                 <div class="form-group switch-inline">

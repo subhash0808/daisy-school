@@ -314,7 +314,20 @@ class Admitcard extends Admin_Controller
                 'is_section'      => $is_section,
                 'content_footer'  => htmlentities($this->input->post('content_footer'))
             );
-           
+
+            // Detach only this template's asset. A newly uploaded replacement below takes priority.
+            if ($this->input->post('remove_left_logo')) {
+                $insert_data['left_logo'] = '';
+            }
+            if ($this->input->post('remove_right_logo')) {
+                $insert_data['right_logo'] = '';
+            }
+            if ($this->input->post('remove_sign')) {
+                $insert_data['sign'] = '';
+            }
+            if ($this->input->post('remove_background_img')) {
+                $insert_data['background_img'] = '';
+            }
 
             if (isset($_FILES["left_logo"]) && !empty($_FILES["left_logo"]['name']) && $_FILES['left_logo']['error'] == 0) {
 

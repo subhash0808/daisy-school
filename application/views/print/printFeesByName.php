@@ -877,8 +877,6 @@ tr.promote2019 {
 
                                             <th><?php echo $this->lang->line('fees_code'); ?></th>
                                             <th class="text text-right"><?php echo $this->lang->line('amount'); ?></th>
-                                            <th class="text text-right"><?php echo $this->lang->line('discount'); ?></th>
-                                            <th class="text text-right"><?php echo $this->lang->line('fine'); ?></th>
 
                                         </tr>
                                     </thead>
@@ -918,18 +916,6 @@ tr.promote2019 {
                                                     echo $currency_symbol . $amount;
                                                     ?>
                                                 </td>
-                                                <td class="text text-right">
-                                                    <?php
-                                                    $amount_discount = number_format(isset($record->amount_discount) ? $record->amount_discount : 0, 2, '.', '');
-                                                    echo $currency_symbol . $amount_discount;
-                                                    ?>
-                                                </td>
-                                                <td class="text text-right">
-                                                    <?php
-                                                    $amount_fine = number_format(isset($record->amount_fine) ? $record->amount_fine : 0, 2, '.', '');
-                                                    echo $currency_symbol . $amount_fine;
-                                                    ?>
-                                                </td>
                                                 
                                             </tr>
                                             <?php
@@ -940,9 +926,6 @@ tr.promote2019 {
                                 <p><strong>Total Balance:</strong> ₹<?php echo number_format((float) $total_balance_amount, 2); ?></p>
                                 <?php if (!empty($payment_info_line)) { ?>
                                     <p style="font-size:12px;margin-top:4px;"><strong><?php echo $payment_info_line; ?></strong></p>
-                                <?php } ?>
-                                <?php if (!empty($payment_remark)) { ?>
-                                    <p><strong>Remark:</strong> <?php echo htmlspecialchars($payment_remark); ?></p>
                                 <?php } ?>
                                 <?php
                             }

@@ -9,6 +9,7 @@ foreach ($examList as $exam_key => $exam_value) {
 		<td>
 			<?php echo $exam_value->session; ?>
 		</td>
+		<td class="text-center"><?php echo (int) $exam_value->display_order; ?></td>
 
 		<td>
 		    <?php echo $exam_value->total_subjects; ?>
@@ -30,7 +31,7 @@ foreach ($examList as $exam_key => $exam_value) {
 if ($this->rbac->hasPrivilege('exam_assign_view_student', 'can_view')) {
         ?>
 		 	  <button type="button" data-toggle="tooltip"
-   title = "<?php echo $this->lang->line('assign / view'); ?>" class="btn btn-default btn-xs assignStudent"  id="load" data-examid="<?php echo $exam_value->id; ?>" ><i class="fa fa-tag"></i></button>
+   title="Students: automatic active roster. Review or exclude only when needed." class="btn btn-default btn-xs assignStudent" id="load" data-examid="<?php echo $exam_value->id; ?>"><i class="fa fa-users"></i></button>
 		 	<?php
 }
     if ($this->rbac->hasPrivilege('exam_subject', 'can_view')) {

@@ -1,6 +1,33 @@
 <script src="https://cdn.jsdelivr.net/jquery.validation/1.16.0/jquery.validate.js"></script>
 
 <?php $currency_symbol = $this->customlib->getSchoolCurrencyFormat();?>
+<style>
+/* Keep subject schedule pickers compact inside the wide Add Subjects form. */
+#addSubject .datepicker_init + .bootstrap-datetimepicker-widget.dropdown-menu,
+#addSubject .datepicker_init_time + .bootstrap-datetimepicker-widget.dropdown-menu {
+    width: 15em;
+    font-size: 12px;
+}
+#addSubject .datepicker_init + .bootstrap-datetimepicker-widget a[data-action],
+#addSubject .datepicker_init_time + .bootstrap-datetimepicker-widget a[data-action] {
+    padding: 3px 0;
+}
+#addSubject .datepicker_init + .bootstrap-datetimepicker-widget .picker-switch td span,
+#addSubject .datepicker_init_time + .bootstrap-datetimepicker-widget .picker-switch td span {
+    height: 2em;
+    line-height: 2em;
+}
+#addSubject .datepicker_init + .bootstrap-datetimepicker-widget table td.day,
+#addSubject .datepicker_init_time + .bootstrap-datetimepicker-widget table td.day {
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+}
+#addSubject .datepicker_init_time + .bootstrap-datetimepicker-widget .timepicker-hour,
+#addSubject .datepicker_init_time + .bootstrap-datetimepicker-widget .timepicker-minute {
+    width: 42px;
+}
+</style>
 <!-- Content Wrapper. Contains page content -->
 <div class="content-wrapper">
 
@@ -71,6 +98,7 @@
                                         <th><?php echo $this->lang->line('name'); ?></th>
 
                                         <th><?php echo $this->lang->line('session') ?></th>
+                                        <th class="text-center">Order</th>
                                         <th><?php echo $this->lang->line('subjects') . " " . $this->lang->line('included'); ?></th>
 
                                         <th class="text text-center"><?php echo $this->lang->line('status'); ?></th>
@@ -131,6 +159,12 @@ foreach ($sessionlist as $session) {
 ?>
                             </select>
                             <span class="text text-danger" id="session_id_error"></span>
+                        </div>
+                        <div class="clearfix"></div>
+                        <div class="form-group col-xs-12 col-sm-3 col-md-3 col-lg-3">
+                            <label for="display_order">Display Order<small class="req"> *</small></label>
+                            <input type="number" min="0" step="1" class="form-control" id="display_order" name="display_order" value="0">
+                            <span class="text text-danger" id="display_order_error"></span>
                         </div>
                         <div class="clearfix"></div>
                    
@@ -285,7 +319,7 @@ foreach ($sessionlist as $session) {
         <div class="modal-content">
             <div class="modal-header">
                 <button type="button" class="close" data-dismiss="modal">&times;</button>
-                <h4 class="modal-title"> <?php echo $this->lang->line('exam') . " " . $this->lang->line('students') ?></h4>
+                <h4 class="modal-title">Students / Review &amp; Exclude</h4>
             </div>
             <div class="modal-body">
                 <form role="form" id="allotStudentForm" action="<?php echo site_url('admin/examgroup/examstudent') ?>" method="post" >
@@ -407,22 +441,35 @@ if (set_value('class_id') == $class['id']) {
     var date_format = '<?php echo $result = strtr($this->customlib->getSchoolDateFormat(), ['d' => 'dd', 'm' => 'mm', 'Y' => 'yyyy']) ?>';
 
     var date_format_time = '<?php echo $result = strtr($this->customlib->getSchoolDateFormat(), ['d' => 'DD', 'm' => 'MM', 'Y' => 'YYYY']) ?>';
-    function initExamSubjectDatePickers() {
-        var tmp_row = $('#item_table');
-        $('.datepicker_init', tmp_row).datetimepicker({
-            format: date_format_time,
-            showTodayButton: true,
-            ignoreReadonly: true
+    function initExamSubjectDatePickers(container) {
+        var tmp_row = container || $('#item_table');
+        var now = moment();
+        $('.datepicker_init', tmp_row).each(function () {
+            var input = $(this).find('input');
+            if ($.trim(input.val()) === '') {
+                input.val(now.format(date_format_time));
+            }
+            $(this).datetimepicker({
+                format: date_format_time,
+                ignoreReadonly: true
+            });
         });
 
-        $('.datepicker_init_time', tmp_row).datetimepicker({
-            format: 'HH:mm:ss',
-            showTodayButton: true,
-            ignoreReadonly: true
+        $('.datepicker_init_time', tmp_row).each(function () {
+            var input = $(this).find('input');
+            if ($.trim(input.val()) === '') {
+                input.val(now.format('HH:mm'));
+            }
+            $(this).datetimepicker({
+                format: 'HH:mm',
+                extraFormats: ['HH:mm:ss'],
+                stepping: 5,
+                ignoreReadonly: true
+            });
         });
     }
 
-    function reloadExamSubjectModal(exam_id, class_batch_id, class_id, section_id) {
+    function reloadExamSubjectModal(exam_id, class_batch_id, class_id, section_id, section_ids) {
         $.ajax({
             type: "POST",
             url: examSubjectBaseUrl + "admin/examgroup/getexamSubjects",
@@ -431,7 +478,8 @@ if (set_value('class_id') == $class['id']) {
                 'class_batch_id': class_batch_id || '',
                 'exam_id': exam_id,
                 'class_id': class_id || '',
-                'section_id': section_id || ''
+                'section_id': section_id || '',
+                'section_ids': section_ids || []
             },
             dataType: "json",
             beforeSend: function () {
@@ -440,10 +488,11 @@ if (set_value('class_id') == $class['id']) {
             success: function (data) {
                 $('.subject-body').html("").html(data.subject_page);
                 initExamSubjectDatePickers();
+                syncExamSubjectRowModes($('.subject-body'));
                 batch_subjects = data.batch_subject_dropdown;
                 x = data.exam_subjects_count > 0 ? data.exam_subjects_count + 1 : 1;
                 if (typeof window.initExamSubjectClassSection === 'function') {
-                    window.initExamSubjectClassSection(data.selected_class_id, data.selected_section_id);
+                    window.initExamSubjectClassSection(data.selected_class_id, data.selected_section_id, data.selected_section_ids);
                 }
             },
             error: function () {
@@ -494,6 +543,7 @@ if (set_value('class_id') == $class['id']) {
             $("#section_id,#batch_id").find('option:not(:first)').remove();
             $("#formadd input[name=exam_id]").val(0);
             $('#session_id').val(current_session);
+            $('#display_order').val(0);
 
         }
         $(document).on('click', '.editexamModalButton', function (e) {
@@ -513,6 +563,7 @@ if (set_value('class_id') == $class['id']) {
                     $("#formadd input[name=exam]").val(data.exam.exam);
                     $("#formadd input[name=date_from]").val(data.exam.date_from);
                     $("#formadd input[name=exam_id]").val(data.exam.id);
+                    $("#formadd input[name=display_order]").val(data.exam.display_order || 0);
                     $("#formadd input[name=date_to]").val(data.exam.date_to);
                     $("#formadd select[name=class_id] [value=" + data.exam.class_id + "]").attr('selected', 'true');
                     $("#formadd textarea[name=description]").val(data.exam.description);
@@ -557,26 +608,49 @@ if (set_value('class_id') == $class['id']) {
         });
 
         $(document).on('change', '#exam_subject_class_id', function () {
-            initExamSubjectClassSection($(this).val(), '');
+            $('input[name="subject_scope_mode"][value="all"]').prop('checked', true);
+            $('.ssaddSubject :submit').prop('disabled', true);
+            initExamSubjectClassSection($(this).val(), 'all', []);
+        });
+
+        $(document).on('change', 'input[name="subject_scope_mode"]', function () {
+            var single = $(this).val() === 'single';
+            $('#exam_subject_section_checks').toggle(!single);
+            $('#exam_subject_single_section').toggle(single);
+            $('#exam_subject_section_id').val(single ? '' : 'all');
+            $('.ssaddSubject :submit').prop('disabled', true);
+        });
+
+        $(document).on('change', '#exam_subject_section_id, .exam-section-check', function () {
+            $('.ssaddSubject :submit').prop('disabled', true);
         });
 
         $(document).on('click', '#loadExamClassSubjects', function (e) {
             e.preventDefault();
             var exam_id = $(this).data('exam_id');
             var class_id = $('#exam_subject_class_id').val();
-            var section_id = $('#exam_subject_section_id').val();
+            var bulk = $('input[name="subject_scope_mode"]:checked').val() !== 'single';
+            var section_id = bulk ? 'all' : $('#exam_subject_section_id').val();
+            var section_ids = $('#exam_subject_section_checks .exam-section-check:checked').map(function () {
+                return this.value;
+            }).get();
 
             if (class_id === '' || section_id === '') {
                 alert('Please select class and section.');
                 return;
             }
+            if (section_id === 'all' && section_ids.length === 0) {
+                alert('Please select at least one section.');
+                return;
+            }
 
-            reloadExamSubjectModal(exam_id, window.currentSubjectModalClassBatchId, class_id, section_id);
+            reloadExamSubjectModal(exam_id, window.currentSubjectModalClassBatchId, class_id, section_id, section_ids);
         });
 
-        function initExamSubjectClassSection(class_id, selected_section_id) {
+        function initExamSubjectClassSection(class_id, selected_section_id, selected_section_ids) {
             var $class = $('#exam_subject_class_id');
             var $section = $('#exam_subject_section_id');
+            var $checks = $('#exam_subject_section_checks');
             if (class_id !== undefined && class_id !== null && class_id !== '') {
                 $class.val(class_id);
             }
@@ -585,7 +659,9 @@ if (set_value('class_id') == $class['id']) {
                 selected_section_id = $section.data('selected') || '';
             }
 
-            $section.html('<option value=""><?php echo $this->lang->line('select'); ?></option>');
+            $section.html('<option value=""><?php echo $this->lang->line('select'); ?></option><option value="all" hidden>Selected Sections</option>');
+            $checks.empty().hide();
+            $('#exam_subject_single_section').hide();
             if (class_id === '') {
                 return;
             }
@@ -596,12 +672,26 @@ if (set_value('class_id') == $class['id']) {
                 data: {'class_id': class_id},
                 dataType: "json",
                 success: function (data) {
-                    var section_options = '<option value=""><?php echo $this->lang->line('select'); ?></option>';
+                    var section_options = '<option value=""><?php echo $this->lang->line('select'); ?></option><option value="all" hidden>Selected Sections</option>';
+                    var selectedIds = $.map(selected_section_ids || [], function (id) { return String(id); });
+                    var useAll = selectedIds.length === 0;
+                    var sectionChecks = $('<div>').addClass('exam-section-options').append($('<label>').text('Sections *'));
                     $.each(data, function (i, obj) {
                         var sel = selected_section_id == obj.section_id ? ' selected' : '';
                         section_options += '<option value="' + obj.section_id + '"' + sel + '>' + obj.section + '</option>';
+                        var label = $('<label>').addClass('checkbox-inline').css('margin-right', '18px');
+                        $('<input>', {type: 'checkbox', name: 'section_ids[]', value: obj.section_id, class: 'exam-section-check'})
+                            .prop('checked', useAll || $.inArray(String(obj.section_id), selectedIds) !== -1)
+                            .appendTo(label);
+                        label.append(document.createTextNode(' ' + obj.section));
+                        sectionChecks.append(label);
                     });
                     $section.html(section_options);
+                    var single = selected_section_id !== 'all' && selected_section_id !== '';
+                    $('input[name="subject_scope_mode"][value="' + (single ? 'single' : 'all') + '"]').prop('checked', true);
+                    $section.val(single ? selected_section_id : 'all');
+                    $checks.append(sectionChecks).toggle(!single);
+                    $('#exam_subject_single_section').toggle(single);
                 }
             });
         }
@@ -843,6 +933,7 @@ if (set_value('class_id') == $class['id']) {
         e.preventDefault();
         var form = $(this);
         var subsubmit_button = $(this).find(':submit');
+        form.find('.subject-save-error').empty().addClass('hide');
         var formdata = form.serializeArray();
         formdata.push({name: 'examgroup_id', value: $('#examgroup_id').val()});
         $.ajax({
@@ -856,13 +947,15 @@ if (set_value('class_id') == $class['id']) {
             success: function (response)
             {
 
-                if (!response.status) {
+                if (!response || String(response.status) !== '1') {
 
                     var message = "";
-                    $.each(response.error, function (index, value) {
+                    $.each((response && response.error) || {}, function (index, value) {
 
-                        message += value;
+                        message += $('<div>').html(value).text() + ' ';
                     });
+                    message = $.trim(message) || (response && response.message) || 'Exam subjects could not be saved. Please check the selected subjects.';
+                    form.find('.subject-save-error').text(message).removeClass('hide');
                     errorMsg(message);
 
                 } else {
@@ -876,7 +969,9 @@ if (set_value('class_id') == $class['id']) {
             },
             error: function (xhr) { // if error occured
 
-                alert("Error occured.please try again");
+                var message = 'Unable to save exam subjects. Please retry without closing this form.';
+                form.find('.subject-save-error').text(message).removeClass('hide');
+                errorMsg(message);
                 subsubmit_button.button('reset');
             },
             complete: function () {
@@ -892,44 +987,95 @@ if (set_value('class_id') == $class['id']) {
 
 <script>
 
-
-
-
-
     $(document).on('click', '.add', function () {
 
         var html = '';
         html += '<tr>';
 
         html += '<td class="col-sm-3"><select name="subject_' + x + '" class="form-control item_unit">' + batch_subjects + '</select></td>';
-        html += '<td class="col-sm-2"><div class="input-group datepicker_init"><input type="text" name="date_from_' + x + '" class="form-control"/><span class="input-group-addon" id="basic-addon2"><i class="fa fa-calendar"></i></span></div></td>';
-        html += '<td class="col-sm-2"><div class="input-group datepicker_init_time"><input type="text" name="time_from' + x + '" class="form-control"/><span class="input-group-addon" id="basic-addon2"><i class="fa fa-calendar"></i></span></div></td>';
+        html += '<td><input type="number" name="subject_order_' + x + '" class="form-control subject-order" value="" aria-label="Class subject display order" readonly></td>';
+        html += '<td class="col-sm-2"><div class="input-group datepicker_init"><input type="text" name="date_from_' + x + '" class="form-control" required/><span class="input-group-addon" id="basic-addon2"><i class="fa fa-calendar"></i></span></div></td>';
+        html += '<td class="col-sm-2"><div class="input-group datepicker_init_time"><input type="text" name="time_from' + x + '" class="form-control" required/><span class="input-group-addon" id="basic-addon2"><i class="fa fa-calendar"></i></span></div></td>';
 
-        html += '<td class="col-sm-1"><input type="text" name="duration' + x + '" class="form-control duration" value="0"/></td>';
-        html += '<td class="col-sm-1"><input type="number" name="credit_hours' + x + '" class="form-control credit_hours" value="0"/></td>';
-        html += '<td class=""><input type="text" name="room_no_' + x + '" class="form-control room_no" /></td>';
-        html += '<td class=""><input type="number" name="max_marks_' + x + '" class="form-control max_marks" /></td>';
-        html += '<td class=""><input type="hidden" name="rows[]" value="' + x + '"> <input name="prev_row[' + x + ']" type="hidden" value="0"><input type="number" name="min_marks_' + x + '" class="form-control min_marks" /></td>';
+        html += '<td class="col-sm-1"><input type="text" name="duration' + x + '" class="form-control duration" required value="0"/></td>';
+        html += '<td class="col-sm-1"><input type="number" name="credit_hours_' + x + '" class="form-control credit_hours" value="0"/></td>';
+        html += $('.ssaddSubject').data('all-sections') == 1
+            ? '<td class="text-muted">Per-section</td>'
+            : '<td><input type="text" name="room_no_' + x + '" class="form-control room_no" /></td>';
+        html += '<td><input type="text" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" maxlength="10" autocomplete="off" name="theory_max_marks_' + x + '" class="form-control marks-input theory_max_marks" placeholder="Max" aria-label="Theory maximum marks" required /></td>';
+        html += '<td><input type="hidden" name="rows[]" value="' + x + '"><input name="prev_row[' + x + ']" type="hidden" value="0"><input type="text" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" maxlength="10" autocomplete="off" name="theory_min_marks_' + x + '" class="form-control marks-input theory_min_marks" placeholder="Min" aria-label="Theory minimum marks" required /></td>';
+        html += '<td class="text-center"><input type="checkbox" class="practical-toggle" name="practical_enabled_' + x + '" value="1"></td>';
+        html += '<td><input type="text" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" maxlength="10" autocomplete="off" name="practical_max_marks_' + x + '" class="form-control marks-input practical-field practical-max-marks" placeholder="Max" aria-label="Practical maximum marks" disabled></td>';
+        html += '<td><input type="text" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" maxlength="10" autocomplete="off" name="practical_min_marks_' + x + '" class="form-control marks-input practical-field practical-min-marks" placeholder="Min" aria-label="Practical minimum marks" disabled></td>';
+        html += '<td class="text-center"><input type="checkbox" class="grade-only-toggle" name="is_grade_only_' + x + '" value="1"></td>';
         html += '<td class="text-center"><span class="text text-danger remove glyphicon glyphicon-remove"></span></td></tr>';
-        var tmp_row = $('#item_table').append(html);
-
-        $('.datepicker_init', tmp_row).datetimepicker({
-            format: date_format_time,
-            showTodayButton: true,
-            ignoreReadonly: true
-        });
-
-        $('.datepicker_init_time', tmp_row).datetimepicker({
-            format: 'HH:mm:ss',
-            showTodayButton: true,
-            ignoreReadonly: true
-        });
+        var tmp_row = $(html).appendTo('#item_table');
+        initExamSubjectDatePickers(tmp_row);
         x++;
+    });
+
+    $(document).on('click', '.add-all-class-subjects', function () {
+        var existing = {};
+        $('#item_table .item_unit').each(function () {
+            if ($(this).val()) {
+                existing[String($(this).val())] = true;
+            }
+        });
+        $('<select>' + batch_subjects + '</select>').find('option').each(function () {
+            var subjectId = String($(this).val() || '');
+            if (!subjectId || existing[subjectId]) {
+                return;
+            }
+            $('.subject-body .add').trigger('click');
+            $('#item_table tr:last .item_unit').val(subjectId).trigger('change');
+            existing[subjectId] = true;
+        });
     });
 
     $(document).on('click', '.remove', function () {
         $(this).closest('tr').remove();
     });
+
+    $(document).on('change', '#item_table .item_unit', function () {
+        var selected = $(this).find('option:selected');
+        $(this).closest('tr').find('.subject-order').val(selected.data('order') || '');
+    });
+
+    function syncExamSubjectRowModes(container) {
+        $(container).find('.grade-only-toggle').each(function () {
+            var row = $(this).closest('tr');
+            var gradeOnly = this.checked;
+            if (gradeOnly) {
+                row.find('.practical-toggle').prop('checked', false);
+            }
+            var practicalEnabled = row.find('.practical-toggle').is(':checked');
+            row.find('.theory_max_marks, .theory_min_marks').prop('disabled', gradeOnly).prop('required', !gradeOnly);
+            row.find('.practical-field').prop('disabled', gradeOnly || !practicalEnabled).prop('required', !gradeOnly && practicalEnabled);
+        });
+    }
+
+    $(document).on('change', '.practical-toggle', function () {
+        var row = $(this).closest('tr');
+        var practicalRequired = this.checked && !row.find('.grade-only-toggle').is(':checked');
+        row.find('.practical-field').prop('disabled', !practicalRequired).prop('required', practicalRequired);
+        if (!this.checked) {
+            row.find('.practical-field').val('');
+        }
+    });
+
+    $(document).on('change', '.grade-only-toggle', function () {
+        var row = $(this).closest('tr');
+        var gradeOnly = this.checked;
+        if (gradeOnly) {
+            row.find('.practical-toggle').prop('checked', false);
+            row.find('.practical-field').val('');
+        }
+        var practicalEnabled = row.find('.practical-toggle').is(':checked');
+        row.find('.theory_max_marks, .theory_min_marks').prop('disabled', gradeOnly).prop('required', !gradeOnly);
+        row.find('.practical-field').prop('disabled', gradeOnly || !practicalEnabled).prop('required', !gradeOnly && practicalEnabled);
+    });
+
+    syncExamSubjectRowModes(document);
 
     $('#insert_form').on('submit', function (event) {
         event.preventDefault();
@@ -1244,11 +1390,9 @@ if (set_value('class_id') == $class['id']) {
 
                 $(this).rules("add",
                         {
-                            required: true,
+                            min: 0,
                             uniqueUserName: true,
-                            messages: {
-                                required: "Required",
-                            }
+                            messages: {}
                         });
             });
 
@@ -1433,14 +1577,78 @@ if (set_value('class_id') == $class['id']) {
         });
     });
 
-    $(document).on('click', '.attendance_chk', function () {
-        if ($(this).prop("checked") == true) {
-            console.log("Checkbox is checked.");
-
-            $(this).closest('tr').find('.marksssss').val("0");
-        } else if ($(this).prop("checked") == false) {
-            $(this).closest('tr').find('.marksssss').val("");
+    function syncAbsentMarks($checkbox) {
+        var marks = $checkbox.closest('tr').find('.marksssss');
+        var isAbsent = $checkbox.prop('checked') && String($checkbox.val()).toLowerCase() === 'absent';
+        if (isAbsent) {
+            marks.val('').prop('disabled', true);
+        } else {
+            marks.prop('disabled', false);
         }
+    }
+
+    $(document).on('change', '.attendance_chk', function () {
+        var current = $(this);
+        current.closest('tr').find('.attendance_chk').not(current).prop('checked', false);
+        syncAbsentMarks(current);
+    });
+
+    $(document).on('submit', '.exam-roster-form', function (e) {
+        e.preventDefault();
+        var form = $(this);
+        $.post(form.attr('action'), form.serialize(), function (res) {
+            if (res.status == 1) {
+                $('.studentAllotForm').html(res.page);
+                successMsg(res.message);
+                return;
+            }
+            var message = '';
+            $.each(res.error || {}, function (index, value) { message += value; });
+            errorMsg(message || 'Roster could not be saved.');
+        }, 'json');
+    });
+
+    $(document).on('click', '.sync-exam-roster', function () {
+        var button = $(this);
+        $.post('<?php echo site_url('admin/examgroup/syncroster'); ?>', {
+            exam_id: button.data('exam-id'),
+            class_id: button.data('class-id'),
+            section_id: button.data('section-id')
+        }, function (res) {
+            if (res.status == 1) {
+                $('.studentAllotForm').html(res.page);
+                successMsg(res.message);
+                return;
+            }
+            var message = '';
+            $.each(res.error || {}, function (index, value) { message += value; });
+            errorMsg(message || 'Roster could not be synced.');
+        }, 'json');
+    });
+
+    $(document).on('click', '.roster-lifecycle', function () {
+        var button = $(this);
+        $.post('<?php echo site_url('admin/examgroup/updaterosterstate'); ?>', {
+            exam_id: button.data('exam-id'),
+            class_id: button.data('class-id'),
+            section_id: button.data('section-id'),
+            target_status: button.data('target-status')
+        }, function (res) {
+            if (res.status == 1) {
+                $('.studentAllotForm').html(res.page);
+                successMsg(res.message);
+                return;
+            }
+            var message = '';
+            $.each(res.error || {}, function (index, value) { message += value; });
+            errorMsg(message || 'Roster lifecycle state could not be updated.');
+        }, 'json');
+    });
+
+    $(document).on('shown.bs.modal', '#subjectModal', function () {
+        $(this).find('.attendance_chk:checked').each(function () {
+            syncAbsentMarks($(this));
+        });
     });
 </script>
 

@@ -10,6 +10,7 @@ class Batchsubject_model extends CI_Model
     public function __construct()
     {
         parent::__construct();
+        $this->load->model('examstream_model');
     }
 
     /**
@@ -33,7 +34,7 @@ class Batchsubject_model extends CI_Model
  //        $result = $query->result();
  //        return $result;
  //    }
-    public function getExamSubjects($id = null, $class_id = null, $section_id = null)
+    public function getExamSubjects($id = null, $class_id = null, $section_id = null, $stream_id = 0)
     {
 
         $subject_condition=0;
@@ -65,7 +66,7 @@ class Batchsubject_model extends CI_Model
            } 
       
 
-        $this->db->select('exam_group_class_batch_exam_subjects.*,subjects.name as `subject_name`,subjects.code as `subject_code`,subjects.type as `subject_type`')->from('exam_group_class_batch_exam_subjects');
+        $this->db->select('exam_group_class_batch_exam_subjects.*,subjects.name as `subject_name`,subjects.code as `subject_code`,subjects.type as `subject_type`,subjects.result_category')->from('exam_group_class_batch_exam_subjects');
     
         $this->db->join('subjects', 'subjects.id = exam_group_class_batch_exam_subjects.subject_id');
         $this->db->where('exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id', $id);
@@ -73,11 +74,16 @@ class Batchsubject_model extends CI_Model
             $this->db->where('exam_group_class_batch_exam_subjects.class_id', $class_id);
             $this->db->where('exam_group_class_batch_exam_subjects.section_id', $section_id);
         }
+        if ((int) $stream_id > 0 && !empty($class_id) && !empty($section_id)) {
+            $eligible_ids = $this->examstream_model->getEligibleExamSubjectIds($id, $class_id, $section_id, $stream_id);
+            $this->db->where_in('exam_group_class_batch_exam_subjects.id', empty($eligible_ids) ? array(-1) : $eligible_ids);
+        }
         if($subject_condition==1){
              $this->db->where_in('subjects.id',$my_subjects);
         }
 
-        $this->db->order_by('exam_group_class_batch_exam_subjects.id');
+        $this->db->order_by('CASE WHEN exam_group_class_batch_exam_subjects.subject_order > 0 THEN exam_group_class_batch_exam_subjects.subject_order ELSE 2147483647 END', '', false);
+        $this->db->order_by('exam_group_class_batch_exam_subjects.id', 'asc');
 
         $query = $this->db->get();
 
@@ -86,22 +92,40 @@ class Batchsubject_model extends CI_Model
         return $result;
     }
 
-    public function getClassSectionSubjects($class_id, $section_id)
+    public function getClassSectionSubjects($class_id, $section_id, $session_id = null)
     {
-        $current_session = $this->setting_model->getCurrentSession();
+        $current_session = empty($session_id) ? $this->setting_model->getCurrentSession() : (int) $session_id;
+        $order_ready = $this->db->table_exists('academic_class_subject_orders');
         $this->db->select('subjects.id, subjects.name, subjects.code, subjects.type, MIN(subject_group_subjects.id) as sort_order');
+        $this->db->select($order_ready ? 'COALESCE(academic_class_subject_orders.display_order, 0) AS display_order' : '0 AS display_order', false);
         $this->db->from('subject_group_class_sections');
         $this->db->join('class_sections', 'class_sections.id = subject_group_class_sections.class_section_id');
         $this->db->join('subject_group_subjects', 'subject_group_subjects.subject_group_id = subject_group_class_sections.subject_group_id');
         $this->db->join('subjects', 'subjects.id = subject_group_subjects.subject_id');
+        if ($order_ready) {
+            $this->db->join('academic_class_subject_orders', 'academic_class_subject_orders.class_section_id = class_sections.id AND academic_class_subject_orders.subject_id = subjects.id', 'left');
+        }
         $this->db->where('class_sections.class_id', $class_id);
         $this->db->where('class_sections.section_id', $section_id);
         $this->db->where('subject_group_class_sections.session_id', $current_session);
         $this->db->where('subject_group_subjects.session_id', $current_session);
         $this->db->group_by('subjects.id, subjects.name, subjects.code, subjects.type');
+        if ($order_ready) {
+            $this->db->group_by('academic_class_subject_orders.display_order');
+        }
+        $this->db->order_by('CASE WHEN display_order > 0 THEN display_order ELSE 2147483647 END', '', false);
         $this->db->order_by('sort_order', 'asc');
 
-        return $this->db->get()->result_array();
+        $rows = $this->db->get()->result_array();
+        $next_order = 1;
+        foreach ($rows as &$row) {
+            if ((int) $row['display_order'] <= 0) {
+                $row['display_order'] = $next_order;
+            }
+            $next_order = max($next_order, (int) $row['display_order'] + 1);
+        }
+        unset($row);
+        return $rows;
     }
 
     public function getExamstudentSubjects($id = null){
@@ -111,7 +135,8 @@ class Batchsubject_model extends CI_Model
         $this->db->where('exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id', $id);
       
 
-        $this->db->order_by('exam_group_class_batch_exam_subjects.id');
+        $this->db->order_by('CASE WHEN exam_group_class_batch_exam_subjects.subject_order > 0 THEN exam_group_class_batch_exam_subjects.subject_order ELSE 2147483647 END', '', false);
+        $this->db->order_by('exam_group_class_batch_exam_subjects.id', 'asc');
 
         $query = $this->db->get();
 
@@ -127,7 +152,7 @@ class Batchsubject_model extends CI_Model
         if (!empty($exam_students)) {
 
             foreach ($exam_students as $exam_result_student_key => $exam_result_student_value) {
-                $sql                                                   = "SELECT `exam_group_class_batch_exam_subjects`.*,exam_group_exam_results.id as exam_group_exam_result_id,exam_group_exam_results.exam_group_student_id,exam_group_exam_results.exam_group_class_batch_exam_subject_id,exam_group_exam_results.attendence,exam_group_exam_results.get_marks,exam_group_exam_results.note FROM `exam_group_class_batch_exam_subjects` LEFT JOIN exam_group_exam_results on exam_group_exam_results.exam_group_class_batch_exam_subject_id= exam_group_class_batch_exam_subjects.id and exam_group_exam_results.exam_group_student_id=" . $exam_result_student_value->id . " WHERE exam_group_class_batch_exams_id=" . $exam_group_class_batch_exams_id . " ORDER BY `exam_group_class_batch_exams_id` DESC";
+                $sql                                                   = "SELECT `exam_group_class_batch_exam_subjects`.*,exam_group_exam_results.id as exam_group_exam_result_id,exam_group_exam_results.exam_group_student_id,exam_group_exam_results.exam_group_class_batch_exam_subject_id,exam_group_exam_results.attendence,exam_group_exam_results.get_marks,exam_group_exam_results.note FROM `exam_group_class_batch_exam_subjects` LEFT JOIN exam_group_exam_results on exam_group_exam_results.exam_group_class_batch_exam_subject_id= exam_group_class_batch_exam_subjects.id and exam_group_exam_results.exam_group_student_id=" . $exam_result_student_value->id . " WHERE exam_group_class_batch_exams_id=" . $exam_group_class_batch_exams_id . " ORDER BY CASE WHEN subject_order > 0 THEN subject_order ELSE 2147483647 END ASC, exam_group_class_batch_exam_subjects.id ASC";
                 $query                                                 = $this->db->query($sql);
                 $exam_students[$exam_result_student_key]->marks_result = $query->result();
             }
@@ -417,11 +442,13 @@ class Batchsubject_model extends CI_Model
     }
     public function getExamSubject($exam_subject_id)
     {
-
-        $sql = "SELECT exam_group_class_batch_exam_subjects.*,subjects.name as `subject_name`,subjects.code FROM `exam_group_class_batch_exam_subjects` INNER JOIN subjects on subjects.id=exam_group_class_batch_exam_subjects.subject_id WHERE exam_group_class_batch_exam_subjects.id=". $this->db->escape_str($exam_subject_id);
-
-        $query = $this->db->query($sql);
-        return $query->row();
+        return $this->db
+            ->select('exam_group_class_batch_exam_subjects.*, subjects.name AS subject_name, subjects.code AS subject_code, subjects.type AS subject_type, subjects.result_category')
+            ->from('exam_group_class_batch_exam_subjects')
+            ->join('subjects', 'subjects.id = exam_group_class_batch_exam_subjects.subject_id')
+            ->where('exam_group_class_batch_exam_subjects.id', (int) $exam_subject_id)
+            ->get()
+            ->row();
     }
 
     public function valid_batchsubject()

@@ -49,6 +49,21 @@ if (!function_exists('smart_fee_due_days')) {
     }
 }
 
+if (!function_exists('smart_fee_is_empty_previous_balance')) {
+    function smart_fee_is_empty_previous_balance($fee_value, $base_amount, $paid_meta)
+    {
+        $group_name = isset($fee_value->name) ? strtolower(trim((string) $fee_value->name)) : '';
+        $fee_code   = isset($fee_value->code) ? strtolower(trim((string) $fee_value->code)) : '';
+
+        return $group_name === 'balance master'
+            && $fee_code === 'previous session balance'
+            && abs((float) $base_amount) < 0.00001
+            && abs((float) $paid_meta['paid']) < 0.00001
+            && abs((float) $paid_meta['discount']) < 0.00001
+            && abs((float) $paid_meta['fine']) < 0.00001;
+    }
+}
+
 if (!function_exists('smart_fee_money')) {
     function smart_fee_money($amount, $currency_symbol)
     {
@@ -76,6 +91,9 @@ foreach ($student_due_fee as $fee) {
     foreach ($fee->fees as $fee_value) {
         $base_amount = smart_fee_amount_base($fee_value);
         $paid_meta   = smart_fee_paid_meta($fee_value->amount_detail);
+        if (smart_fee_is_empty_previous_balance($fee_value, $base_amount, $paid_meta)) {
+            continue;
+        }
         $balance     = max(0, $base_amount - ($paid_meta['paid'] + $paid_meta['discount']));
         $due_days    = smart_fee_due_days($fee_value->due_date);
 
@@ -434,6 +452,9 @@ foreach ($student_due_fee as $fee) {
                                             $fee_discount  = $fee_paid_meta['discount'];
                                             $fee_fine      = $fee_paid_meta['fine'];
                                             $fee_base_amount = smart_fee_amount_base($fee_value);
+                                            if (smart_fee_is_empty_previous_balance($fee_value, $fee_base_amount, $fee_paid_meta)) {
+                                                continue;
+                                            }
                                             $is_transport_fee = (strtolower(trim($fee_value->name)) == 'transport fees' || strtolower(trim($fee_value->code)) == 'transport fees') ? 1 : 0;
                                             $fee_due_days = smart_fee_due_days($fee_value->due_date);
 
@@ -572,9 +593,9 @@ foreach ($student_due_fee as $fee) {
 
                                                             <?php echo date($this->customlib->getSchoolDateFormat(), $this->customlib->dateyyyymmddTodateformat($fee_deposits_value->date)); ?>
                                                         </td>
-                                                        <td class="text text-right"><?php echo (number_format($fee_deposits_value->amount_discount, 2, '.', '')); ?></td>
-                                                        <td class="text text-right"><?php echo (number_format($fee_deposits_value->amount_fine, 2, '.', '')); ?></td>
-                                                        <td class="text text-right"><?php echo (number_format($fee_deposits_value->amount, 2, '.', '')); ?></td>
+                                                        <td class="text text-right"><?php echo number_format((float) $fee_deposits_value->amount_discount, 2, '.', ''); ?></td>
+                                                        <td class="text text-right"><?php echo number_format((float) $fee_deposits_value->amount_fine, 2, '.', ''); ?></td>
+                                                        <td class="text text-right"><?php echo number_format((float) $fee_deposits_value->amount, 2, '.', ''); ?></td>
                                                         <td></td>
                                                         <td class="text text-right">
                                                             <div class="btn-group pull-right">

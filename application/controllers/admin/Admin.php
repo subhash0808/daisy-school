@@ -329,30 +329,20 @@ class Admin extends Admin_Controller
         $data['fees_awaiting'] = $student_due_fee;
         $total_fess            = 0;
         $total_paid            = 0;
+        $partial               = 0;
 
         foreach ($data['fees_awaiting'] as $value) {
 
             $total_fess++;
-            $total_amount   = $value->amount;
+            $total_amount   = $this->dashboardNumericAmount($value->amount);
             $amount_details = json_decode($value->amount_detail, true);
-                $aa[]=$amount_details;
-            $paid_amout = 0;
-            $partial    = 0;
-            if (!empty($amount_details)) {
+            $paid_amout     = $this->dashboardPaidAmount($amount_details);
 
-                foreach ($amount_details as $key => $key_value) {
-
-                    $paid_amout += $key_value['amount'];
-
-                }
-
-            }
-
-            if ($total_amount == $paid_amout && ($total_amount=$paid_amout!=0)) {
+            if ($this->dashboardFeeIsPaid($total_amount, $paid_amout)) {
 
                 $total_paid++;
 
-            } else {
+            } elseif ($paid_amout > 0.0) {
                 $partial++;
             }
 
@@ -370,8 +360,7 @@ class Admin extends Admin_Controller
             $data['fees_overview'] = array(
                 'total_unpaid'     => ($total_fess - $total_paid) - $partial,
                 'unpaid_progress'  => ((($total_fess - $total_paid) - $partial) * 100) / $total_fess,
-                'total_partial'    => $partial, 
-                'total_paid' => $total_paid,
+                'total_partial'    => $partial,
                 'partial_progress' => ($partial * 100) / $total_fess,
                 'total_paid'       => $total_paid,
                 'paid_progress'    => ($total_paid * 100) / $total_fess,
@@ -977,8 +966,9 @@ class Admin extends Admin_Controller
                 foreach ($feecollection_array as $key => $value) {
 
                     if ($value['date'] == $date) {
-
-                        $return_amount = $return_amount + $value['amount'] + $value['amount_fine'];
+                        $amount = isset($value['amount']) ? $this->dashboardNumericAmount($value['amount']) : 0.0;
+                        $fine   = isset($value['amount_fine']) ? $this->dashboardNumericAmount($value['amount_fine']) : 0.0;
+                        $return_amount += $amount + $fine;
                     }
                 }
                 $st_date = $st_date + 86400;
@@ -988,6 +978,44 @@ class Admin extends Admin_Controller
         }
 
         return $return_amount;
+    }
+
+    private function dashboardNumericAmount($value)
+    {
+        if (is_int($value) || is_float($value)) {
+            return (float) $value;
+        }
+
+        if (!is_string($value)) {
+            return 0.0;
+        }
+
+        $value = str_replace(',', '', trim($value));
+        return is_numeric($value) ? (float) $value : 0.0;
+    }
+
+    private function dashboardPaidAmount($amount_details)
+    {
+        if (!is_array($amount_details)) {
+            return 0.0;
+        }
+
+        $paid_amount = 0.0;
+        foreach ($amount_details as $detail) {
+            if (is_array($detail) && array_key_exists('amount', $detail)) {
+                $paid_amount += $this->dashboardNumericAmount($detail['amount']);
+            }
+        }
+
+        return $paid_amount;
+    }
+
+    private function dashboardFeeIsPaid($total_amount, $paid_amount)
+    {
+        $total_amount = $this->dashboardNumericAmount($total_amount);
+        $paid_amount  = $this->dashboardNumericAmount($paid_amount);
+
+        return $total_amount > 0.0 && abs($total_amount - $paid_amount) < 0.00001;
     }
 
     public function startmonthandend()

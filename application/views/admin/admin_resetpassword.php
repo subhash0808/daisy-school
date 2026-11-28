@@ -65,13 +65,13 @@
                                     <?php echo $this->customlib->getCSRF(); ?>
                                    <div class="form-group has-feedback">
                                         <label class="sr-only"><?php echo $this->lang->line('password'); ?></label>
-                                        <input type="password" name="password" placeholder="<?php echo $this->lang->line('password'); ?>" class="form-password form-control" id="form-password">
+                                        <input type="password" name="password" placeholder="<?php echo $this->lang->line('password'); ?>" class="form-password form-control" id="form-password" autocomplete="new-password" required>
                                         <span class="fa fa-lock form-control-feedback"></span>
                                         <span class="text-danger"><?php echo form_error('password'); ?></span>
                                     </div>
                                     <div class="form-group has-feedback">
                                         <label class="sr-only">Confirm Password</label>
-                                        <input type="password" name="confirm_password" placeholder="<?php echo $this->lang->line('confirm_password'); ?>" class="form-control" id="form-confirm_password">
+                                        <input type="password" name="confirm_password" placeholder="<?php echo $this->lang->line('confirm_password'); ?>" class="form-control" id="form-confirm_password" autocomplete="new-password" required>
                                         <span class="fa fa-lock form-control-feedback"></span>
                                         <span class="text-danger"><?php echo form_error('confirm_password'); ?></span>
                                     </div>

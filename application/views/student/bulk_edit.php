@@ -64,6 +64,21 @@
         justify-content: flex-end;
         margin: 12px 0;
     }
+
+    .bulk-stream-toolbar {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        border: 1px solid #d5e0ec;
+        background: #f7fafc;
+    }
+
+    .bulk-stream-toolbar .form-group {
+        min-width: 260px;
+        margin: 0;
+    }
 </style>
 
 <div class="content-wrapper">
@@ -85,6 +100,7 @@
                         <h3 class="box-title">Search Students</h3>
                     </div>
                     <form action="<?php echo site_url('student/bulkedit'); ?>" method="post" accept-charset="utf-8">
+                        <?php echo $this->customlib->getCSRF(); ?>
                         <div class="box-body">
                             <div class="row">
                                 <div class="col-md-4">
@@ -123,6 +139,7 @@
                     <?php
                     $show_class_column   = empty($class_id);
                     $show_section_column = empty($section_id);
+                    $show_stream_column  = !empty($stream_options) && !empty($class_id) && !empty($section_id);
                     ?>
                     <div class="box box-primary">
                         <div class="box-header with-border">
@@ -133,13 +150,41 @@
                         </div>
                         <div class="box-body">
                             <div class="bulk-edit-note">
-                                Admission No and Student Name are locked. Editable fields: DOB, Address, PEN, Aadhaar, SSSMID, APAAR, Bank Name, Account No and IFSC Code.
+                                Admission No and Student Name are locked. Editable fields:<?php echo $show_stream_column ? ' Stream,' : ''; ?> DOB, Address, PEN, Aadhaar, SSSMID, APAAR, Bank Name, Account No and IFSC Code.
                             </div>
+
+                            <?php if (!empty($class_id) && !empty($section_id) && !$show_stream_column) { ?>
+                                <div class="alert alert-warning text-left bulk-stream-empty">
+                                    <?php if (!empty($stream_schema_ready)) { ?>
+                                        No stream is mapped to this class and section. <a href="<?php echo site_url('admin/academicstream'); ?>">Open Stream Master</a> to add the mapping.
+                                    <?php } else { ?>
+                                        Stream setup is unavailable. Run the release database migrations first.
+                                    <?php } ?>
+                                </div>
+                            <?php } ?>
 
                             <?php if (!empty($resultlist)) { ?>
                                 <form action="<?php echo site_url('student/bulkeditsave'); ?>" method="post" accept-charset="utf-8">
+                                    <?php echo $this->customlib->getCSRF(); ?>
                                     <input type="hidden" name="class_id" value="<?php echo html_escape($class_id); ?>">
                                     <input type="hidden" name="section_id" value="<?php echo html_escape($section_id); ?>">
+
+                                    <?php if ($show_stream_column) { ?>
+                                        <div class="bulk-stream-toolbar">
+                                            <div class="form-group">
+                                                <label for="bulk_stream_apply">Apply Stream to All Listed Students</label>
+                                                <select id="bulk_stream_apply" class="form-control">
+                                                    <option value="">Select stream</option>
+                                                    <?php foreach ($stream_options as $stream) { ?>
+                                                        <option value="<?php echo (int) $stream['id']; ?>"><?php echo html_escape($stream['stream']); ?></option>
+                                                    <?php } ?>
+                                                </select>
+                                            </div>
+                                            <button type="button" id="apply_stream_to_all" class="btn btn-default">
+                                                <i class="fa fa-check-square-o"></i> Apply to All
+                                            </button>
+                                        </div>
+                                    <?php } ?>
 
                                     <div class="bulk-edit-actions">
                                         <button type="submit" class="btn btn-success">
@@ -159,6 +204,9 @@
                                                     <?php } ?>
                                                     <?php if ($show_section_column) { ?>
                                                         <th>Section</th>
+                                                    <?php } ?>
+                                                    <?php if ($show_stream_column) { ?>
+                                                        <th>Stream</th>
                                                     <?php } ?>
                                                     <th>DOB</th>
                                                     <th>Address</th>
@@ -191,6 +239,16 @@
                                                         <?php } ?>
                                                         <?php if ($show_section_column) { ?>
                                                             <td class="readonly-cell"><?php echo html_escape($student['section']); ?></td>
+                                                        <?php } ?>
+                                                        <?php if ($show_stream_column) { ?>
+                                                            <td>
+                                                                <select name="student_streams[<?php echo (int) $student['student_session_id']; ?>]" class="form-control student-stream-select">
+                                                                    <option value="">Select stream</option>
+                                                                    <?php foreach ($stream_options as $stream) { ?>
+                                                                        <option value="<?php echo (int) $stream['id']; ?>" <?php echo (int) $student['stream_id'] === (int) $stream['id'] ? 'selected="selected"' : ''; ?>><?php echo html_escape($stream['stream']); ?></option>
+                                                                    <?php } ?>
+                                                                </select>
+                                                            </td>
                                                         <?php } ?>
                                                         <td>
                                                             <input type="text" name="students[<?php echo $student_id; ?>][dob]" value="<?php echo html_escape($dob); ?>" class="form-control date dob-input">
@@ -275,6 +333,15 @@
 
         $(document).on('change', '#class_id', function () {
             getSectionByClass($(this).val(), '');
+        });
+
+        $(document).on('click', '#apply_stream_to_all', function () {
+            var streamId = $('#bulk_stream_apply').val();
+            if (!streamId) {
+                errorMsg('Select a stream to apply.');
+                return;
+            }
+            $('.student-stream-select').val(streamId);
         });
     });
 </script>

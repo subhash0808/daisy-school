@@ -165,16 +165,151 @@ class Examresult_model extends CI_Model {
     }
 
     public function getStudentResultByExam($exam_id, $student_id) {
-        $sql = "SELECT exam_group_class_batch_exam_subjects.*,exam_group_exam_results.id as `exam_group_exam_results_id`,exam_group_exam_results.attendence,exam_group_exam_results.get_marks,exam_group_exam_results.note,subjects.name,subjects.code FROM `exam_group_class_batch_exam_subjects` inner JOIN exam_group_exam_results on exam_group_exam_results.exam_group_class_batch_exam_subject_id=exam_group_class_batch_exam_subjects.id INNER JOIN exam_group_class_batch_exam_students on exam_group_exam_results.exam_group_class_batch_exam_student_id=exam_group_class_batch_exam_students.id and exam_group_class_batch_exam_students.id=" . $this->db->escape($student_id) . " INNER JOIN subjects on subjects.id=exam_group_class_batch_exam_subjects.subject_id WHERE exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id=" . $this->db->escape($exam_id);
-        $query = $this->db->query($sql);
-        return $query->result();
+        return $this->db
+            ->select('exam_group_class_batch_exam_subjects.*, exam_group_exam_results.id AS exam_group_exam_results_id, exam_group_exam_results.exam_group_class_batch_exam_subject_id, exam_group_exam_results.attendence, exam_group_exam_results.get_marks, exam_group_exam_results.theory_marks, exam_group_exam_results.practical_marks, exam_group_exam_results.grade_value, exam_group_exam_results.note, subjects.name, subjects.code, subjects.type AS subject_type, subjects.result_category')
+            ->from('exam_group_class_batch_exam_subjects')
+            ->join('exam_group_exam_results', 'exam_group_exam_results.exam_group_class_batch_exam_subject_id = exam_group_class_batch_exam_subjects.id')
+            ->join('exam_group_class_batch_exam_students', 'exam_group_exam_results.exam_group_class_batch_exam_student_id = exam_group_class_batch_exam_students.id')
+            ->join('subjects', 'subjects.id = exam_group_class_batch_exam_subjects.subject_id')
+            ->where('exam_group_class_batch_exam_students.id', (int) $student_id)
+            ->where('exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id', (int) $exam_id)
+            ->order_by('CASE WHEN exam_group_class_batch_exam_subjects.subject_order > 0 THEN exam_group_class_batch_exam_subjects.subject_order ELSE 2147483647 END', '', false)
+            ->order_by('exam_group_class_batch_exam_subjects.id', 'ASC')
+            ->get()
+            ->result();
     }
     
      public function getStudentResultByExam2($exam_id, $student_id) {
-        $sql = "SELECT exam_group_class_batch_exam_students.id as student_id,exam_group_class_batch_exam_subjects.*,exam_group_exam_results.id as `exam_group_exam_results_id`,exam_group_exam_results.attendence,exam_group_exam_results.get_marks,exam_group_exam_results.note,subjects.name,subjects.code FROM `exam_group_class_batch_exam_subjects` inner JOIN exam_group_exam_results on exam_group_exam_results.exam_group_class_batch_exam_subject_id=exam_group_class_batch_exam_subjects.id INNER JOIN exam_group_class_batch_exam_students on exam_group_exam_results.exam_group_class_batch_exam_student_id=exam_group_class_batch_exam_students.id INNER JOIN subjects on subjects.id=exam_group_class_batch_exam_subjects.subject_id WHERE exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id=" . $this->db->escape($exam_id) . "and student_id = " . $this->db->escape($student_id) ;
-        //echo $sql;die;
-        $query = $this->db->query($sql);
-        return $query->result();
+        return $this->db
+            ->select('exam_group_class_batch_exam_students.id AS exam_student_id, exam_group_class_batch_exam_subjects.*, exam_group_exam_results.id AS exam_group_exam_results_id, exam_group_exam_results.exam_group_class_batch_exam_subject_id, exam_group_exam_results.attendence, exam_group_exam_results.get_marks, exam_group_exam_results.theory_marks, exam_group_exam_results.practical_marks, exam_group_exam_results.grade_value, exam_group_exam_results.note, subjects.name, subjects.code, subjects.type AS subject_type, subjects.result_category')
+            ->from('exam_group_class_batch_exam_subjects')
+            ->join('exam_group_exam_results', 'exam_group_exam_results.exam_group_class_batch_exam_subject_id = exam_group_class_batch_exam_subjects.id')
+            ->join('exam_group_class_batch_exam_students', 'exam_group_exam_results.exam_group_class_batch_exam_student_id = exam_group_class_batch_exam_students.id')
+            ->join('student_session', 'student_session.id = exam_group_class_batch_exam_students.student_session_id')
+            ->join('subjects', 'subjects.id = exam_group_class_batch_exam_subjects.subject_id')
+            ->where('exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id', (int) $exam_id)
+            ->where('student_session.student_id', (int) $student_id)
+            ->order_by('CASE WHEN exam_group_class_batch_exam_subjects.subject_order > 0 THEN exam_group_class_batch_exam_subjects.subject_order ELSE 2147483647 END', '', false)
+            ->order_by('exam_group_class_batch_exam_subjects.id', 'ASC')
+            ->get()
+            ->result();
+    }
+
+    public function getResultSettings($session_id, $class_id = 0, $section_id = 0)
+    {
+        if (!$this->db->table_exists('exam_result_settings')) {
+            return array();
+        }
+
+        $sql = "SELECT * FROM exam_result_settings
+                WHERE session_id = ?
+                  AND (class_id = ? OR class_id = 0)
+                  AND (section_id = ? OR section_id = 0)
+                ORDER BY (class_id = ?) DESC, (section_id = ?) DESC, id DESC
+                LIMIT 1";
+        $row = $this->db->query($sql, array((int) $session_id, (int) $class_id, (int) $section_id, (int) $class_id, (int) $section_id))->row_array();
+        return empty($row) ? array() : $row;
+    }
+
+    public function saveResultSettings($data)
+    {
+        $this->db->where('session_id', $data['session_id']);
+        $this->db->where('class_id', $data['class_id']);
+        $this->db->where('section_id', $data['section_id']);
+        $existing = $this->db->get('exam_result_settings')->row_array();
+
+        if (!empty($existing)) {
+            unset($data['created_by']);
+            $this->db->where('id', $existing['id'])->update('exam_result_settings', $data);
+            return (int) $existing['id'];
+        }
+
+        $this->db->insert('exam_result_settings', $data);
+        return (int) $this->db->insert_id();
+    }
+
+    public function saveResultSnapshots($snapshots, $audit_context)
+    {
+        $this->db->trans_begin();
+
+        foreach ($snapshots as $snapshot) {
+            $this->db->where('session_id', $snapshot['session_id']);
+            $this->db->where('exam_id', $snapshot['exam_id']);
+            $this->db->where('class_id', $snapshot['class_id']);
+            $this->db->where('section_id', $snapshot['section_id']);
+            $this->db->where('student_session_id', $snapshot['student_session_id']);
+            $existing = $this->db->get('exam_result_snapshots')->row_array();
+
+            if (!empty($existing)) {
+                $snapshot['generation_count'] = ((int) $existing['generation_count']) + 1;
+                $this->db->where('id', $existing['id'])->update('exam_result_snapshots', $snapshot);
+                $snapshot_id = (int) $existing['id'];
+            } else {
+                $this->db->insert('exam_result_snapshots', $snapshot);
+                $snapshot_id = (int) $this->db->insert_id();
+            }
+
+            $this->db->insert('exam_result_audit_log', array(
+                'session_id'         => $snapshot['session_id'],
+                'exam_id'            => $snapshot['exam_id'],
+                'student_session_id' => $snapshot['student_session_id'],
+                'action'             => 'result_generated',
+                'entity_type'        => 'exam_result_snapshots',
+                'entity_id'          => $snapshot_id,
+                'old_values'         => empty($existing) ? null : json_encode($existing),
+                'new_values'         => json_encode($snapshot),
+                'user_id'            => isset($audit_context['user_id']) ? $audit_context['user_id'] : null,
+                'ip_address'         => isset($audit_context['ip_address']) ? $audit_context['ip_address'] : null,
+            ));
+        }
+
+        if ($this->db->trans_status() === false) {
+            $this->db->trans_rollback();
+            return false;
+        }
+
+        $this->db->trans_commit();
+        return true;
+    }
+
+    public function getStudentSessionScope($student_session_id)
+    {
+        return $this->db
+            ->select('id, student_id, session_id, class_id, section_id')
+            ->where('id', (int) $student_session_id)
+            ->get('student_session')
+            ->row_array();
+    }
+
+    public function getSchoolResultSummary($session_id, $exam_id)
+    {
+        if (!$this->db->table_exists('exam_result_snapshots')) {
+            return array();
+        }
+
+        return $this->db
+            ->select('exam_result_snapshots.class_id, exam_result_snapshots.section_id, classes.class AS class_name, sections.section AS section_name')
+            ->select('COUNT(exam_result_snapshots.id) AS total_students', false)
+            ->select("SUM(CASE WHEN LOWER(exam_result_snapshots.result_status) = 'pass' THEN 1 ELSE 0 END) AS pass_count", false)
+            ->select("SUM(CASE WHEN LOWER(exam_result_snapshots.result_status) = 'supplementary' THEN 1 ELSE 0 END) AS supplementary_count", false)
+            ->select("SUM(CASE WHEN LOWER(exam_result_snapshots.result_status) = 'fail' THEN 1 ELSE 0 END) AS fail_count", false)
+            ->select("SUM(CASE WHEN LOWER(exam_result_snapshots.result_status) = 'pending' THEN 1 ELSE 0 END) AS pending_count", false)
+            ->select('ROUND(AVG(exam_result_snapshots.percentage), 2) AS average_percentage', false)
+            ->from('exam_result_snapshots')
+            ->join('classes', 'classes.id = exam_result_snapshots.class_id')
+            ->join('sections', 'sections.id = exam_result_snapshots.section_id')
+            ->where('exam_result_snapshots.session_id', (int) $session_id)
+            ->where('exam_result_snapshots.exam_id', (int) $exam_id)
+            ->group_by(array(
+                'exam_result_snapshots.class_id',
+                'exam_result_snapshots.section_id',
+                'classes.class',
+                'sections.section',
+            ))
+            ->order_by('class_name', 'ASC')
+            ->order_by('section_name', 'ASC')
+            ->get()
+            ->result_array();
     }
 
     public function getStudentExamResults($exam_id, $post_exam_group_id, $exam_group_class_batch_exam_student_id, $student_id) {

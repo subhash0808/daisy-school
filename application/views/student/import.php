@@ -103,7 +103,7 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                         <div class="box-body">
                             <?php echo $this->customlib->getCSRF(); ?>
                             <div class="row">
-                                <div class="col-md-6">
+                                <div class="col-md-4">
                                     <div class="form-group">
                                         <label for="exampleInputEmail1"><?php echo $this->lang->line('class'); ?></label><small class="req"> *</small>
                                         <select autofocus="" id="class_id" name="class_id" class="form-control" >
@@ -119,7 +119,7 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                         </select>
                                         <span class="text-danger"><?php echo form_error('class_id'); ?></span>
                                     </div></div>
-                                <div class="col-md-6">
+                                <div class="col-md-4">
                                     <div class="form-group">
                                         <label for="exampleInputEmail1"><?php echo $this->lang->line('section'); ?></label><small class="req"> *</small>
                                         <select  id="section_id" name="section_id" class="form-control" >
@@ -128,6 +128,15 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                         <span class="text-danger"><?php echo form_error('section_id'); ?></span>
                                     </div>
 								</div>
+                                <div class="col-md-4" id="stream_field" style="display:none;">
+                                    <div class="form-group">
+                                        <label for="stream_id">Stream</label><small class="req"> *</small>
+                                        <select id="stream_id" name="stream_id" class="form-control">
+                                            <option value="">Select</option>
+                                        </select>
+                                        <span class="text-danger"><?php echo form_error('stream_id'); ?></span>
+                                    </div>
+                                </div>
                                 <div class="col-md-6">
                                     <div class="form-group">
                                         <label for="exampleInputFile"><?php echo $this->lang->line('select_csv_file'); ?></label><small class="req"> *</small>
@@ -154,6 +163,19 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
             </div>
 
             <script type="text/javascript">
+                var studentStreamMap = <?php echo json_encode(isset($stream_map) ? $stream_map : array()); ?>;
+
+                function loadStudentStreams(classId, sectionId, selectedStreamId) {
+                    var streams = studentStreamMap[String(classId) + ':' + String(sectionId)] || (sectionId ? [] : (studentStreamMap[String(classId)] || []));
+                    var options = '<option value="">Select</option>';
+                    $.each(streams, function (index, stream) {
+                        var selected = String(stream.id) === String(selectedStreamId) ? ' selected' : '';
+                        options += '<option value="' + stream.id + '"' + selected + '>' + $('<div>').text(stream.stream).html() + '</option>';
+                    });
+                    $('#stream_id').html(options).prop('required', streams.length > 0);
+                    $('#stream_field').toggle(streams.length > 0);
+                }
+
                 function getSectionByClass(class_id, section_id) {
                     if (class_id != "" && section_id != "") {
                         $('#section_id').html("");
@@ -189,9 +211,11 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                     var class_id = $('#class_id').val();
                     var section_id = '<?php echo set_value('section_id') ?>';
                     getSectionByClass(class_id, section_id);
+                    loadStudentStreams(class_id, section_id, '<?php echo set_value('stream_id', 0); ?>');
                     $(document).on('change', '#class_id', function (e) {
                         $('#section_id').html("");
                         var class_id = $(this).val();
+                        loadStudentStreams(class_id, 0, 0);
                         var base_url = '<?php echo base_url() ?>';
                         var div_data = '<option value=""><?php echo $this->lang->line('select'); ?></option>';
                         $.ajax({
@@ -207,6 +231,9 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                 $('#section_id').append(div_data);
                             }
                         });
+                    });
+                    $(document).on('change', '#section_id', function () {
+                        loadStudentStreams($('#class_id').val(), $(this).val(), 0);
                     });
                 });
             </script>

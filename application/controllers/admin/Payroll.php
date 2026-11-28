@@ -210,37 +210,122 @@ class Payroll extends Admin_Controller {
     }
 
     private function getNormalizedAttendanceCounts($staff_id, $month, $year) {
+        $attendance_types = is_array($this->staff_attendance) ? $this->staff_attendance : array(
+            'present' => 1,
+            'half_day' => 4,
+            'late' => 2,
+            'absent' => 3,
+            'holiday' => 5,
+        );
         $counts = array();
-        foreach ($this->staff_attendance as $key => $attendance_type_id) {
-            $counts[$key] = (float) $this->payroll_model->count_attendance_obj(
-                $month,
-                $year,
-                $staff_id,
-                $attendance_type_id
-            );
+        foreach ($attendance_types as $key => $attendance_type_id) {
+            $counts[$key] = 0.0;
         }
 
-        $approved_dates = $this->staff_model->get_approved_leave_dates($month, $year, $staff_id);
         $attendance_by_date = array();
-        foreach ($this->payroll_model->get_attendance_by_month($month, $year, $staff_id) as $attendance) {
-            $attendance_by_date[$attendance['date']] = (int) $attendance['staff_attendance_type_id'];
-        }
-
-        foreach ($approved_dates as $date => $leave_value) {
-            if (!isset($attendance_by_date[$date])) {
+        foreach ($this->getPayrollAttendanceRows($month, $year, $staff_id) as $attendance) {
+            $attendance_time = strtotime($attendance['date']);
+            if ($attendance_time === false) {
                 continue;
             }
 
-            $attendance_key = array_search($attendance_by_date[$date], $this->staff_attendance, true);
-            if ($attendance_key !== false && isset($counts[$attendance_key])) {
-                $counts[$attendance_key] = max(0, $counts[$attendance_key] - (float) $leave_value);
+            // Keep one effective attendance status per calendar date. If legacy
+            // data contains duplicates, the last record returned by id wins.
+            $attendance_date = date('Y-m-d', $attendance_time);
+            $attendance_by_date[$attendance_date] = (int) $attendance['staff_attendance_type_id'];
+        }
+
+        $approved_dates = array();
+        foreach ($this->getPayrollApprovedLeaveDates($month, $year, $staff_id) as $date => $leave_value) {
+            $leave_time = strtotime($date);
+            if ($leave_time === false) {
+                continue;
             }
+
+            $approved_dates[date('Y-m-d', $leave_time)] = min(1, max(0, (float) $leave_value));
+        }
+
+        foreach ($attendance_by_date as $date => $attendance_type_id) {
+            $attendance_key = array_search($attendance_type_id, $attendance_types, true);
+            if ($attendance_key === false || !isset($counts[$attendance_key])) {
+                continue;
+            }
+
+            // Approved leave owns the date. It must replace an Absent/Half Day
+            // entry instead of becoming an additional 32nd day in the month.
+            $leave_value = isset($approved_dates[$date]) ? $approved_dates[$date] : 0;
+            $counts[$attendance_key] += max(0, 1 - $leave_value);
         }
 
         return array(
             'counts' => $counts,
             'approved_leave' => array_sum($approved_dates),
         );
+    }
+
+    private function getPayrollAttendanceRows($month, $year, $staff_id) {
+        return $this->db
+            ->select('date, staff_attendance_type_id')
+            ->where('staff_id', (int) $staff_id)
+            ->where('month(date)', (int) $month)
+            ->where('year(date)', (int) $year)
+            ->order_by('date', 'ASC')
+            ->order_by('id', 'ASC')
+            ->get('staff_attendance')
+            ->result_array();
+    }
+
+    private function getPayrollApprovedLeaveDates($month, $year, $staff_id) {
+        $month = (int) $month;
+        $year = (int) $year;
+        $staff_id = (int) $staff_id;
+        if ($month < 1 || $month > 12 || $year < 1 || $staff_id < 1) {
+            return array();
+        }
+
+        $month_start = sprintf('%04d-%02d-01', $year, $month);
+        $month_end = date('Y-m-t', strtotime($month_start));
+        $requests = $this->db
+            ->select('leave_days, leave_from, leave_to, date')
+            ->where('staff_id', $staff_id)
+            ->where('status', 'approve')
+            ->get('staff_leave_request')
+            ->result_array();
+        $approved_dates = array();
+        $month_start_time = strtotime($month_start);
+        $month_end_time = strtotime($month_end);
+
+        foreach ($requests as $request) {
+            $from = !empty($request['leave_from']) && $request['leave_from'] !== '0000-00-00'
+                ? $request['leave_from'] : $request['date'];
+            $to = !empty($request['leave_to']) && $request['leave_to'] !== '0000-00-00'
+                ? $request['leave_to'] : $from;
+            $cursor = strtotime($from);
+            $last = strtotime($to);
+            $remaining = max(0, (float) $request['leave_days']);
+
+            if ($cursor === false || $last === false || $cursor > $last || $remaining <= 0) {
+                continue;
+            }
+            if ($last < $month_start_time || $cursor > $month_end_time) {
+                continue;
+            }
+
+            while ($cursor <= $last && $remaining > 0) {
+                $date = date('Y-m-d', $cursor);
+                $day_value = min(1, $remaining);
+                if ($date >= $month_start && $date <= $month_end) {
+                    $approved_dates[$date] = max(
+                        isset($approved_dates[$date]) ? $approved_dates[$date] : 0,
+                        $day_value
+                    );
+                }
+                $remaining -= $day_value;
+                $cursor = strtotime('+1 day', $cursor);
+            }
+        }
+
+        return $approved_dates;
     }
 
     private function sumPayrollAmounts($amounts) {

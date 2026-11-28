@@ -1400,6 +1400,7 @@ class Studentfeemaster_model extends MY_Model
         $this->db->join('classes', 'classes.id= student_session.class_id');
         $this->db->join('sections', 'sections.id= student_session.section_id');
         $this->db->join('students', 'students.id=student_session.student_id');
+        $this->db->where('student_session.session_id', $this->current_session);
         //$this->db->where('student_fees_deposite.id !=',65);
         $this->db->order_by('student_fees_deposite.id');
        
@@ -1537,6 +1538,9 @@ class Studentfeemaster_model extends MY_Model
     {
 
         $this->db->select('`student_fees_deposite`.*')->from('student_fees_deposite');
+        $this->db->join('student_fees_master', 'student_fees_master.id = student_fees_deposite.student_fees_master_id');
+        $this->db->join('student_session', 'student_session.id = student_fees_master.student_session_id');
+        $this->db->where('student_session.session_id', $this->current_session);
         $this->db->order_by('student_fees_deposite.id');
         $query        = $this->db->get();
         $result_value = $query->result();

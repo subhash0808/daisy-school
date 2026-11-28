@@ -45,7 +45,15 @@
                                     }
                              ?>
                                        <span class="text-danger"><?php echo form_error('type'); ?></span>
-                               
+                                <div class="form-group"><br>
+                                    <label for="result_category">Result Category</label><small class="req"> *</small>
+                                    <select id="result_category" name="result_category" class="form-control">
+                                        <option value="core" <?php echo set_select('result_category', 'core', true); ?>>Core</option>
+                                        <option value="additional" <?php echo set_select('result_category', 'additional'); ?>>Additional</option>
+                                        <option value="elective" <?php echo set_select('result_category', 'elective'); ?>>Elective</option>
+                                    </select>
+                                    <span class="text-danger"><?php echo form_error('result_category'); ?></span>
+                                </div>
                                 <div class="form-group"><br>
                                     <label for="exampleInputEmail1"><?php echo $this->lang->line('subject_code'); ?></label>
                                     <input id="category" name="code" placeholder="" type="text" class="form-control"  value="<?php echo set_value('code'); ?>" />
@@ -81,6 +89,7 @@
                                         <th><?php echo $this->lang->line('subject'); ?>
                                             <?php echo $this->lang->line('type'); ?>
                                         </th>
+                                        <th>Result Category</th>
                                         <th class="text-right no-print"><?php echo $this->lang->line('action'); ?></th>
                                     </tr>
                                 </thead>
@@ -93,6 +102,7 @@
                                             <td class="mailbox-name"> <?php echo $subject['name'] ?></td>
                                             <td class="mailbox-name"><?php echo $subject['code'] ?></td>
                                             <td class="mailbox-name"><?php echo ucfirst($subject['type']) ?></td>
+                                            <td class="mailbox-name"><?php echo ucfirst(isset($subject['result_category']) ? $subject['result_category'] : 'core'); ?></td>
                                             <td class="mailbox-date pull-right no-print">
                                                 <?php
                                                 if ($this->rbac->hasPrivilege('subject', 'can_edit')) {

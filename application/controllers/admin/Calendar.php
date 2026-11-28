@@ -233,6 +233,7 @@ class Calendar extends Admin_Controller {
        
         $userdata = $this->customlib->getUserData();
         $result = $this->calendar_model->getEvents();
+        $eventdata = array();
         if (!empty($result)) {
 
             foreach ($result as $key => $value) {
@@ -242,7 +243,7 @@ class Calendar extends Admin_Controller {
                 if ($event_type == 'private') {
 
                     $event_for = $userdata["id"];
-                } else if ($event_type == 'sameforall') {
+                } else if ($event_type == 'sameforall' || $event_type == 'protected') {
 
                     $event_for = $userdata["role_id"];
                 } else if ($event_type == 'public') {
@@ -251,6 +252,8 @@ class Calendar extends Admin_Controller {
                 } else if ($event_type == 'task') {
 
                     $event_for = $userdata["id"];
+                } else {
+                    continue;
                 }
       if($event_type == 'task'){
 
@@ -281,8 +284,8 @@ class Calendar extends Admin_Controller {
                 }
             }
 
-            echo json_encode($eventdata);
         }
+        echo json_encode($eventdata);
     }
 
     public function view_event($id) {

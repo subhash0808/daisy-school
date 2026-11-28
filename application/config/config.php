@@ -24,13 +24,42 @@ defined('BASEPATH') OR exit('No direct script access allowed');
   | a PHP script and you can easily do that on your own.
   |
  */
-// $config['base_url'] = '';
-if (isset($_SERVER['HTTP_HOST']) && $_SERVER['HTTP_HOST'] === 'localhost:8080') {
-    $config['base_url'] = 'http://localhost:8080/Daisy/';
+// Resolve the application directory from the filesystem so rewritten routes
+// never become part of CSS, JavaScript or image URLs.
+$forwarded_protocol = isset($_SERVER['HTTP_X_FORWARDED_PROTO'])
+    ? strtolower(trim(explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'])[0]))
+    : '';
+$request_is_https = $forwarded_protocol === 'https'
+    || (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && strtolower($_SERVER['HTTPS']) !== 'off')
+    || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443);
+$request_scheme = $request_is_https ? 'https' : 'http';
+
+$request_host = isset($_SERVER['HTTP_HOST']) ? trim($_SERVER['HTTP_HOST']) : '';
+if ($request_host === '' || !preg_match('/^[a-z0-9.-]+(?::[0-9]+)?$/i', $request_host)) {
+    $request_host = isset($_SERVER['SERVER_NAME']) ? $_SERVER['SERVER_NAME'] : 'localhost';
+}
+
+$application_base_path = '/';
+$document_root = isset($_SERVER['DOCUMENT_ROOT']) ? realpath($_SERVER['DOCUMENT_ROOT']) : false;
+$front_controller_root = defined('FCPATH') ? realpath(FCPATH) : false;
+if ($document_root !== false && $front_controller_root !== false) {
+    $document_root = rtrim(str_replace('\\', '/', $document_root), '/');
+    $front_controller_root = rtrim(str_replace('\\', '/', $front_controller_root), '/');
+    $root_length = strlen($document_root);
+    if (strncasecmp($front_controller_root, $document_root, $root_length) === 0
+        && ($front_controller_root === $document_root || substr($front_controller_root, $root_length, 1) === '/')) {
+        $relative_root = trim(substr($front_controller_root, $root_length), '/');
+        $application_base_path = $relative_root === '' ? '/' : '/' . $relative_root . '/';
+    }
+}
+
+$configured_base_url = getenv('SCHOOL_BASE_URL');
+if ($configured_base_url !== false && trim($configured_base_url) !== '') {
+    $config['base_url'] = rtrim(trim($configured_base_url), '/') . '/';
+    $configured_path = parse_url($config['base_url'], PHP_URL_PATH);
+    $application_base_path = $configured_path ? '/' . trim($configured_path, '/') . '/' : '/';
 } else {
-    $root = (isset($_SERVER['HTTPS']) ? "https://" : "http://") . $_SERVER['HTTP_HOST'];
-    $root .= str_replace(basename($_SERVER['SCRIPT_NAME']), '', $_SERVER['SCRIPT_NAME']);
-    $config['base_url'] = $root;
+    $config['base_url'] = $request_scheme . '://' . $request_host . $application_base_path;
 }
 
 
@@ -420,11 +449,7 @@ $config['sess_regenerate_destroy'] = FALSE;
   |       'cookie_httponly') will also affect sessions.
   |
  */
-$script_directory = isset($_SERVER['SCRIPT_NAME']) ? str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])) : '/';
-$cookie_path = rtrim($script_directory, '/') . '/';
-if ($cookie_path === '//') {
-    $cookie_path = '/';
-}
+$cookie_path = $application_base_path;
 $forwarded_https = isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower(trim(explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'])[0])) === 'https';
 $direct_https = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && strtolower($_SERVER['HTTPS']) !== 'off';
 
@@ -549,6 +574,6 @@ $config['rewrite_short_tags'] = FALSE;
   | Array:		array('10.0.1.200', '192.168.5.0/24')
  */
 $config['routine_session'] = 16;
-$config['routine_update'] = 1785609000;
+$config['routine_update'] = 1788201000;
 $config['proxy_ips'] = '';
 $config['installed'] = true;

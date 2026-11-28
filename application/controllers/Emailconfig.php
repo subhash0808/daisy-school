@@ -74,11 +74,16 @@ class Emailconfig extends Admin_Controller {
             $array = array('status' => 'fail', 'error' => $msg, 'message' => '');
         }else{
 
- $this->mailer->send_mail($this->input->post('email'), 'Smart School Email Test', 'Smart School Email Test Successful.');
-
-
-
-            $array = array('status' => 'success', 'error' => '', 'message' => 'Test Email Sent Successfully. Please check your email inbox if you have received.');
+            $sent = $this->mailer->send_mail($this->input->post('email'), 'Smart School Email Test', 'Smart School Email Test Successful.');
+            if ($sent) {
+                $array = array('status' => 'success', 'error' => '', 'message' => 'Test Email Sent Successfully. Please check your inbox.');
+            } else {
+                $array = array(
+                    'status'  => 'fail',
+                    'error'   => array('email' => 'Email could not be sent. Configure SMTP and check the application log.'),
+                    'message' => '',
+                );
+            }
         }
         echo json_encode($array);
     }

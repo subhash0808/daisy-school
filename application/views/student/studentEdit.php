@@ -7,7 +7,7 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
 <div class="content-wrapper">
     <section class="content-header">
         <h1>
-            <i class="fa fa-user-plus"></i> <?php echo $this->lang->line('student_information'); ?> <small><?php echo $this->lang->line('student1'); ?></small></h1>
+            <i class="fa fa-user-plus"></i> <?php echo $this->lang->line('student_information'); ?> <small><?php echo $this->lang->line('student'); ?></small></h1>
     </section>
     <!-- Main content -->
     <section class="content">
@@ -63,7 +63,6 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                                         }
                                                         ?>><?php echo $class['class'] ?></option>
                                                                 <?php
-                                                                $count++;
                                                             }
                                                             ?>
                                                 </select>
@@ -77,6 +76,15 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                                     <option value=""><?php echo $this->lang->line('select'); ?></option>
                                                 </select>
                                                 <span class="text-danger"><?php echo form_error('section_id'); ?></span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3" id="stream_field" style="display:none;">
+                                            <div class="form-group">
+                                                <label for="stream_id">Stream</label><small class="req"> *</small>
+                                                <select id="stream_id" name="stream_id" class="form-control">
+                                                    <option value="">Select</option>
+                                                </select>
+                                                <span class="text-danger"><?php echo form_error('stream_id'); ?></span>
                                             </div>
                                         </div>
                                      
@@ -136,7 +144,6 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                                         ?>
                                                         <option value="<?php echo $category['id'] ?>" <?php if ($student['category_id'] == $category['id']) echo "selected =selected" ?>><?php echo $category['category']; ?></option>
                                                         <?php
-                                                        $count++;
                                                     }
                                                     ?>
                                                 </select>
@@ -822,6 +829,19 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
 </div>
  
 <script type="text/javascript">
+    var studentStreamMap = <?php echo json_encode(isset($stream_map) ? $stream_map : array()); ?>;
+
+    function loadStudentStreams(classId, sectionId, selectedStreamId) {
+        var streams = studentStreamMap[String(classId) + ':' + String(sectionId)] || (sectionId ? [] : (studentStreamMap[String(classId)] || []));
+        var options = '<option value="">Select</option>';
+        $.each(streams, function (index, stream) {
+            var selected = String(stream.id) === String(selectedStreamId) ? ' selected' : '';
+            options += '<option value="' + stream.id + '"' + selected + '>' + $('<div>').text(stream.stream).html() + '</option>';
+        });
+        $('#stream_id').html(options).prop('required', streams.length > 0);
+        $('#stream_field').toggle(streams.length > 0);
+    }
+
     $(document).ready(function () {
         var date_format = '<?php echo $result = strtr($this->customlib->getSchoolDateFormat(), ['d' => 'dd', 'm' => 'mm', 'Y' => 'yyyy',]) ?>';
         var class_id = $('#class_id').val();
@@ -830,11 +850,16 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
         var hostel_room_id = '<?php echo set_value('hostel_room_id', $student['hostel_room_id']) ?>';
         getHostel(hostel_id, hostel_room_id);
         getSectionByClass(class_id, section_id, 'section_id');
+        loadStudentStreams(class_id, section_id, '<?php echo set_value('stream_id', isset($student['StreamId']) ? $student['StreamId'] : 0); ?>');
 
         $(document).on('change', '#class_id', function (e) {
             $('#section_id').html("");
             var class_id = $(this).val();
+            loadStudentStreams(class_id, 0, 0);
             getSectionByClass(class_id, 0, 'section_id');
+        });
+        $(document).on('change', '#section_id', function () {
+            loadStudentStreams($('#class_id').val(), $(this).val(), 0);
         });
 
 
@@ -1039,7 +1064,6 @@ $currency_symbol = $this->customlib->getSchoolCurrencyFormat();
                                     ?>
                                     <option value="<?php echo $class['id'] ?>"<?php if (set_value('sibiling_class_id') == $class['id']) echo "selected=selected" ?>><?php echo $class['class'] ?></option>
                                     <?php
-                                    $count++;
                                 }
                                 ?>
                             </select>

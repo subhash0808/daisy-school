@@ -1,3 +1,14 @@
+<style>
+    .exam-workflow-menu > li.exam-menu-section {
+        padding: 10px 15px 3px;
+        color: inherit;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0;
+        opacity: .65;
+        pointer-events: none;
+    }
+</style>
 <aside class="main-sidebar" id="alert2">
     <?php if ($this->rbac->hasPrivilege('student', 'can_view')) { ?>
         <form class="navbar-form navbar-left search-form2" role="search"  action="<?php echo site_url('admin/admin/search'); ?>" method="POST">
@@ -471,11 +482,19 @@
             }
             if ($this->module_lib->hasActive('examination')) {
                 if (($this->rbac->hasPrivilege('exam_group', 'can_view') ||
+                        $this->rbac->hasPrivilege('exam_schedule', 'can_view') ||
+                        $this->rbac->hasPrivilege('exam_marks', 'can_view') ||
                         $this->rbac->hasPrivilege('exam_result', 'can_view') ||
                         $this->rbac->hasPrivilege('design_admit_card','can_view') ||
                         $this->rbac->hasPrivilege('print_admit_card','can_view') ||
                         $this->rbac->hasPrivilege('design_marksheet','can_view') ||
                         $this->rbac->hasPrivilege('print_marksheet','can_view') ||
+                        $this->rbac->hasPrivilege('exam_cce_setup','can_view') ||
+                        $this->rbac->hasPrivilege('exam_grade_entry','can_view') ||
+                        $this->rbac->hasPrivilege('exam_result_generate','can_view') ||
+                        $this->rbac->hasPrivilege('exam_patrak','can_view') ||
+                        $this->rbac->hasPrivilege('exam_result_summary','can_view') ||
+                        $this->rbac->hasPrivilege('exam_report_header','can_view') ||
                         $this->rbac->hasPrivilege('marks_grade', 'can_view') ||
                         $this->rbac->hasPrivilege('student', 'can_view') ||
                         $this->rbac->hasPrivilege('homework', 'can_view')
@@ -485,43 +504,93 @@
                         <a href="#">
                             <i class="fa fa-map-o ftlayer"></i> <span><?php echo $this->lang->line('examinations'); ?></span> <i class="fa fa-angle-left pull-right"></i>
                         </a>
-                        <ul class="treeview-menu">
+                        <ul class="treeview-menu exam-workflow-menu">
+                            <?php
+                            $exam_setup_visible = (
+                                $this->rbac->hasPrivilege('exam_group', 'can_view') ||
+                                $this->rbac->hasPrivilege('exam_schedule', 'can_view') ||
+                                $this->rbac->hasPrivilege('exam_cce_setup', 'can_view') ||
+                                $this->rbac->hasPrivilege('marks_grade', 'can_view') ||
+                                $this->rbac->hasPrivilege('exam_report_header', 'can_view')
+                            );
+                            $exam_entry_visible = (
+                                $this->rbac->hasPrivilege('exam_marks', 'can_view') ||
+                                $this->rbac->hasPrivilege('exam_grade_entry', 'can_view')
+                            );
+                            $exam_report_visible = (
+                                $this->rbac->hasPrivilege('exam_result_generate', 'can_view') ||
+                                $this->rbac->hasPrivilege('exam_result', 'can_view') ||
+                                $this->rbac->hasPrivilege('exam_result_summary', 'can_view') ||
+                                $this->rbac->hasPrivilege('exam_patrak', 'can_view') ||
+                                $this->rbac->hasPrivilege('print_marksheet', 'can_view') ||
+                                $this->rbac->hasPrivilege('design_marksheet', 'can_view')
+                            );
+                            $exam_admit_card_visible = (
+                                $this->rbac->hasPrivilege('design_admit_card', 'can_view') ||
+                                $this->rbac->hasPrivilege('print_admit_card', 'can_view')
+                            );
+                            ?>
 
+                            <?php if ($exam_setup_visible) { ?>
+                                <li class="exam-menu-section">SETUP</li>
+                            <?php } ?>
                             <?php if ($this->rbac->hasPrivilege('exam_group', 'can_view')) { ?>
-                                <li class="<?php echo set_Submenu('Examinations/examgroup'); ?>"><a href="<?php echo site_url('admin/examgroup'); ?>"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('exam') . " " . $this->lang->line('group') ?></a></li>
-                                <?php
-                            } ?>
- <li class="<?php echo set_Submenu('Examinations/Examschedule'); ?>"><a href="<?php echo site_url('admin/exam_schedule'); ?>"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('exam_schedule'); ?></a></li>
-                          <?php  if ($this->rbac->hasPrivilege('exam_result', 'can_view')) {
-                                ?>
+                                <li class="<?php echo set_Submenu('Examinations/examgroup'); ?>"><a href="<?php echo site_url('admin/examgroup'); ?>"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('exam') . " " . $this->lang->line('group'); ?></a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('exam_schedule', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('Examinations/Examschedule'); ?>"><a href="<?php echo site_url('admin/exam_schedule'); ?>"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('exam_schedule'); ?></a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('exam_cce_setup', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('Examinations/examworkspace/cce'); ?>"><a href="<?php echo site_url('admin/examworkspace/cce'); ?>"><i class="fa fa-angle-double-right"></i> CCE Setup</a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('marks_grade', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('Examinations/grade'); ?>"><a href="<?php echo base_url(); ?>admin/grade"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('marks_grade'); ?></a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('exam_report_header', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('Examinations/examworkspace/header'); ?>"><a href="<?php echo site_url('admin/examworkspace/header'); ?>"><i class="fa fa-angle-double-right"></i> School Report Header</a></li>
+                            <?php } ?>
+
+                            <?php if ($exam_entry_visible) { ?>
+                                <li class="exam-menu-section">MARKS ENTRY</li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('exam_marks', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('Examinations/examworkspace/marks'); ?>"><a href="<?php echo site_url('admin/examworkspace/marks'); ?>"><i class="fa fa-angle-double-right"></i> Student Marks Entry</a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('exam_grade_entry', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('Examinations/examworkspace/grades'); ?>"><a href="<?php echo site_url('admin/examworkspace/grades'); ?>"><i class="fa fa-angle-double-right"></i> Student Grade Entry</a></li>
+                            <?php } ?>
+
+                            <?php if ($exam_report_visible) { ?>
+                                <li class="exam-menu-section">RESULTS &amp; REPORTS</li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('exam_result_generate', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('Examinations/examworkspace/generate'); ?>"><a href="<?php echo site_url('admin/examworkspace/generate'); ?>"><i class="fa fa-angle-double-right"></i> Generate Result</a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('exam_result_summary', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('Examinations/examworkspace/summary'); ?>"><a href="<?php echo site_url('admin/examworkspace/summary'); ?>"><i class="fa fa-angle-double-right"></i> Class Result Summary</a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('exam_patrak', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('Examinations/examworkspace/patrak'); ?>"><a href="<?php echo site_url('admin/examworkspace/patrak'); ?>"><i class="fa fa-angle-double-right"></i> Class Patrak</a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('print_marksheet', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('Examinations/examworkspace/marksheet'); ?>"><a href="<?php echo site_url('admin/examworkspace/marksheet'); ?>"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('print') . " " . $this->lang->line('marksheet'); ?></a></li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('exam_result', 'can_view')) { ?>
                                 <li class="<?php echo set_Submenu('Examinations/Examresult'); ?>"><a href="<?php echo site_url('admin/examresult'); ?>"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('exam') . " " . $this->lang->line('result'); ?></a></li>
-                                <?php
-                            } 
-                            if($this->rbac->hasPrivilege('design_admit_card','can_view')){
-                                ?>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('design_marksheet', 'can_view')) { ?>
+                                <li class="<?php echo set_Submenu('Examinations/marksheet'); ?>"><a href="<?php echo site_url('admin/marksheet'); ?>"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('design') . " " . $this->lang->line('marksheet'); ?></a></li>
+                            <?php } ?>
+
+                            <?php if ($exam_admit_card_visible) { ?>
+                                <li class="exam-menu-section">ADMIT CARDS</li>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('design_admit_card', 'can_view')) { ?>
                                 <li class="<?php echo set_Submenu('Examinations/admitcard'); ?>"><a href="<?php echo base_url(); ?>admin/admitcard"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('design') . " " . $this->lang->line('admit') . " " . $this->lang->line('card'); ?></a></li>
-                                <?php
-                            }
-                            if($this->rbac->hasPrivilege('print_admit_card','can_view')){
-                                ?>
+                            <?php } ?>
+                            <?php if ($this->rbac->hasPrivilege('print_admit_card', 'can_view')) { ?>
                                 <li class="<?php echo set_Submenu('Examinations/examresult/admitcard'); ?>"><a href="<?php echo base_url(); ?>admin/examresult/admitcard"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('print') . " " . $this->lang->line('admit') . " " . $this->lang->line('card'); ?></a></li>
-                                <?php
-                            }
-                            if($this->rbac->hasPrivilege('design_marksheet','can_view')){
-                                ?>
-                                <li class="<?php echo set_Submenu('Examinations/marksheet'); ?>"><a href="<?php echo site_url('admin/marksheet'); ?>"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('design') . " " . $this->lang->line('marksheet') ?></a></li>
-                                <?php
-                            }
-                            if($this->rbac->hasPrivilege('print_marksheet','can_view')){
-                                ?>
-                                <li class="<?php echo set_Submenu('Examinations/examresult/marksheet'); ?>"><a href="<?php echo base_url(); ?>admin/examresult/marksheet"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('print') . " " . $this->lang->line('marksheet'); ?></a></li>
-                                <?php
-                            }
-                            
-                            if ($this->rbac->hasPrivilege('marks_grade', 'can_view')) {
-                                ?>
-                                <li class="<?php echo set_Submenu('Examinations/grade'); ?>"><a href="<?php echo base_url(); ?>admin/grade"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('marks_grade'); ?></a></li> <?php } ?>
-                            <li class="<?php echo set_Submenu('student/scholastic'); ?>"><a href="<?php echo base_url(); ?>student/scholastic"><i class="fa fa-angle-double-right"></i> Student Grade Entry</a></li>    
+                            <?php } ?>
                          </ul>
                     </li>
                     <?php
@@ -633,7 +702,9 @@
                             }
                             if ($this->rbac->hasPrivilege('subject_group', 'can_view')) {
                                 ?>
+                                <li class="<?php echo set_Submenu('academicstream/index'); ?>"><a href="<?php echo base_url('admin/academicstream'); ?>"><i class="fa fa-angle-double-right"></i> Stream Master</a></li>
                                 <li class="<?php echo set_Submenu('subjectgroup/index'); ?>"><a href="<?php echo base_url('admin/subjectgroup'); ?>"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('subject') . " " . $this->lang->line('group') ?></a></li>
+                                <li class="<?php echo set_Submenu('classsubjectorder/index'); ?>"><a href="<?php echo base_url('admin/classsubjectorder'); ?>"><i class="fa fa-angle-double-right"></i> Class Subject Order</a></li>
                                 <?php
                             }
                             if ($this->rbac->hasPrivilege('subject', 'can_view')) {
@@ -1254,7 +1325,8 @@
                         $this->rbac->hasPrivilege('languages', 'can_view') ||
                         $this->rbac->hasPrivilege('languages', 'can_add') ||
                         $this->rbac->hasPrivilege('backup_restore', 'can_view') ||
-                        $this->rbac->hasPrivilege('front_cms_setting', 'can_edit'))) {
+                        $this->rbac->hasPrivilege('front_cms_setting', 'can_edit') ||
+                        $this->rbac->hasPrivilege('superadmin'))) {
                     ?>
 
                     <li class="treeview <?php echo set_Topmenu('System Settings'); ?>">
@@ -1311,6 +1383,7 @@
                             ?>
                             <?php if ($this->rbac->hasPrivilege('superadmin')) { ?>
                                 <li class="<?php echo set_Submenu('admin/roles'); ?>"><a href="<?php echo base_url(); ?>admin/roles"><i class="fa fa-angle-double-right"></i> <?php echo $this->lang->line('roles_permissions'); ?></a></li>
+                                <li class="<?php echo set_Submenu('admin/deploymenthealth/index'); ?>"><a href="<?php echo site_url('admin/deploymenthealth'); ?>"><i class="fa fa-angle-double-right"></i> Deployment Health</a></li>
                                 <?php
                             }
                             if ($this->rbac->hasPrivilege('backup', 'can_view')) {

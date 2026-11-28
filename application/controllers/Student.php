@@ -20,6 +20,7 @@ class Student extends Admin_Controller
         $this->load->model("timeline_model");
         $this->load->model('Houselist_model');
         $this->load->model('Scholarregister_model');
+        $this->load->model('Examstream_model');
         $this->blood_group        = $this->config->item('bloodgroup');
         $this->sch_setting_detail = $this->setting_model->getSetting();
         $this->role;
@@ -53,6 +54,41 @@ class Student extends Admin_Controller
         }
 
         return $transport_details;
+    }
+
+    public function valid_stream($stream_id)
+    {
+        $session_id = (int) $this->setting_model->getCurrentSession();
+        $class_id   = (int) $this->input->post('class_id');
+        $section_id = (int) $this->input->post('section_id');
+
+        $requires_stream = $this->examstream_model->classRequiresStream($session_id, $class_id, $section_id);
+        $target_stream_id = $requires_stream ? (int) $stream_id : 0;
+        if ($requires_stream && !$this->examstream_model->isValidClassStream($session_id, $class_id, $target_stream_id, $section_id)) {
+            $this->form_validation->set_message('valid_stream', 'Please select a valid stream for this class and section.');
+            return false;
+        }
+
+        $student_id = (int) $this->input->post('student_id');
+        if ($student_id > 0) {
+            $student_session = $this->db->select('id')->where('student_id', $student_id)
+                ->where('session_id', $session_id)->get('student_session')->row_array();
+            if (!empty($student_session)) {
+                $change_error = $this->examstream_model->studentStreamChangeError($student_session['id'], $target_stream_id);
+                if ($change_error !== '') {
+                    $this->form_validation->set_message('valid_stream', $change_error);
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private function postedStreamId($session_id, $class_id, $section_id)
+    {
+        $stream_id = (int) $this->input->post('stream_id');
+        return $this->examstream_model->isValidClassStream($session_id, $class_id, $stream_id, $section_id) ? $stream_id : 0;
     }
 
     private function storeSecureUpload($field, $relative_directory, array $allowed_extensions, array $allowed_mime_types, $prefix = '', $max_bytes = 10485760)
@@ -156,7 +192,7 @@ class Student extends Admin_Controller
         );
 
         foreach ($fields as $field) {
-            $normalized = strtolower(preg_replace('/[^a-z0-9]/', '', $field['name']));
+            $normalized = preg_replace('/[^a-z0-9]/', '', strtolower($field['name']));
 
             if ($result['pen'] === null && strpos($normalized, 'pen') !== false) {
                 $result['pen'] = $field;
@@ -168,6 +204,38 @@ class Student extends Admin_Controller
         }
 
         return $result;
+    }
+
+    private function applyStudentIdentityColumns($data, $custom_field_post, $identity_fields = null)
+    {
+        if (!is_array($custom_field_post)) {
+            return $data;
+        }
+
+        if ($identity_fields === null) {
+            $identity_fields = $this->getBulkEditIdentityFields();
+        }
+
+        $column_map = array(
+            'pen'   => 'pen_no',
+            'apaar' => 'apaar_id',
+        );
+
+        foreach ($column_map as $identity_key => $column_name) {
+            if (empty($identity_fields[$identity_key]['id']) || !$this->db->field_exists($column_name, 'students')) {
+                continue;
+            }
+
+            $field_id = $identity_fields[$identity_key]['id'];
+            if (!array_key_exists($field_id, $custom_field_post)) {
+                continue;
+            }
+
+            $value = $custom_field_post[$field_id];
+            $data[$column_name] = is_array($value) ? implode(',', $value) : trim((string) $value);
+        }
+
+        return $data;
     }
 
     public function index()
@@ -385,7 +453,7 @@ class Student extends Admin_Controller
         $rows = $this->db->get()->result_array();
 
         foreach ($rows as $row) {
-            $name = strtolower(preg_replace('/[^a-z0-9]/', '', $row['name']));
+            $name = preg_replace('/[^a-z0-9]/', '', strtolower($row['name']));
             if ($values['pen'] === '' && strpos($name, 'pen') !== false) {
                 $values['pen'] = $row['field_value'];
             }
@@ -459,6 +527,7 @@ class Student extends Admin_Controller
         $data['studentlist']        = $student_result;
         $class                      = $this->class_model->get('', $classteacher = 'yes');
         $data['classlist']          = $class;
+        $data['stream_map']         = $this->examstream_model->getClassStreamMap($session);
         $userdata                   = $this->customlib->getUserData();
         $category                   = $this->category_model->get();
         $data['categorylist']       = $category;
@@ -485,6 +554,7 @@ class Student extends Admin_Controller
         $this->form_validation->set_rules('dob', $this->lang->line('date_of_birth'), 'trim|required|xss_clean');
         $this->form_validation->set_rules('class_id', $this->lang->line('class'), 'trim|required|xss_clean');
         $this->form_validation->set_rules('section_id', $this->lang->line('section'), 'trim|required|xss_clean');
+        $this->form_validation->set_rules('stream_id', 'Stream', 'trim|xss_clean|callback_valid_stream');
 
         // $this->form_validation->set_rules('rte', $this->lang->line('rtl'), 'trim|required|xss_clean');
         $this->form_validation->set_rules('guardian_name', $this->lang->line('guardian_name'), 'trim|required|xss_clean');
@@ -526,6 +596,7 @@ class Student extends Admin_Controller
 
             $class_id   = $this->input->post('class_id');
             $section_id = $this->input->post('section_id');
+            $stream_id  = $this->postedStreamId($session, $class_id, $section_id);
 
             $fees_discount = $this->input->post('fees_discount');
 
@@ -567,6 +638,7 @@ class Student extends Admin_Controller
                 'note'                => $this->input->post('note'),
                 'is_active'           => 'yes',
             );
+            $data_insert = $this->applyStudentIdentityColumns($data_insert, $custom_field_post);
             $house            = $this->input->post('house');
             $blood_group      = $this->input->post('blood_group');
             $measurement_date = $this->input->post('measure_date');
@@ -713,12 +785,15 @@ class Student extends Admin_Controller
                     'class_id'        => $class_id,
                     'section_id'      => $section_id,
                     'session_id'      => $session,
+                    'StreamId'        => $stream_id,
                     'route_id'        => $transport_details['route_id'],
                     'vehroute_id'     => $transport_details['vehroute_id'],
                     'transport_fees'  => $transport_details['transport_fees'],
                     'fees_discount'   => $fees_discount,
+                    'is_active'       => 'yes',
                 );
                 $student_session_id = $this->student_model->add_student_session($data_new);
+                $this->examstream_model->recordStudentStreamAssignment($student_session_id, $session, $class_id, $section_id, 0, $stream_id, (int) $this->customlib->getStaffID(), 'student_create');
                 $this->studentfeemaster_model->syncTransportFee($student_session_id, $transport_details['transport_fees']);
                 $user_password      = $this->role->get_random_password($chars_min = 6, $chars_max = 6, $use_upper_case = false, $include_numbers = true, $include_special_chars = false);
                 $sibling_id         = $this->input->post('sibling_id');
@@ -1090,6 +1165,7 @@ public function handle_uploadcreate_doc()
         $session            = $this->setting_model->getCurrentSession();
         $class              = $this->class_model->get('', $classteacher = 'yes');
         $data['classlist']  = $class;
+        $data['stream_map'] = $this->examstream_model->getClassStreamMap($session);
         $userdata           = $this->customlib->getUserData();
 
         $category = $this->category_model->get();
@@ -1100,6 +1176,7 @@ public function handle_uploadcreate_doc()
         $data['categorylist'] = $category;
         $this->form_validation->set_rules('class_id', $this->lang->line('class'), 'trim|required|xss_clean');
         $this->form_validation->set_rules('section_id', $this->lang->line('section'), 'trim|required|xss_clean');
+        $this->form_validation->set_rules('stream_id', 'Stream', 'trim|xss_clean|callback_valid_stream');
         $this->form_validation->set_rules('file', $this->lang->line('image'), 'callback_handle_csv_upload');
         if ($this->form_validation->run() == false) {
             $this->load->view('layout/header', $data);
@@ -1116,8 +1193,9 @@ public function handle_uploadcreate_doc()
             }
             $class_id   = $this->input->post('class_id');
             $section_id = $this->input->post('section_id');
+            $session    = $this->setting_model->getCurrentSession();
+            $stream_id  = $this->postedStreamId($session, $class_id, $section_id);
 
-            $session = $this->setting_model->getCurrentSession();
             if (isset($_FILES["file"]) && !empty($_FILES['file']['name'])) {
                 $ext = pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
                 if ($ext == 'csv') {
@@ -1180,9 +1258,12 @@ public function handle_uploadcreate_doc()
                                     'class_id'   => $class_id,
                                     'section_id' => $section_id,
                                     'session_id' => $session,
+                                    'StreamId'   => $stream_id,
+                                    'is_active'  => 'yes',
                                 );
 
-                                $this->student_model->add_student_session($data_new);
+                                $student_session_id = $this->student_model->add_student_session($data_new);
+                                $this->examstream_model->recordStudentStreamAssignment($student_session_id, $session, $class_id, $section_id, 0, $stream_id, (int) $this->customlib->getStaffID(), 'student_import');
                                 $user_password = $this->role->get_random_password($chars_min = 6, $chars_max = 6, $use_upper_case = false, $include_numbers = true, $include_special_chars = false);
                                 $sibling_id    = $this->input->post('sibling_id');
 
@@ -1307,6 +1388,7 @@ public function handle_uploadcreate_doc()
 
         $data["student_categorize"] = 'class';
         $data['classlist']          = $class;
+        $data['stream_map']         = $this->examstream_model->getClassStreamMap($session);
         $category                   = $this->category_model->get();
         $data['categorylist']       = $category;
         $hostelList                 = $this->hostel_model->get();
@@ -1334,6 +1416,7 @@ public function handle_uploadcreate_doc()
         $this->form_validation->set_rules('dob', $this->lang->line('date_of_birth'), 'trim|required|xss_clean');
         $this->form_validation->set_rules('class_id', $this->lang->line('class'), 'trim|required|xss_clean');
         $this->form_validation->set_rules('section_id', $this->lang->line('section'), 'trim|required|xss_clean');
+        $this->form_validation->set_rules('stream_id', 'Stream', 'trim|xss_clean|callback_valid_stream');
 
         $this->form_validation->set_rules('gender', $this->lang->line('gender'), 'trim|required|xss_clean');
         $this->form_validation->set_rules('guardian_name', $this->lang->line('guardian_name'), 'trim|required|xss_clean');
@@ -1376,6 +1459,7 @@ public function handle_uploadcreate_doc()
 
             $student_id      = $this->input->post('student_id');
             $student         = $this->student_model->get($student_id);
+            $old_stream_id   = isset($student['StreamId']) ? (int) $student['StreamId'] : 0;
             $sibling_id      = $this->input->post('sibling_id');
             $siblings_counts = $this->input->post('siblings_counts');
             $siblings        = $this->student_model->getMySiblings($student['parent_id'], $student_id);
@@ -1383,6 +1467,7 @@ public function handle_uploadcreate_doc()
 
             $class_id       = $this->input->post('class_id');
             $section_id     = $this->input->post('section_id');
+            $stream_id      = $this->postedStreamId($session, $class_id, $section_id);
             $hostel_room_id    = $this->input->post('hostel_room_id');
             $fees_discount     = $this->input->post('fees_discount');
             $vehroute_id       = $this->input->post('vehroute_id');
@@ -1534,18 +1619,21 @@ public function handle_uploadcreate_doc()
 
                 $data['admission_no'] = $this->input->post('admission_no');
             }
+            $data = $this->applyStudentIdentityColumns($data, $custom_field_post);
             $this->student_model->add($data);
             $data_new = array(
                 'student_id'      => $id,
                 'class_id'        => $class_id,
                 'section_id'      => $section_id,
                 'session_id'      => $session,
+                'StreamId'        => $stream_id,
                 'route_id'        => $transport_details['route_id'],
                 'vehroute_id'     => $transport_details['vehroute_id'],
                 'transport_fees'  => $transport_details['transport_fees'],
                 'fees_discount'   => $fees_discount,
             );
             $insert_id = $this->student_model->add_student_session($data_new);
+            $this->examstream_model->recordStudentStreamAssignment($insert_id, $session, $class_id, $section_id, $old_stream_id, $stream_id, (int) $this->customlib->getStaffID(), 'student_edit');
             $this->studentfeemaster_model->syncTransportFee($insert_id, $transport_details['transport_fees']);
             if (isset($_FILES["file"]) && !empty($_FILES['file']['name'])) {
                 $img_name = $this->storeStudentImage('file', $id);
@@ -1785,8 +1873,17 @@ public function handle_uploadcreate_doc()
         $data['pen_field']       = $identity_fields['pen'];
         $data['apaar_field']     = $identity_fields['apaar'];
         $data['resultlist']      = array();
+        $data['stream_options']  = array();
+        $data['stream_schema_ready'] = $this->examstream_model->isReady();
 
         if ($searched) {
+            if (!empty($class_id) && !empty($section_id) && $data['stream_schema_ready']) {
+                $data['stream_options'] = $this->examstream_model->getClassStreams(
+                    (int) $this->setting_model->getCurrentSession(),
+                    (int) $class_id,
+                    (int) $section_id
+                );
+            }
             $students = $this->student_model->getBulkEditStudents($class_id, $section_id);
 
             if (!empty($students)) {
@@ -1847,6 +1944,7 @@ public function handle_uploadcreate_doc()
         }
 
         $rows       = $this->input->post('students');
+        $stream_rows = (array) $this->input->post('student_streams');
         $class_id   = $this->input->post('class_id');
         $section_id = $this->input->post('section_id');
 
@@ -1862,17 +1960,50 @@ public function handle_uploadcreate_doc()
             }
         }
 
+        $stream_rows = array_filter($stream_rows, function ($stream_id) {
+            return (string) $stream_id !== '';
+        });
+        if (!empty($stream_rows) && (empty($class_id) || empty($section_id))) {
+            $this->session->set_flashdata('msg', '<div class="alert alert-danger text-left">Select one class and section before changing streams in bulk.</div>');
+            redirect('student/bulkedit');
+        }
+
         $identity_fields = $this->getBulkEditIdentityFields();
-        $updated         = $this->student_model->saveBulkEditStudents(
+        $this->db->trans_begin();
+        $updated = $this->student_model->saveBulkEditStudents(
             $rows,
             !empty($identity_fields['pen']['id']) ? $identity_fields['pen']['id'] : null,
             !empty($identity_fields['apaar']['id']) ? $identity_fields['apaar']['id'] : null
         );
 
         if ($updated === false) {
+            $this->db->trans_rollback();
             $this->session->set_flashdata('msg', '<div class="alert alert-danger text-left">Bulk edit update failed. Please try again.</div>');
         } else {
-            $this->session->set_flashdata('msg', '<div class="alert alert-success text-left">Bulk edit updated successfully for ' . $updated . ' student(s).</div>');
+            $stream_result = array('status' => true, 'message' => '', 'updated_count' => 0);
+            if (!empty($stream_rows)) {
+                $stream_result = $this->examstream_model->saveStudentStreams(
+                    (int) $this->setting_model->getCurrentSession(),
+                    (int) $class_id,
+                    (int) $section_id,
+                    $stream_rows,
+                    (int) $this->customlib->getStaffID(),
+                    'student_bulk_edit'
+                );
+            }
+            if (empty($stream_result['status']) || $this->db->trans_status() === false) {
+                $this->db->trans_rollback();
+                $message = !empty($stream_result['message']) ? $stream_result['message'] : 'Bulk edit update failed. Please try again.';
+                $this->session->set_flashdata('msg', '<div class="alert alert-danger text-left">' . html_escape($message) . '</div>');
+            } else {
+                $this->db->trans_commit();
+                $stream_count = isset($stream_result['updated_count']) ? (int) $stream_result['updated_count'] : 0;
+                $message = 'Bulk edit updated successfully for ' . $updated . ' student(s).';
+                if ($stream_count > 0) {
+                    $message .= ' Stream updated for ' . $stream_count . ' student(s).';
+                }
+                $this->session->set_flashdata('msg', '<div class="alert alert-success text-left">' . $message . '</div>');
+            }
         }
 
         $query = array();
@@ -1978,7 +2109,6 @@ public function handle_uploadcreate_doc()
             $class       = $this->input->post('class_id');
             $section     = $this->input->post('section_id');
             $house_id    = $this->input->post('house_id');
-            echo "<script>console.log('House ID from POST: " . $house_id . "');</script>";
 
             $search      = $this->input->post('search');
             $search_text = $this->input->post('search_text');

@@ -22,6 +22,7 @@ class Examgroup_model extends MY_Model
     {
 
         $this->db->select('exam_groups.*,(select count(*) from exam_group_class_batch_exams WHERE exam_group_class_batch_exams.exam_group_id=exam_groups.id) as `counter`')->from('exam_groups');
+        $this->db->where('exam_groups.is_deleted', 0);
         if ($id != null) {
             $this->db->where('id', $id);
         } else {
@@ -38,32 +39,44 @@ class Examgroup_model extends MY_Model
     public function getExamByID($id = null)
     {
 
-        $sql = "SELECT exam_groups.name as `exam_group_name`,exam_groups.exam_type as `exam_group_type`,exam_groups.id as `exam_group_id`,exam_group_class_batch_exams.*,sessions.session FROM `exam_group_class_batch_exams` INNER JOIN exam_groups on exam_groups.id= exam_group_class_batch_exams.exam_group_id INNER JOIN sessions on sessions.id = exam_group_class_batch_exams.session_id WHERE exam_group_class_batch_exams.id=" . $this->db->escape($id);
+        $sql = "SELECT exam_groups.name as `exam_group_name`,exam_groups.exam_type as `exam_group_type`,exam_groups.id as `exam_group_id`,exam_group_class_batch_exams.*,sessions.session FROM `exam_group_class_batch_exams` INNER JOIN exam_groups on exam_groups.id= exam_group_class_batch_exams.exam_group_id INNER JOIN sessions on sessions.id = exam_group_class_batch_exams.session_id WHERE exam_group_class_batch_exams.is_deleted=0 AND exam_group_class_batch_exams.id=" . $this->db->escape($id);
         // $this->db->select('exam_group_class_batch_exams.*')->from('exam_group_class_batch_exams');
         $query = $this->db->query($sql);
 
         return $query->row();
     }
     
-    public function getExamByGroupID($grp_id = null)
+    public function getExamByGroupID($grp_id = null, $session_id = null)
     {
-
-        $sql = "SELECT exam_groups.name as `exam_group_name`,exam_groups.exam_type as `exam_group_type`,exam_groups.id as `exam_group_id`,exam_group_class_batch_exams.*,sessions.session FROM `exam_group_class_batch_exams` INNER JOIN exam_groups on exam_groups.id= exam_group_class_batch_exams.exam_group_id INNER JOIN sessions on sessions.id = exam_group_class_batch_exams.session_id WHERE exam_group_class_batch_exams.exam_group_id=" . $this->db->escape($grp_id).' and is_publish = 1  order by term_id asc';
-        // $this->db->select('exam_group_class_batch_exams.*')->from('exam_group_class_batch_exams');
-        $query = $this->db->query($sql);
-
-        return $query->result_array();
+        $this->db->select('exam_groups.name AS exam_group_name, exam_groups.exam_type AS exam_group_type, exam_groups.id AS exam_group_id, exam_group_class_batch_exams.*, sessions.session');
+        $this->db->from('exam_group_class_batch_exams');
+        $this->db->join('exam_groups', 'exam_groups.id = exam_group_class_batch_exams.exam_group_id');
+        $this->db->join('sessions', 'sessions.id = exam_group_class_batch_exams.session_id');
+        $this->db->where('exam_group_class_batch_exams.exam_group_id', (int) $grp_id);
+        $this->db->where('exam_group_class_batch_exams.is_publish', 1);
+        $this->db->where('exam_group_class_batch_exams.is_deleted', 0);
+        if (!empty($session_id)) {
+            $this->db->where('exam_group_class_batch_exams.session_id', (int) $session_id);
+        }
+        $this->db->order_by('exam_group_class_batch_exams.term_id', 'asc');
+        $this->db->order_by('exam_group_class_batch_exams.display_order', 'asc');
+        $this->db->order_by('exam_group_class_batch_exams.id', 'asc');
+        return $this->db->get()->result_array();
     }
     
-    public function getTermByGroupID($grp_id = null)
+    public function getTermByGroupID($grp_id = null, $session_id = null)
     {
-
-        $sql = "SELECT exam_groups.name as `exam_group_name`,exam_groups.exam_type as `exam_group_type`,exam_groups.id as `exam_group_id`,exam_group_class_batch_exams.*,sessions.session FROM `exam_group_class_batch_exams` INNER JOIN exam_groups on exam_groups.id= exam_group_class_batch_exams.exam_group_id INNER JOIN sessions on sessions.id = exam_group_class_batch_exams.session_id WHERE exam_group_class_batch_exams.exam_group_id=" . $this->db->escape($grp_id).'  group by term_id';
-        
-        // $this->db->select('exam_group_class_batch_exams.*')->from('exam_group_class_batch_exams');
-        $query = $this->db->query($sql);
-
-        return $query->result_array();
+        $this->db->select('exam_group_class_batch_exams.term_id');
+        $this->db->from('exam_group_class_batch_exams');
+        $this->db->where('exam_group_class_batch_exams.exam_group_id', (int) $grp_id);
+        $this->db->where('exam_group_class_batch_exams.is_publish', 1);
+        $this->db->where('exam_group_class_batch_exams.is_deleted', 0);
+        if (!empty($session_id)) {
+            $this->db->where('exam_group_class_batch_exams.session_id', (int) $session_id);
+        }
+        $this->db->group_by('exam_group_class_batch_exams.term_id');
+        $this->db->order_by('exam_group_class_batch_exams.term_id', 'asc');
+        return $this->db->get()->result_array();
     }
     /**
      * This function will delete the record based on the id
@@ -71,9 +84,16 @@ class Examgroup_model extends MY_Model
      */
     public function remove($id)
     {
+        $exam_count = $this->db->where('exam_group_id', (int) $id)->where('is_deleted', 0)->count_all_results('exam_group_class_batch_exams');
+        $connection_count = $this->db->where('exam_group_id', (int) $id)->count_all_results('exam_group_exam_connections');
+        $student_count = $this->db->where('exam_group_id', (int) $id)->count_all_results('exam_group_students');
+        if ($exam_count > 0 || $connection_count > 0 || $student_count > 0) {
+            return false;
+        }
+
         $this->db->trans_begin();
         $this->db->where('id', $id);
-        $this->db->delete('exam_groups'); //class record delete.
+        $this->db->update('exam_groups', array('is_deleted' => 1, 'is_active' => 0));
         $message   = DELETE_RECORD_CONSTANT . " On exam groups id " . $id;
         $action    = "Delete";
         $record_id = $id;
@@ -84,6 +104,18 @@ class Examgroup_model extends MY_Model
             $this->db->trans_commit();
         }
         return true;
+    }
+
+    public function groupNameExists($name, $exam_type, $exclude_id = 0)
+    {
+        $this->db->from('exam_groups');
+        $this->db->where('LOWER(TRIM(name)) = ' . $this->db->escape(strtolower(trim($name))), null, false);
+        $this->db->where('exam_type', $exam_type);
+        $this->db->where('is_deleted', 0);
+        if ((int) $exclude_id > 0) {
+            $this->db->where('id !=', (int) $exclude_id);
+        }
+        return $this->db->count_all_results() > 0;
     }
 
     /**
@@ -128,9 +160,19 @@ class Examgroup_model extends MY_Model
 
     public function delete_exam($id)
     {
+        $subject_ids = $this->db->select('id')->where('exam_group_class_batch_exams_id', (int) $id)->get('exam_group_class_batch_exam_subjects')->result_array();
+        $student_count = $this->db->where('exam_group_class_batch_exam_id', (int) $id)->count_all_results('exam_group_class_batch_exam_students');
+        $result_count = 0;
+        if (!empty($subject_ids)) {
+            $result_count = $this->db->where_in('exam_group_class_batch_exam_subject_id', array_column($subject_ids, 'id'))->count_all_results('exam_group_exam_results');
+        }
+        if ($student_count > 0 || $result_count > 0) {
+            return false;
+        }
+
         $this->db->trans_start();
-        $this->db->where('id', $id);
-        $this->db->delete('exam_group_class_batch_exams');
+        $this->db->where('id', (int) $id);
+        $this->db->update('exam_group_class_batch_exams', array('is_deleted' => 1, 'is_active' => 0));
         $message   = DELETE_RECORD_CONSTANT . " On exam groups exams name id " . $id;
         $action    = "Delete";
         $record_id = $id;
@@ -152,6 +194,7 @@ class Examgroup_model extends MY_Model
             $action    = "Update";
             $record_id = $data['id'];
             $this->log($message, $record_id, $action);
+            return $this->db->affected_rows() >= 0 ? (int) $data['id'] : false;
 
         } else {
             $this->db->trans_start(); # Starting Transaction
@@ -191,7 +234,7 @@ class Examgroup_model extends MY_Model
                 # Everything is Perfect.
                 # Committing data to the database.
                 $this->db->trans_commit();
-                return true;
+                return (int) $insert_id;
             }
         }
     }
@@ -207,11 +250,26 @@ class Examgroup_model extends MY_Model
             $this->db->where('exam_group_class_batch_exams.session_id', $session_id);
         }
         $this->db->where('exam_group_class_batch_exams.exam_group_id', $id);
-        $this->db->order_by('exam_group_class_batch_exams.exam_group_id');
+        $this->db->where('exam_group_class_batch_exams.is_deleted', 0);
+        $this->db->order_by('exam_group_class_batch_exams.display_order', 'asc');
+        $this->db->order_by('exam_group_class_batch_exams.id', 'asc');
 
         $query = $this->db->get();
 
         return $query->result();
+    }
+
+    public function examNameExists($exam_group_id, $session_id, $exam_name, $exclude_id = 0)
+    {
+        $this->db->from('exam_group_class_batch_exams');
+        $this->db->where('exam_group_id', (int) $exam_group_id);
+        $this->db->where('session_id', (int) $session_id);
+        $this->db->where('LOWER(TRIM(exam)) = ' . $this->db->escape(strtolower(trim($exam_name))), null, false);
+        $this->db->where('is_deleted', 0);
+        if ((int) $exclude_id > 0) {
+            $this->db->where('id !=', (int) $exclude_id);
+        }
+        return $this->db->count_all_results() > 0;
     }
 
     public function getBacklogExam($parent_exam_id)
@@ -358,7 +416,7 @@ class Examgroup_model extends MY_Model
     public function getExamResultStudent($exam_group_exam_id, $exam_group_id, $student_id)
     {
 
-        $sql   = "SELECT `exam_group_class_batch_exam_subjects`.*,IFNULL(exam_group_student.id, 0) as exam_group_exam_result_id,exam_group_student.get_marks,exam_group_student.attendence,exam_group_student.note,subjects.id as `subject_id`,subjects.`name`,subjects.`code` FROM `exam_group_class_batch_exam_subjects` LEFT join (SELECT exam_group_exam_results.* FROM `exam_group_students` INNER JOIN exam_group_exam_results on exam_group_exam_results.exam_group_student_id = exam_group_students.id WHERE exam_group_students.exam_group_id=" . $this->db->escape($exam_group_id) . " and exam_group_students.student_session_id =" . $this->db->escape($student_id) . " ORDER BY `exam_group_id`) as `exam_group_student` on exam_group_student.exam_group_class_batch_exam_subject_id =exam_group_class_batch_exam_subjects.id INNER join subjects on subjects.id= exam_group_class_batch_exam_subjects.subject_id WHERE exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id=" . $this->db->escape($exam_group_exam_id) . " ORDER BY `exam_group_class_batch_exams_id`";
+        $sql   = "SELECT `exam_group_class_batch_exam_subjects`.*,IFNULL(exam_group_student.id, 0) as exam_group_exam_result_id,exam_group_student.get_marks,exam_group_student.attendence,exam_group_student.note,subjects.id as `subject_id`,subjects.`name`,subjects.`code` FROM `exam_group_class_batch_exam_subjects` LEFT join (SELECT exam_group_exam_results.* FROM `exam_group_students` INNER JOIN exam_group_exam_results on exam_group_exam_results.exam_group_student_id = exam_group_students.id WHERE exam_group_students.exam_group_id=" . $this->db->escape($exam_group_id) . " and exam_group_students.student_session_id =" . $this->db->escape($student_id) . " ORDER BY `exam_group_id`) as `exam_group_student` on exam_group_student.exam_group_class_batch_exam_subject_id =exam_group_class_batch_exam_subjects.id INNER join subjects on subjects.id= exam_group_class_batch_exam_subjects.subject_id WHERE exam_group_class_batch_exam_subjects.exam_group_class_batch_exams_id=" . $this->db->escape($exam_group_exam_id) . " ORDER BY CASE WHEN exam_group_class_batch_exam_subjects.subject_order > 0 THEN exam_group_class_batch_exam_subjects.subject_order ELSE 2147483647 END ASC, exam_group_class_batch_exam_subjects.id ASC";
         $query = $this->db->query($sql);
         return $query->result();
     }

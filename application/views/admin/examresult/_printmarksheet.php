@@ -16,11 +16,16 @@ if (empty($studentList)) {
 }
 $misc = miscActive();
 $misc_array=getStudentsMiscResult();
+$school_name = !empty($sch_setting->name) ? $sch_setting->name : $this->customlib->getAppName();
+$school_logo = !empty($sch_setting->image)
+    ? base_url('uploads/school_content/logo/' . $sch_setting->image)
+    : base_url('uploads/school_content/logo/images.png');
 
 
 ?>
 <?php
 foreach($studentList as $st){
+    $shared_summary = isset($overall_result_summaries[$st->student_id]) ? $overall_result_summaries[$st->student_id] : null;
     //print_r($st);
     ?>
     <!DOCTYPE html>
@@ -57,8 +62,14 @@ div.page { page-break-after: always }
                                         <table width="120%" style = " padding: 25px;">
                                             <thead>
                                                 <tr>
-                                                    <img style="height: 250px;width:100%;" src="<?php echo base_url()?>backend/images/pdf_assets/Abhi.png" alt="">
-                                                   
+                                                    <td style="text-align:center; padding:12px; border-bottom:2px solid #000080;">
+                                                        <img style="height:90px; max-width:120px; object-fit:contain; vertical-align:middle;" src="<?php echo html_escape($school_logo); ?>" alt="School Logo">
+                                                        <div style="display:inline-block; vertical-align:middle; padding-left:18px; text-align:left;">
+                                                            <div style="font-size:30px; font-weight:800; color:#000080;"><?php echo html_escape($school_name); ?></div>
+                                                            <?php if (!empty($sch_setting->address)) { ?><div style="font-size:16px;"><?php echo html_escape($sch_setting->address); ?></div><?php } ?>
+                                                            <div style="font-size:16px; font-weight:600;">Session: <?php echo html_escape(isset($exam[0]['session']) ? $exam[0]['session'] : ''); ?></div>
+                                                        </div>
+                                                    </td>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -221,11 +232,16 @@ div.page { page-break-after: always }
                                                                                 ?>
                                                                                 <td style="border: 1px solid #000; padding: 5px;"><p style="text-align: center; margin: 0; font-size: 18px; font-weight: 600; color: #000;"><?php echo $max_marks[$st->student_id][$sub][$e['exam']]??0;
                                                                                 $max_marks_cal += $max_marks[$st->student_id][$sub][$e['exam']]??0;
-                                                                            $max_arr[$e['exam']] +=$max_marks[$st->student_id][$sub][$e['exam']]??0; 
+                                                                            $max_arr[$e['exam']] = ($max_arr[$e['exam']] ?? 0) + ($max_marks[$st->student_id][$sub][$e['exam']]??0);
                                                                             ?></p></td>
-                                                                                <td style="border: 1px solid #000; padding: 5px;"><p style="text-align: center; margin: 0; font-size: 18px; font-weight: 600; color: #000;"><?php echo $get_marks[$st->student_id][$sub][$e['exam']]??0;
-                                                                                $get_marks_cal += $get_marks[$st->student_id][$sub][$e['exam']]??0;
-                                                                                $obtain_marks_arr[$e['exam']] +=$get_marks[$st->student_id][$sub][$e['exam']]??0; 
+                                                                                <td style="border: 1px solid #000; padding: 5px;"><p style="text-align: center; margin: 0; font-size: 18px; font-weight: 600; color: #000;"><?php
+                                                                                $is_absent = isset($attendance[$st->student_id][$sub][$e['exam']]) && $attendance[$st->student_id][$sub][$e['exam']] === 'absent';
+                                                                                $display_mark = $get_marks[$st->student_id][$sub][$e['exam']] ?? null;
+                                                                                echo $is_absent ? 'ABS' : ($display_mark === null ? '-' : $display_mark);
+                                                                                if (!$is_absent && $display_mark !== null) {
+                                                                                    $get_marks_cal += $display_mark;
+                                                                                    $obtain_marks_arr[$e['exam']] = ($obtain_marks_arr[$e['exam']] ?? 0) + $display_mark;
+                                                                                }
                                                                             ?></p></td>
                                                                                 
                                                                                 <?php
@@ -255,7 +271,7 @@ div.page { page-break-after: always }
                                                                         <?php
                                                                         $grand_total = $grand_total+$get_marks_cal;
                                                                         $total_max_mark = $total_max_mark + $max_marks_cal;
-                                                                        $per = (($get_marks_cal/$max_marks_cal)*100);
+                                                                        $per = $max_marks_cal > 0 ? (($get_marks_cal/$max_marks_cal)*100) : 0;
                                                                         ?>
                                                                         <td colspan="2" style="border: 1px solid #000; padding: 5px;"><p style="text-align: center; margin: 0; font-size: 18px; font-weight: 600; color: #000;"><?php echo get_grades(floor($per));?></p></td>
                                                                     </tr>
@@ -278,9 +294,10 @@ div.page { page-break-after: always }
                                                                     ?>
                                                                     
                                                                     
-                                                                    <td colspan="1" style="border: 1px solid #000; padding: 5px; text-align: center;"><p style="margin: 0; font-size: 20px; font-weight: 600; color: #000080;"><?php echo $total_max_mark;?></p></td>
-                                                                    <td colspan="3" style="border: 1px solid #000; padding: 5px; text-align: center;"><p style="margin: 0; font-size: 20px; font-weight: 600; color: #000080;"><?php echo $total_obtain_mark;?></p></td>
-                                                                    <td colspan="2" style="border: 1px solid #000; padding: 5px; text-align: center;"><p style="margin: 0; font-size: 20px; font-weight: 600; color: #000080;"><?php $total_per = ($total_max_mark)?(floor((($total_obtain_mark/$total_max_mark)*100))):0;
+                                                                    <td colspan="1" style="border: 1px solid #000; padding: 5px; text-align: center;"><p style="margin: 0; font-size: 20px; font-weight: 600; color: #000080;"><?php echo !empty($shared_summary) ? $shared_summary['maximum_marks'] : $total_max_mark;?></p></td>
+                                                                    <td colspan="3" style="border: 1px solid #000; padding: 5px; text-align: center;"><p style="margin: 0; font-size: 20px; font-weight: 600; color: #000080;"><?php echo !empty($shared_summary) ? $shared_summary['obtained_marks'] : $total_obtain_mark;?></p></td>
+                                                                    <td colspan="2" style="border: 1px solid #000; padding: 5px; text-align: center;"><p style="margin: 0; font-size: 20px; font-weight: 600; color: #000080;"><?php $total_per = !empty($shared_summary) ? $shared_summary['percentage'] : (($total_max_mark)?(floor((($total_obtain_mark/$total_max_mark)*100))):0);
+                                                                    $per = $total_per;
                                                                     echo $grade = get_grades($total_per);
                                                                 ?></p></td>
                                                                 </tr>
@@ -426,6 +443,10 @@ div.page { page-break-after: always }
                                                                 <tr>
                                                                     <td style=""><p style="text-align: left; margin: 0; font-size: 20px; font-weight: 600; color: #000;">Annual Result Grade:</p></td>
                                                                     <td rowspan="1" style=""><p style="font-size: 20px; font-weight: 600; color: #000;"><?php echo $grade;?></p></td>
+                                                                </tr>
+                                                                <tr>
+                                                                    <td><p style="text-align:left; margin:0; font-size:20px; font-weight:600; color:#000;">Result:</p></td>
+                                                                    <td><p style="font-size:20px; font-weight:700; color:#000;"><?php echo !empty($shared_summary) ? html_escape($shared_summary['status'] . ($shared_summary['division'] ? ' - ' . $shared_summary['division'] . ' Division' : '')) : ($total_per >= 33 ? 'Pass' : 'Fail'); ?></p></td>
                                                                 </tr>
                                                                 <tr>
                                                                     <td style=""><p style="text-align: left; margin: 0; font-size: 20px; font-weight: 600; color: #000;">Teacher's Remark:</p></td>

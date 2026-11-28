@@ -196,6 +196,8 @@ class Advancedrisk_model extends MY_Model
         $this->db->order_by('exam_group_class_batch_exam_students.student_session_id', 'asc');
         $this->db->order_by('exam_group_class_batch_exams.date_from', 'desc');
         $this->db->order_by('exam_group_class_batch_exams.id', 'desc');
+        $this->db->order_by('CASE WHEN exam_group_class_batch_exam_subjects.subject_order > 0 THEN exam_group_class_batch_exam_subjects.subject_order ELSE 2147483647 END', '', false);
+        $this->db->order_by('exam_group_class_batch_exam_subjects.id', 'asc');
         $rows = $this->db->get()->result_array();
 
         $exams = array();

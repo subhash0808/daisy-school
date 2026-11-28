@@ -14,6 +14,19 @@ class Student_model extends MY_Model
         $this->current_date    = $this->setting_model->getDateYmd();
     }
 
+    private function getDisableDetailsSelect()
+    {
+        // Legacy databases keep disable details only on the student master.
+        $reason = $this->db->field_exists('disable_reason_id', 'student_session')
+            ? 'COALESCE(student_session.disable_reason_id, students.dis_reason)'
+            : 'students.dis_reason';
+        $note = $this->db->field_exists('disable_note', 'student_session')
+            ? 'COALESCE(student_session.disable_note, students.dis_note)'
+            : 'students.dis_note';
+
+        return $reason . ' as dis_reason,' . $note . ' as dis_note';
+    }
+
     public function getBirthDayStudents($date, $email = false, $contact_no = false)
     {
         $this->db->select('classes.id AS `class_id`,student_session.id as student_session_id,students.id,classes.class,sections.id AS `section_id`,sections.section,students.id,students.admission_no , students.roll_no,students.admission_date,students.firstname,  students.lastname,students.image,    students.mobileno, students.email ,students.state ,   students.city , students.pincode ,     students.religion,     students.dob ,students.current_address,    students.permanent_address,IFNULL(students.category_id, 0) as `category_id`,IFNULL(categories.category, "") as `category`,students.adhar_no,students.samagra_id,students.bank_account_no,students.bank_name, students.ifsc_code , students.guardian_name , students.guardian_relation,students.guardian_phone,students.guardian_address,students.is_active ,students.created_at ,students.updated_at,students.father_name,students.rte,students.gender,users.id as `user_tbl_id`,users.username,users.password as `user_tbl_password`,users.is_active as `user_tbl_active`,students.app_key,students.parent_app_key')->from('students');
@@ -136,12 +149,13 @@ class Student_model extends MY_Model
 
     public function getByStudentSession($student_session_id)
     {
-        $this->db->select('student_session.transport_fees,students.app_key,IFNULL(NULLIF(student_session.vehroute_id,0), students.vehroute_id) as vehroute_id,IFNULL(NULLIF(student_session.route_id,0), vehicle_routes.route_id) as route_id,vehicle_routes.vehicle_id,transport_route.route_title,vehicles.vehicle_no,hostel_rooms.room_no,vehicles.driver_name,vehicles.driver_contact,hostel.id as `hostel_id`,hostel.hostel_name,room_types.id as `room_type_id`,room_types.room_type ,students.hostel_room_id,student_session.id as `student_session_id`,student_session.fees_discount,classes.id AS `class_id`,classes.class,sections.id AS `section_id`,sections.section,students.id,students.admission_no , students.roll_no,students.admission_date,students.firstname,  students.lastname,students.image,    students.mobileno, students.email ,students.state ,   students.city , students.pincode , students.note, students.religion, students.cast, school_houses.house_name,   students.dob ,students.current_address, students.previous_school,
+        $this->db->select('student_session.transport_fees,student_session.StreamId,streams.stream AS stream_name,students.app_key,IFNULL(NULLIF(student_session.vehroute_id,0), students.vehroute_id) as vehroute_id,IFNULL(NULLIF(student_session.route_id,0), vehicle_routes.route_id) as route_id,vehicle_routes.vehicle_id,transport_route.route_title,vehicles.vehicle_no,hostel_rooms.room_no,vehicles.driver_name,vehicles.driver_contact,hostel.id as `hostel_id`,hostel.hostel_name,room_types.id as `room_type_id`,room_types.room_type ,students.hostel_room_id,student_session.id as `student_session_id`,student_session.fees_discount,classes.id AS `class_id`,classes.class,sections.id AS `section_id`,sections.section,students.id,students.admission_no , students.roll_no,students.admission_date,students.firstname,  students.lastname,students.image,    students.mobileno, students.email ,students.state ,   students.city , students.pincode , students.note, students.religion, students.cast, school_houses.house_name,   students.dob ,students.current_address, students.previous_school,
             students.guardian_is,students.parent_id,
             students.permanent_address,students.category_id,students.adhar_no,students.samagra_id,students.bank_account_no,students.bank_name, students.ifsc_code , students.guardian_name , students.father_pic ,students.height ,students.weight,students.measurement_date, students.mother_pic , students.guardian_pic , students.guardian_relation,students.guardian_phone,students.guardian_address,students.is_active ,students.created_at ,students.updated_at,students.father_name,students.father_phone,students.blood_group,students.school_house_id,students.father_occupation,students.mother_name,students.mother_phone,students.mother_occupation,students.guardian_occupation,students.gender,students.guardian_is,students.rte,students.guardian_email, users.username,users.password,students.dis_reason,students.dis_note,students.app_key,students.parent_app_key')->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'student_session.class_id = classes.id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
+        $this->db->join('streams', 'streams.id = student_session.StreamId', 'left');
         $this->db->join('hostel_rooms', 'hostel_rooms.id = students.hostel_room_id', 'left');
         $this->db->join('hostel', 'hostel.id = hostel_rooms.hostel_id', 'left');
         $this->db->join('room_types', 'room_types.id = hostel_rooms.room_type_id', 'left');
@@ -166,10 +180,11 @@ class Student_model extends MY_Model
     {
         $this->db->select('student_session.transport_fees,students.app_key,IFNULL(NULLIF(student_session.vehroute_id,0), students.vehroute_id) as vehroute_id,IFNULL(NULLIF(student_session.route_id,0), vehicle_routes.route_id) as route_id,vehicle_routes.vehicle_id,transport_route.route_title,vehicles.vehicle_no,hostel_rooms.room_no,vehicles.driver_name,vehicles.driver_contact,hostel.id as `hostel_id`,hostel.hostel_name,room_types.id as `room_type_id`,room_types.room_type ,students.hostel_room_id,student_session.id as `student_session_id`,student_session.fees_discount,classes.id AS `class_id`,classes.class,sections.id AS `section_id`,sections.section,students.id,students.admission_no , students.roll_no,students.admission_date,students.firstname,  students.lastname,students.image,    students.mobileno, students.email ,students.state ,   students.city , students.pincode , students.note, students.religion, students.cast, school_houses.house_name,   students.dob ,students.current_address, students.previous_school,
             students.guardian_is,students.parent_id,
-            students.permanent_address,students.category_id,students.adhar_no,students.samagra_id,students.bank_account_no,students.bank_name, students.ifsc_code , students.guardian_name , students.father_pic ,students.height ,students.weight,students.measurement_date, students.mother_pic , students.guardian_pic , students.guardian_relation,students.guardian_phone,students.guardian_address,student_session.is_active as is_active,students.created_at ,students.updated_at,students.father_name,students.father_phone,students.blood_group,students.school_house_id,students.father_occupation,students.mother_name,students.mother_phone,students.mother_occupation,students.guardian_occupation,students.gender,students.guardian_is,students.rte,students.guardian_email, users.username,users.password,COALESCE(student_session.disable_reason_id, students.dis_reason) as dis_reason,COALESCE(student_session.disable_note, students.dis_note) as dis_note')->from('students');
+            students.permanent_address,students.category_id,students.adhar_no,students.samagra_id,students.bank_account_no,students.bank_name, students.ifsc_code , students.guardian_name , students.father_pic ,students.height ,students.weight,students.measurement_date, students.mother_pic , students.guardian_pic , students.guardian_relation,students.guardian_phone,students.guardian_address,student_session.is_active as is_active,students.created_at ,students.updated_at,students.father_name,students.father_phone,students.blood_group,students.school_house_id,students.father_occupation,students.mother_name,students.mother_phone,students.mother_occupation,students.guardian_occupation,students.gender,students.guardian_is,students.rte,students.guardian_email, users.username,users.password,' . $this->getDisableDetailsSelect())->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'student_session.class_id = classes.id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
+        $this->db->join('streams', 'streams.id = student_session.StreamId', 'left');
         $this->db->join('hostel_rooms', 'hostel_rooms.id = students.hostel_room_id', 'left');
         $this->db->join('hostel', 'hostel.id = hostel_rooms.hostel_id', 'left');
         $this->db->join('room_types', 'room_types.id = hostel_rooms.room_type_id', 'left');
@@ -287,21 +302,21 @@ return false;
 
         $field_variable = implode(',', $field_var_array);
 
-        $this->db->select('students.tc_status,students.tc_sno,classes.id AS `class_id`,student_session.id as student_session_id,students.id,classes.class,sections.id AS `section_id`,sections.section,students.id,students.admission_no , students.roll_no,students.admission_date,students.firstname,,IFNULL(school_houses.house_name, "") as `HouseName`,  school_houses.id AS House_id,students.lastname,students.image,    students.mobileno, students.email ,students.state ,   students.city , students.pincode ,     students.religion,     students.dob ,students.current_address,    students.permanent_address,IFNULL(students.category_id, 0) as `category_id`,IFNULL(categories.category, "") as `category`,students.adhar_no,students.samagra_id,students.bank_account_no,students.bank_name, students.ifsc_code , students.guardian_name , students.guardian_relation,students.guardian_phone,students.guardian_address,student_session.is_active as is_active,students.created_at ,students.updated_at,students.father_name,students.app_key,students.parent_app_key,students.rte,students.gender,' . $field_variable)->from('students');
+        $this->db->select('students.tc_status,students.tc_sno,classes.id AS `class_id`,student_session.id as student_session_id,student_session.StreamId,students.id,classes.class,sections.id AS `section_id`,sections.section,students.id,students.admission_no , students.roll_no,students.admission_date,students.firstname,,IFNULL(school_houses.house_name, "") as `HouseName`,  school_houses.id AS House_id,students.lastname,students.image,    students.mobileno, students.email ,students.state ,   students.city , students.pincode ,     students.religion,     students.dob ,students.current_address,    students.permanent_address,IFNULL(students.category_id, 0) as `category_id`,IFNULL(categories.category, "") as `category`,students.adhar_no,students.samagra_id,students.bank_account_no,students.bank_name, students.ifsc_code , students.guardian_name , students.guardian_relation,students.guardian_phone,students.guardian_address,student_session.is_active as is_active,students.created_at ,students.updated_at,students.father_name,students.app_key,students.parent_app_key,students.rte,students.gender,' . $field_variable)->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'student_session.class_id = classes.id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
         $this->db->join('categories', 'students.category_id = categories.id', 'left');        
         $this->db->join('school_houses', 'students.school_house_id = school_houses.id', 'left');
         $this->db->where('student_session.session_id', $this->current_session);
-        // $this->db->where('students.is_active', "yes");
          if($status == "no"){
 
         $this->db->where('student_session.is_active', "no");
         $this->db->where('students.tc_status', 1);
         }else{
-            $this->db->where('student_session.is_active', "yes");
+            $this->applyActiveRosterScope($this->current_session, $class_id, $section_id);
         }
+        $this->db->select('student_session.roll_no AS roll_no');
         if ($class_id != null) {
             $this->db->where('student_session.class_id', $class_id);
         }
@@ -428,8 +443,8 @@ return false;
         $this->db->join('sections', 'sections.id = student_session.section_id');
         $this->db->join('categories', 'students.category_id = categories.id', 'left');
         $this->db->join('school_houses', 'students.school_house_id = school_houses.id', 'left');
-        $this->db->where('student_session.session_id', $this->current_session);
-        $this->db->where('student_session.is_active', 'yes');
+        $this->applyActiveRosterScope($this->current_session);
+        $this->db->select('student_session.roll_no AS roll_no');
         if ($house_id != null)
              {
                 $this->db->where('students.school_house_id', $house_id);
@@ -439,7 +454,7 @@ return false;
         $this->db->or_like('students.guardian_name', $searchterm);
         $this->db->or_like('students.adhar_no', $searchterm);
         $this->db->or_like('students.samagra_id', $searchterm);
-        $this->db->or_like('students.roll_no', $searchterm);
+        $this->db->or_like('student_session.roll_no', $searchterm);
         $this->db->or_like('students.admission_no', $searchterm);
         $this->db->group_end();
         $this->db->order_by('students.id');
@@ -740,6 +755,13 @@ return false;
             
 
         } else {
+            if (!array_key_exists('is_active', $data)) {
+                $student = $this->db->select('is_active')
+                    ->where('id', $data['student_id'])
+                    ->get('students')
+                    ->row_array();
+                $data['is_active'] = (!empty($student) && $student['is_active'] === 'yes') ? 'yes' : 'no';
+            }
             $this->db->insert('student_session', $data);
             $id        = $this->db->insert_id();
             $message   = INSERT_RECORD_CONSTANT . " On  student session id " . $id;
@@ -901,7 +923,8 @@ return false;
         $this->db->join('sections', 'sections.id = student_session.section_id');
         $this->db->join('categories', 'students.category_id = categories.id', 'left');
         $this->db->where('student_session.session_id', $this->current_session);
-         $this->db->where('students.is_active', 'yes');
+        $this->db->where('students.is_active', 'yes');
+        $this->db->where('student_session.is_active', 'yes');
         if ($class_id != null) {
             $this->db->where('student_session.class_id', $class_id);
         }
@@ -914,22 +937,50 @@ return false;
         return $query->result_array();
     }
     
+    public function applyActiveRosterScope($session_id, $class_id = null, $section_id = null)
+    {
+        $this->db->where('student_session.session_id', (int) $session_id);
+        $this->db->where('student_session.is_active', 'yes');
+        if ($class_id !== null && $class_id !== '') $this->db->where('student_session.class_id', (int) $class_id);
+        if ($section_id !== null && $section_id !== '') $this->db->where('student_session.section_id', (int) $section_id);
+    }
+
+    public function getActiveAdmitCardStudents($class_id, $section_id, $session_id, $selected_ids = null, $order = 'roll_no')
+    {
+        $rows = $this->newSearchByClassSectionWithSession($class_id, $section_id, $session_id);
+        $selected = $selected_ids === null ? null : array_fill_keys(array_map('intval', (array) $selected_ids), true);
+        $cards = array();
+        foreach ($rows as $row) {
+            if ($selected !== null && !isset($selected[(int) $row['id']])) continue;
+            $row['student_id'] = $row['id'];
+            $row['new_roll_no'] = $row['roll_no'];
+            $cards[] = (object) $row;
+        }
+        usort($cards, function ($a, $b) use ($order) {
+            $result = 0;
+            if ($order === 'admission_no') {
+                $result = strnatcasecmp((string) $a->admission_no, (string) $b->admission_no);
+            } elseif ($order !== 'student_name') {
+                $a_missing = (int) $a->new_roll_no <= 0;
+                $b_missing = (int) $b->new_roll_no <= 0;
+                $result = $a_missing <=> $b_missing;
+                if (!$result && !$a_missing) $result = strnatcasecmp((string) $a->new_roll_no, (string) $b->new_roll_no);
+            }
+            if (!$result) $result = strcasecmp(trim($a->firstname . ' ' . $a->lastname), trim($b->firstname . ' ' . $b->lastname));
+            return $result ?: ((int) $a->student_session_id <=> (int) $b->student_session_id);
+        });
+        return $cards;
+    }
+
     public function newSearchByClassSectionWithSession($class_id = null, $section_id = null, $session_id = null)
     {
-        $this->db->select('classes.id AS `class_id`,student_session.id as student_session_id,student_session.roll_no,student_session.total_lecture,student_session.total_attendant_lecture,student_session.attendance_percentage,student_session.work_education,student_session.art_education,student_session.health_physical_education,student_session.discipline,students.id,classes.class,sections.id AS `section_id`,sections.section,students.id,students.admission_no , students.roll_no as old_roll_no,students.admission_date,students.firstname,  students.lastname,students.image,    students.mobileno, students.email ,students.state ,   students.city , students.pincode ,     students.religion,     students.dob ,students.current_address,    students.permanent_address,IFNULL(students.category_id, 0) as `category_id`,IFNULL(categories.category, "") as `category`,students.adhar_no,students.samagra_id,students.bank_account_no,students.bank_name, students.ifsc_code , students.guardian_name , students.guardian_relation,students.guardian_phone,students.guardian_address,students.is_active ,students.created_at ,students.updated_at,students.father_name,students.rte,students.gender')->from('students');
+        $this->db->select('classes.id AS `class_id`,student_session.id as student_session_id,student_session.StreamId,streams.stream AS stream_name,student_session.roll_no,student_session.total_lecture,student_session.total_attendant_lecture,student_session.attendance_percentage,student_session.work_education,student_session.art_education,student_session.health_physical_education,student_session.discipline,students.id,classes.class,sections.id AS `section_id`,sections.section,students.id,students.admission_no , students.roll_no as old_roll_no,students.admission_date,students.firstname,  students.lastname,students.image,    students.mobileno, students.email ,students.state ,   students.city , students.pincode ,     students.religion,     students.dob ,students.current_address,    students.permanent_address,IFNULL(students.category_id, 0) as `category_id`,IFNULL(categories.category, "") as `category`,students.adhar_no,students.samagra_id,students.bank_account_no,students.bank_name, students.ifsc_code , students.guardian_name , students.guardian_relation,students.guardian_phone,students.guardian_address,students.is_active ,students.created_at ,students.updated_at,students.father_name,students.mother_name,students.rte,students.gender')->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'student_session.class_id = classes.id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
+        $this->db->join('streams', 'streams.id = student_session.StreamId', 'left');
         $this->db->join('categories', 'students.category_id = categories.id', 'left');
-        $this->db->where('student_session.session_id', $this->current_session);
-         $this->db->where('students.is_active', 'yes');
-        if ($class_id != null) {
-            $this->db->where('student_session.class_id', $class_id);
-        }
-        if ($section_id != null) {
-            $this->db->where('student_session.section_id', $section_id);
-        }
-        //$this->db->order_by('students.id');
+        $this->applyActiveRosterScope($session_id === null || $session_id === '' ? $this->current_session : $session_id, $class_id, $section_id);
         $this->db->order_by('students.firstname');
 
         $query = $this->db->get();
@@ -1104,7 +1155,7 @@ return false;
     public function getdisableStudent()
     {
 
-        $this->db->select('classes.id AS `class_id`,students.id,classes.class,sections.id AS `section_id`,sections.section,students.id,students.admission_no , students.roll_no,students.admission_date,students.firstname,  students.lastname,students.image,    students.mobileno, students.email ,students.state ,   students.city , students.pincode ,     students.religion, students.Cast,    students.dob ,students.current_address,    students.permanent_address,IFNULL(students.category_id, 0) as `category_id`,IFNULL(categories.category, "") as `category`,      students.adhar_no,students.samagra_id,students.bank_account_no,students.bank_name, students.ifsc_code ,students.father_name , students.guardian_name , students.guardian_relation,students.guardian_phone,students.guardian_address,student_session.is_active as is_active,students.created_at ,students.updated_at,students.gender,students.rte,student_session.session_id,COALESCE(student_session.disable_reason_id, students.dis_reason) as dis_reason,COALESCE(student_session.disable_note, students.dis_note) as dis_note')->from('students');
+        $this->db->select('classes.id AS `class_id`,students.id,classes.class,sections.id AS `section_id`,sections.section,students.id,students.admission_no , students.roll_no,students.admission_date,students.firstname,  students.lastname,students.image,    students.mobileno, students.email ,students.state ,   students.city , students.pincode ,     students.religion, students.Cast,    students.dob ,students.current_address,    students.permanent_address,IFNULL(students.category_id, 0) as `category_id`,IFNULL(categories.category, "") as `category`,      students.adhar_no,students.samagra_id,students.bank_account_no,students.bank_name, students.ifsc_code ,students.father_name , students.guardian_name , students.guardian_relation,students.guardian_phone,students.guardian_address,student_session.is_active as is_active,students.created_at ,students.updated_at,students.gender,students.rte,student_session.session_id,' . $this->getDisableDetailsSelect())->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'student_session.class_id = classes.id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
@@ -1519,6 +1570,7 @@ WHERE t1.student_id = $id and t3.session_id = $this->current_session";
     public function getBulkEditStudents($class_id = null, $section_id = null)
     {
         $select = array(
+            'student_session.id as student_session_id',
             'student_session.class_id',
             'student_session.section_id',
             'students.id',
@@ -1536,6 +1588,10 @@ WHERE t1.student_id = $id and t3.session_id = $this->current_session";
             'classes.class',
             'sections.section',
         );
+
+        $select[] = $this->db->field_exists('StreamId', 'student_session')
+            ? 'COALESCE(student_session.StreamId, 0) as stream_id'
+            : '0 as stream_id';
 
         if ($this->db->field_exists('pen_no', 'students')) {
             $select[] = 'students.pen_no';
@@ -1603,6 +1659,8 @@ WHERE t1.student_id = $id and t3.session_id = $this->current_session";
 
         $has_pen_column   = $this->db->field_exists('pen_no', 'students');
         $has_apaar_column = $this->db->field_exists('apaar_id', 'students');
+        $pen_custom_field_id = $this->resolveBulkEditIdentityFieldId($pen_custom_field_id, 'pen');
+        $apaar_custom_field_id = $this->resolveBulkEditIdentityFieldId($apaar_custom_field_id, 'apaar');
         $updated          = 0;
 
         $this->db->trans_begin();
@@ -1624,22 +1682,22 @@ WHERE t1.student_id = $id and t3.session_id = $this->current_session";
             );
 
             if ($has_pen_column) {
-                $data['pen_no'] = isset($row['pen_no']) ? $row['pen_no'] : '';
+                $data['pen_no'] = isset($row['pen_no']) ? trim((string) $row['pen_no']) : '';
             }
 
             if ($has_apaar_column) {
-                $data['apaar_id'] = isset($row['apaar_id']) ? $row['apaar_id'] : '';
+                $data['apaar_id'] = isset($row['apaar_id']) ? trim((string) $row['apaar_id']) : '';
             }
 
             $this->db->where('id', $student_id);
             $this->db->update('students', $data);
 
             if (!empty($pen_custom_field_id)) {
-                $this->upsertBulkEditCustomValue($student_id, $pen_custom_field_id, isset($row['pen_no']) ? $row['pen_no'] : '');
+                $this->upsertBulkEditCustomValue($student_id, $pen_custom_field_id, isset($row['pen_no']) ? trim((string) $row['pen_no']) : '');
             }
 
             if (!empty($apaar_custom_field_id)) {
-                $this->upsertBulkEditCustomValue($student_id, $apaar_custom_field_id, isset($row['apaar_id']) ? $row['apaar_id'] : '');
+                $this->upsertBulkEditCustomValue($student_id, $apaar_custom_field_id, isset($row['apaar_id']) ? trim((string) $row['apaar_id']) : '');
             }
 
             $updated++;
@@ -1652,6 +1710,32 @@ WHERE t1.student_id = $id and t3.session_id = $this->current_session";
 
         $this->db->trans_commit();
         return $updated;
+    }
+
+    private function resolveBulkEditIdentityFieldId($field_id, $identity)
+    {
+        $field_id = (int) $field_id;
+        if ($field_id > 0) {
+            return $field_id;
+        }
+
+        $fields = $this->db
+            ->select('id,name')
+            ->where('belong_to', 'students')
+            ->get('custom_fields')
+            ->result_array();
+
+        foreach ($fields as $field) {
+            $normalized = preg_replace('/[^a-z0-9]/', '', strtolower($field['name']));
+            if ($identity === 'pen' && in_array($normalized, array('pen', 'penno', 'pennumber'), true)) {
+                return (int) $field['id'];
+            }
+            if ($identity === 'apaar' && in_array($normalized, array('apaar', 'apaarid', 'apar', 'aparid'), true)) {
+                return (int) $field['id'];
+            }
+        }
+
+        return null;
     }
 
     private function upsertBulkEditCustomValue($student_id, $custom_field_id, $field_value)

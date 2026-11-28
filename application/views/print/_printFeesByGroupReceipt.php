@@ -69,8 +69,6 @@ $father_mobile_text = $father_phone !== '' ? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbs
                 <tr>
                     <th><?php echo $this->lang->line('fees_code'); ?></th>
                     <th class="text text-right"><?php echo $this->lang->line('amount'); ?></th>
-                    <th class="text text-right"><?php echo $this->lang->line('discount'); ?></th>
-                    <th class="text text-right"><?php echo $this->lang->line('fine'); ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -78,24 +76,17 @@ $father_mobile_text = $father_phone !== '' ? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbs
                     <tr class="dark-gray">
                         <td><?php echo $item['feeList']->code; ?></td>
                         <td class="text text-right"><?php echo $currency_symbol . number_format($item['deposit']->amount, 2, '.', ''); ?></td>
-                        <td class="text text-right"><?php echo $currency_symbol . number_format($item['deposit']->amount_discount, 2, '.', ''); ?></td>
-                        <td class="text text-right"><?php echo $currency_symbol . number_format($item['deposit']->amount_fine, 2, '.', ''); ?></td>
                     </tr>
                 <?php } ?>
                 <tr class="success">
                     <td align="left" class="text text-left"><b><?php echo $this->lang->line('grand_total'); ?></b></td>
                     <td class="text text-right"><b><?php echo $currency_symbol . number_format($group['total_paid'], 2, '.', ''); ?></b></td>
-                    <td class="text text-right"><b><?php echo $currency_symbol . number_format($group['total_discount'], 2, '.', ''); ?></b></td>
-                    <td class="text text-right"><b><?php echo $currency_symbol . number_format($group['total_fine'], 2, '.', ''); ?></b></td>
                 </tr>
             </tbody>
         </table>
         <p><strong>Total Balance:</strong> ₹<?php echo number_format($total_balance_amount, 2); ?></p>
         <?php if (!empty($payment_info_line)) { ?>
             <p style="font-size:12px;margin-top:4px;"><strong><?php echo $payment_info_line; ?></strong></p>
-        <?php } ?>
-        <?php if (!empty($group['remark'])) { ?>
-            <p><strong>Remark:</strong> <?php echo htmlspecialchars($group['remark']); ?></p>
         <?php } ?>
         <div class="sig"></div>
         </br>

@@ -26,7 +26,7 @@ class Examstudent_model extends CI_Model
 
         $this->db->where('student_session.class_id', $class_id);
         $this->db->where('student_session.section_id', $section_id);
-        $this->db->where('students.is_active', 'yes');
+        $this->db->where('student_session.is_active', 'yes');
 
         $this->db->order_by('students.id');
 
@@ -129,36 +129,17 @@ class Examstudent_model extends CI_Model
 
     }
 
-    public function getStudentsAdmitCardByExamAndStudentID($students_array, $exam_group_class_batch_exam_id)
+    public function getStudentsAdmitCardByExamAndStudentID($students_array, $exam_group_class_batch_exam_id, $order_by = 'roll_no', $class_id = null, $section_id = null, $session_id = null)
     {
-        $sql     = "SELECT *  FROM `exam_group_class_batch_exam_students` where exam_group_class_batch_exam_id=" . $exam_group_class_batch_exam_id . " and roll_no =0";
-        $query   = $this->db->query($sql);
-        $results = $query->result();
-        if (!empty($results)) {
-            $maxid          = $this->db->query('SELECT MAX(roll_no) AS `maxid` FROM `exam_group_class_batch_exam_students` where exam_group_class_batch_exam_id=' . $exam_group_class_batch_exam_id)->row()->maxid;
-
-            $student_update = array();
-            if ($maxid == 0) {
-                $update_roll_no = 100001;
-            }else{
-              $update_roll_no   =$maxid+1;
-            }
-            $update_student = array();
-            foreach ($results as $res_key => $res_value) {
-                $update_student[] = array('id' => $res_value->id, 'roll_no' => $update_roll_no);
-                $update_roll_no++;
-            }
-            $this->db->update_batch('exam_group_class_batch_exam_students', $update_student, 'id');
+        $student_ids = array_values(array_unique(array_filter(array_map('intval', (array) $students_array))));
+        if (empty($student_ids) || (int) $class_id <= 0 || (int) $section_id <= 0 || (int) $session_id <= 0) {
+            return array();
         }
 
-        $student_details = array();
-        if (!empty($students_array)) {
-            foreach ($students_array as $student_key => $student_value) {
-                $student_details[] = $this->getStudentDetailsByExamAndStudentID($student_value, $exam_group_class_batch_exam_id);
-            }
-        }
-
-        return $student_details;
+        $exam = $this->db->where('id', (int) $exam_group_class_batch_exam_id)
+            ->where('session_id', (int) $session_id)->get('exam_group_class_batch_exams')->row();
+        if (!$exam) return array();
+        return $this->student_model->getActiveAdmitCardStudents($class_id, $section_id, $session_id, $student_ids, $order_by);
     }
 
     public function getStudentDetailsByExamAndStudentID($student_id, $exam_group_class_batch_exam_id)

@@ -89,7 +89,7 @@ foreach ($attendence_exam as $attendence_key => $attendence_value) {
 
                                     </div>
                                 </td>
-                                <td> <input type="number" class="marksssss form-control" name="exam_group_student_mark_<?php echo $student['exam_group_class_batch_exam_students_id']; ?>" value="<?php echo $student['exam_group_exam_result_get_marks']; ?>"></td>
+                                <td> <input type="number" min="0" max="<?php echo html_escape($subject_detail->max_marks); ?>" step="0.01" class="marksssss form-control" name="exam_group_student_mark_<?php echo $student['exam_group_class_batch_exam_students_id']; ?>" value="<?php echo $student['exam_group_exam_result_get_marks']; ?>"></td>
 
                                 <td> <input type="text" class="form-control note" name="exam_group_student_note_<?php echo $student['exam_group_class_batch_exam_students_id']; ?>" value="<?php echo $student['exam_group_exam_result_note']; ?>"></td>
 
